@@ -269,3 +269,15 @@ O componente `MediaPlacement` separa a posição determinada pelo relógio e pel
 Os 160 quadros coincidiram pixel a pixel nos dois temas e nas quatro escalas. Os registros de posição vertical, escala e redução do relógio também coincidiram nas 160 amostras. Passaram os 186 testes, a instalação limpa, a atualização e a restauração isoladas. Os 44 shaders compilados permaneceram idênticos.
 
 O ensaio de integração MPRIS mediu o tempo entre clicar na Central de Controle e observar o novo estado do botão. Em 48 eventos por pacote, a mediana passou de 138,62 para 133,79 ms e o máximo passou de 187,18 para 235,49 ms. Todos ficaram abaixo do limite de 600 ms do teste. Essa medição inclui a comunicação com o processo de teste e não mede o custo de desenho do painel.
+
+## Vidro do painel de mídia e da senha
+
+A cena `LockGlassReview` usa uma fotografia local e um degradê para exercitar a refração sobre áreas claras e escuras. A referência em `336aa8c1` tem manifesto SHA-256 `e7a5e985fbc3c193b6508ab82a31b34bec820e383df1ded10a25eb1e300cf676`. Uma segunda captura e o pacote de `8b532a26` reproduziram os 40 quadros. A animação de 800 ms move os campos e altera a posição e a escala do painel. As capturas ocorrem em 0%, 25%, 50%, 75% e 100%, nos temas claro e escuro e nas escalas de 100%, 125%, 150% e 200%.
+
+O shader agrupa os parâmetros de geometria e iluminação e usa uma única leitura RGB por amostra quando os três canais coincidem. Nesse caso são 24 leituras por fragmento em vez de 72. A borda com dispersão mantém as três leituras por amostra. O nível de mipmap fixo depende do desfoque de 1,5 px usado nas duas superfícies. A opção `inspectBackdrop` permite conferir o alinhamento do fundo sem a refração. As variantes que alteraram um único nível de cor em quatro quadros foram descartadas. O perfil óptico ainda conserva ajustes de Rickky, com o aviso em `THIRD_PARTY.md`.
+
+O pacote Arch passou nos 187 testes, na instalação limpa, na atualização e na restauração em diretórios temporários. Dos 44 shaders compilados, só mudou `ui/lockscreen/mac/liquidglass.frag.qsb`. Os 40 quadros da cena de vidro coincidiram pixel a pixel.
+
+Para medir o intervalo entre capturas, a cena percorreu 51 posições no tema escuro a 150%, com `grabToImage` encadeado por `Qt.callLater`, sem gravar PNGs. Cada uma das quatro execuções descartou 20 amostras iniciais e registrou 150 intervalos. A ordem foi referência, candidato, candidato, referência. Nos dois pacotes a mediana foi 16 ms e o percentil 95 foi 20 ms. A média passou de 16,07 para 16,12 ms. A medição inclui o compositor e a leitura da imagem pela CPU.
+
+Os 160 quadros de arrasto e expansão do painel e os 72 quadros de transição de capas também coincidiram pixel a pixel com as referências anteriores.

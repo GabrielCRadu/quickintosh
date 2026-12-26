@@ -1,192 +1,138 @@
 #version 440
-// Liquid Glass for the macdock Dock.
-//
-// Build:  qsb --qt6 -o liquidglass.frag.qsb liquidglass.frag
-// (shell.qml runs this automatically on first use and caches the result in ~/.config/macdock/)
-//
-// The shader treats the Dock as a slab of curved glass sitting on top of a live backdrop texture:
-//   * a rounded-rect signed distance field gives the distance to the edge and the edge direction
-//   * a convex "squircle" bezel profile turns that into a surface normal
-//   * Snell's law (refract) turns the normal into a lateral shift of the sampled backdrop
-//   * the backdrop is sampled per colour channel (dispersion) through a small disk blur
-//   * saturation / tint / milky lift, then specular rim, inner depth shading and a soft drop shadow
-
+// Lock screen material. The visual profile retains Rickky's glass tuning
+// (see THIRD_PARTY.md). The two consumers share a fixed 1.5 px blur.
 layout(location = 0) in vec2 qt_TexCoord0;
-layout(location = 0) out vec4 fragColor;
-
-layout(std140, binding = 0) uniform buf {
+layout(location = 0) out vec4 outputColor;
+layout(std140, binding = 0) uniform LockSurface {
     mat4 qt_Matrix;
     float qt_Opacity;
-    vec2 itemSize;      // whole shader item in px (glass + pad on every side)
-    vec2 glassSize;     // the Dock rectangle in px
-    vec2 srcSize;       // backdrop texture size in px
-    vec2 srcOffset;     // where the item's top-left sits inside the backdrop texture, px
-    float pad;          // item padding around the glass (room for the drop shadow)
-    float radius;       // corner radius, px
-    float bezel;        // width of the refracting rim, px
-    float thickness;    // how far the rim shifts the backdrop, px
-    float dispersion;   // chromatic split (0 = none)
-    float blurPx;       // backdrop blur radius, px
-    float tintMix;      // 0..1 amount of flat tint (the "translucency" slider)
-    float saturation;   // backdrop saturation boost
-    float dark;         // 0 = light mode, 1 = dark mode
-    float debug;        // 1 = show the raw backdrop texture (magenta = texture is empty)
-    float rim;          // specular edge highlight strength (1 = original strength)
-    float grain;        // fine noise amplitude over the whole glass
-    float magnify;      // vertical lens magnification of the whole slab
-    float shadowAmt;    // drop-shadow strength (1 = original, 0 = none) - appended last so older layouts stay compatible
+    vec4 bounds;       // padded extent, unpadded extent
+    vec4 backdrop;     // top left, texture extent in logical pixels
+    vec4 profile;      // padding, radius, edge width, depth
+    vec4 optics;       // separation, zoom, tint, highlight
+    float dark;
+    float showSource;
     float textContrast;
+    float shadow;
+    float vibrance;
+    float noiseLevel;
+    float softness;
 };
-
 layout(binding = 1) uniform sampler2D src;
 
-const int   TAPS   = 24;
-const float GOLDEN = 2.39996323;
+const vec3 brightness = vec3(0.2126, 0.7152, 0.0722);
+const vec3 reflection = vec3(0.96, 0.98, 1.0);
 
-// Natural blur, no "duplicated background" ghosts:
-//  * every tap reads a pre-blurred mip level sized to the gap between taps, so the taps overlap into one
-//    smooth surface instead of showing as separate copies of the content
-//  * Gaussian weights give a soft falloff instead of a hard disk edge
-//  * the tap pattern is rotated per pixel (interleaved gradient noise), so any leftover gaps turn into
-//    fine grain instead of repeating ghost lines
-//  * one shared pattern for all three colour channels (dispersion only shifts the centre)
-// Needs `mipmap: true` on the ShaderEffectSource (set in MacBar.qml / MacDock.qml).
-vec3 backdropLod(vec2 pItem, float lod)
-{
-    vec2 uv = (pItem + srcOffset) / srcSize;
-    return textureLod(src, clamp(uv, vec2(0.001), vec2(0.999)), lod).rgb;
+float boundary(vec2 corner, float radius) {
+    float interior = min(0.0, max(corner.x, corner.y));
+    return length(max(corner, vec2(0))) + interior - radius;
 }
 
-float ign(vec2 p)
-{
-    return fract(52.9829189 * fract(dot(p, vec2(0.06711056, 0.00583715))));
+vec2 outward(vec2 local, vec2 corner) {
+    vec2 quadrant = mix(vec2(-1), vec2(1), step(vec2(0), local));
+    vec2 arc = max(corner, vec2(0));
+    if (length(arc) > 0.0001) return quadrant * normalize(arc);
+    return corner.x > corner.y ? vec2(quadrant.x, 0) : vec2(0, quadrant.y);
 }
 
-vec3 blurredDisp(vec2 pItem, vec2 disp, float disperse, float rad)
-{
-    float R   = max(rad, 0.5) * 1.5;                       // Gaussian reaches further than a flat disk
-    float gap = R * sqrt(3.14159265 / float(TAPS));        // spacing between neighbouring taps, px
-    float lod = clamp(log2(max(gap, 1.0)) + 0.35, 0.0, 6.0);
-    float rot = ign(gl_FragCoord.xy) * 6.2831853;
-    vec3  acc = vec3(0.0);
-    float wsum = 0.0;
-    for (int i = 0; i < TAPS; ++i) {
-        float fi = float(i) + 0.5;
-        float r  = sqrt(fi / float(TAPS));
-        float a  = fi * GOLDEN + rot;
-        float w  = exp(-2.2 * r * r);
-        vec2  o  = vec2(cos(a), sin(a)) * r * R;
-        vec3  c;
-        c.r = backdropLod(pItem + o + disp * (1.0 + disperse), lod).r;
-        c.g = backdropLod(pItem + o + disp,                    lod).g;
-        c.b = backdropLod(pItem + o + disp * (1.0 - disperse), lod).b;
-        acc  += c * w;
-        wsum += w;
+vec2 bend(float edge, vec2 normal) {
+    float cube = edge * edge * edge;
+    float slope = cube / pow(max(1.0 - cube * edge, 0.001), 0.75);
+    vec3 surface = normalize(vec3(normal * min(7.0, slope), 1.0));
+    vec3 ray = refract(vec3(0, 0, -1), surface, 1.0 / 1.5);
+    return ray.xy / max(0.2, -ray.z) * profile.w * 1.35;
+}
+
+vec3 sampleAt(vec2 point) {
+    // The largest tap spacing is 2.25 * sqrt(pi / 24) < 1 logical px.
+    // Both lock surfaces therefore sample the same fractional mip level.
+    vec2 uv = (point + backdrop.xy) / backdrop.zw;
+    return textureLod(src, clamp(uv, 0.001, 0.999), 0.35).rgb;
+}
+
+vec3 filtered(vec2 center, vec2 shift, float spread) {
+    float rotation = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))));
+    float separation = optics.x * 0.6;
+    bool split = any(notEqual(shift, vec2(0))) && separation != 0.0;
+    vec2 red = shift * (1.0 + separation);
+    vec2 blue = shift * (1.0 - separation);
+    vec3 sum = vec3(0);
+    float total = 0.0;
+    for (int tap = 0; tap < 24; ++tap) {
+        float index = 0.5 + float(tap);
+        float angle = index * 2.39996323 + rotation * 6.2831853;
+        float distanceRatio = sqrt(index / 24.0);
+        vec2 point = center + vec2(cos(angle), sin(angle)) * distanceRatio * spread;
+        vec3 rgb = sampleAt(point + shift);
+        if (split) {
+            rgb.r = sampleAt(point + red).r;
+            rgb.b = sampleAt(point + blue).b;
+        }
+        float weight = exp(-2.2 * distanceRatio * distanceRatio);
+        total += weight;
+        sum += rgb * weight;
     }
-    return acc / wsum;
+    return sum / total;
 }
 
-float hash12(vec2 p)
-{
-    vec3 p3 = fract(vec3(p.xyx) * 0.1031);
-    p3 += dot(p3, p3.yzx + 33.33);
-    return fract((p3.x + p3.y) * p3.z);
+float noise(vec2 coord) {
+    vec3 v = fract(coord.xyx * 0.1031);
+    v += dot(v, v.yzx + 33.33);
+    return fract((v.x + v.y) * v.z);
 }
 
-float roundBox(vec2 q, vec2 hs, float r)
-{
-    vec2 d = abs(q) - (hs - r);
-    return length(max(d, 0.0)) + min(max(d.x, d.y), 0.0) - r;
+vec3 finishSurface(vec3 color, float depth, float band, float vertical, vec2 normal) {
+    vec3 vivid = mix(vec3(dot(color, brightness)), color, vibrance);
+    float boost = smoothstep(0.40, 0.85, dot(vivid, brightness));
+    float tint = max(optics.z, textContrast * dark * 0.78 * boost);
+    vec3 film = mix(vec3(1), vec3(0.09, 0.09, 0.10), dark);
+    vec3 result = mix(vivid, film, tint) + mix(0.055, 0.020, dark);
+    result += (1.0 - clamp(vertical, 0.0, 1.0)) * mix(0.040, 0.030, dark);
+    result *= 1.0 - 0.12 * exp(-depth / 6.0) * clamp(normal.y, 0.0, 1.0);
+    result *= 1.0 - 0.10 * exp(-depth / (band * 0.45));
+
+    float incidence = dot(normal, normalize(vec2(-0.55, -0.83)));
+    float light = pow(max(incidence, 0.0), 1.6) + 0.55 * pow(max(-incidence, 0.0), 2.2);
+    float glow = exp(-depth / 1.1) * (0.18 + 0.78 * light)
+               + exp(-depth / 5.0) * 0.10 * (0.30 + light);
+    result += glow * (optics.w * mix(0.85, 1.0, dark)) * reflection;
+    float ridge = (depth - band * 0.5) / (band * 0.2 + 1.0);
+    result += exp(-ridge * ridge) * 0.07 * (0.35 + light) * optics.w * reflection;
+    float grain = noise(gl_FragCoord.xy) + noise(gl_FragCoord.xy * 1.7 + 17.0) - 1.0;
+    return clamp(result + grain * noiseLevel, 0.0, 1.0);
 }
 
-void main()
-{
-    vec2 p  = qt_TexCoord0 * itemSize;
-    vec2 hs = glassSize * 0.5;
-    vec2 q  = p - vec2(pad) - hs;
-    float r = min(radius, min(hs.x, hs.y));
+void main() {
+    vec2 pixel = qt_TexCoord0 * bounds.xy;
+    vec2 halfSize = bounds.zw * 0.5;
+    vec2 local = pixel - profile.x - halfSize;
+    float radius = min(profile.y, min(halfSize.x, halfSize.y));
+    vec2 core = halfSize - radius;
+    vec2 corner = abs(local) - core;
+    float distanceToEdge = boundary(corner, radius);
+    float coverage = clamp(0.5 - distanceToEdge / max(fwidth(distanceToEdge), 0.001), 0.0, 1.0);
 
-    float sd  = roundBox(q, hs, r);               // < 0 inside the glass
-    float aa = max(fwidth(sd), 0.001);
-    float cov = clamp(0.5 - sd / aa, 0.0, 1.0);        // anti-aliased coverage
-
-    if (debug > 0.5) {
-        vec4 s = texture(src, clamp((p + srcOffset) / srcSize, vec2(0.001), vec2(0.999)));
-        fragColor = (s.a < 0.01 ? vec4(1.0, 0.0, 1.0, 1.0) : vec4(s.rgb / max(s.a, 1e-3), 1.0)) * cov * qt_Opacity;
+    if (showSource > 0.5) {
+        outputColor = texture(src, clamp((pixel + backdrop.xy) / backdrop.zw, 0.001, 0.999)) * coverage * qt_Opacity;
+        return;
+    }
+    float alpha = coverage;
+    if (coverage < 1.0) {
+        float under = boundary(abs(local - vec2(0, 3)) - core, radius);
+        alpha += 0.30 * shadow * (1.0 - smoothstep(-2.0, 9.0, under)) * (1.0 - coverage);
+    }
+    if (coverage == 0.0) {
+        outputColor = vec4(0, 0, 0, alpha) * qt_Opacity;
         return;
     }
 
-    // ── soft drop shadow (only visible outside the glass) ──
-    float sds    = roundBox(q - vec2(0.0, 3.0), hs, r);
-    float shadow = 0.30 * shadowAmt * (1.0 - smoothstep(-2.0, 9.0, sds));
-    if (sd > 1.0) {
-        fragColor = vec4(0.0, 0.0, 0.0, shadow) * qt_Opacity;
-        return;
-    }
-
-    // ── distance to edge + outward edge direction ──
-    float t = max(-sd, 0.0);
-    vec2 d2 = abs(q) - (hs - r);
-    vec2 sg = vec2(q.x >= 0.0 ? 1.0 : -1.0, q.y >= 0.0 ? 1.0 : -1.0);
-    vec2 m  = max(d2, 0.0);
-    vec2 g  = (length(m) > 1e-4) ? normalize(m) * sg
-                                 : ((d2.x > d2.y) ? vec2(sg.x, 0.0) : vec2(0.0, sg.y));
-
-    // ── convex squircle bezel → surface normal ──
-    float bz   = max(bezel, 1.0) * 1.45;           // wider bezel: the glass reads thicker
-    float u    = clamp(t / bz, 0.0, 1.0);
-    float om   = 1.0 - u;
-    float om4  = om * om * om * om;
-    float slope = (om * om * om) / pow(max(1.0 - om4, 1e-3), 0.75);
-    slope = min(slope, 7.0);
-    vec3 n = normalize(vec3(g * slope, 1.0));
-
-    // ── refraction: glass n≈1.5, ray enters straight down ──
-    vec3 rd   = refract(vec3(0.0, 0.0, -1.0), n, 1.0 / 1.5);
-    vec2 disp = rd.xy / max(-rd.z, 0.2) * thickness * 1.35;
-
-    // the whole slab acts as a gentle vertical lens; blur is crisper right at the curved rim
-    vec2 ps = vec2(p.x, (p.y - pad - hs.y) * (1.0 - magnify * 1.5) + pad + hs.y);
-    float rad = blurPx * mix(0.45, 1.0, smoothstep(0.0, bz, t));
-
-    vec3 col = blurredDisp(ps, disp, dispersion * 0.6, rad);
-
-    // ── colour grading: vibrancy, tint, milky lift ──
-    float l = dot(col, vec3(0.2126, 0.7152, 0.0722));
-    col = mix(vec3(l), col, saturation);
-    vec3 tintC = mix(vec3(1.0), vec3(0.09, 0.09, 0.10), dark);
-    float sceneLuma = dot(col, vec3(0.2126, 0.7152, 0.0722));
-    float readableTint = max(tintMix, textContrast * dark * 0.78 * smoothstep(0.40, 0.85, sceneLuma));
-    col = mix(col, tintC, readableTint);
-    col += mix(0.055, 0.020, dark);
-
-    // ── depth: soft top sheen, darker lower inner edge ──
-    float ty = clamp((q.y + hs.y) / glassSize.y, 0.0, 1.0);
-    col += (1.0 - ty) * mix(0.040, 0.030, dark);
-    col *= 1.0 - 0.12 * exp(-t / 6.0) * clamp(g.y, 0.0, 1.0);
-    col *= 1.0 - 0.10 * exp(-t / (bz * 0.45));          // thick glass absorbs light toward the edge (heavier feel)
-
-    // ── specular rim, light from the top-left ──
-    vec2  L      = normalize(vec2(-0.55, -0.83));
-    float facing = dot(g, L);
-    float spec   = pow(max(facing, 0.0), 1.6) + 0.55 * pow(max(-facing, 0.0), 2.2);
-    float hair   = exp(-t / 1.1);
-    float wide   = exp(-t / 5.0);
-    float edgeHi = hair * (0.18 + 0.78 * spec) + wide * 0.10 * (0.30 + spec);
-    edgeHi *= rim * mix(0.85, 1.0, dark);
-    col += edgeHi * vec3(0.96, 0.98, 1.0);
-
-    // meniscus: a soft second highlight inside the rim, like surface tension pulling the liquid together
-    float mx  = (t - bz * 0.5) / (bz * 0.2 + 1.0);
-    float men = exp(-mx * mx);
-    col += men * 0.07 * (0.35 + spec) * rim * vec3(0.96, 0.98, 1.0);
-
-    // fine triangular-distribution grain, same on every channel so it reads as texture, not colour noise
-    float gn = hash12(gl_FragCoord.xy) + hash12(gl_FragCoord.xy * 1.7 + 17.0) - 1.0;
-    col += gn * grain;
-
-    col = clamp(col, 0.0, 1.0);
-
-    float a = cov + shadow * (1.0 - cov);
-    fragColor = vec4(col * cov, a) * qt_Opacity;   // premultiplied alpha
+    float depth = max(0.0, -distanceToEdge);
+    float band = max(profile.z, 1.0) * 1.45;
+    vec2 normal = outward(local, corner);
+    vec2 shift = bend(1.0 - clamp(depth / band, 0.0, 1.0), normal);
+    vec2 center = vec2(pixel.x, local.y * (1.0 - optics.y * 1.5) + profile.x + halfSize.y);
+    float spread = max(0.5, softness * mix(0.45, 1.0, smoothstep(0.0, band, depth))) * 1.5;
+    vec3 color = filtered(center, shift, spread);
+    color = finishSurface(color, depth, band, (local.y + halfSize.y) / bounds.w, normal);
+    outputColor = vec4(color * coverage, alpha) * qt_Opacity;
 }
