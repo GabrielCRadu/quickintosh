@@ -421,6 +421,18 @@ qi_mode (GSimpleAction *action, GVariant *parameter, gpointer data)
     gtk_label_set_ellipsize (GTK_LABEL (g->subtitle), PANGO_ELLIPSIZE_END);
     GtkWidget *history = g_object_new (NAUTILUS_TYPE_HISTORY_CONTROLS,
                                        "window-slot", view->slot, "valign", GTK_ALIGN_CENTER, NULL);
+    GtkWidget *restore = gtk_box_new (GTK_ORIENTATION_HORIZONTAL, 8);
+    GtkWidget *controls = gtk_window_controls_new (GTK_PACK_START);
+    gtk_box_append (GTK_BOX (restore), controls);
+    GtkWidget *reopen = qi_tool (restore, "view_sidebar", _("Toggle Sidebar"), "win.toggle-sidebar");
+    gtk_widget_add_css_class (reopen, "qi-sidebar-toggle");
+    gtk_widget_set_valign (restore, GTK_ALIGN_CENTER);
+    gtk_box_append (GTK_BOX (row), restore);
+    GtkWidget *split = gtk_widget_get_ancestor (GTK_WIDGET (view), ADW_TYPE_OVERLAY_SPLIT_VIEW);
+    if (split)
+        g_object_bind_property (split, "show-sidebar", restore, "visible",
+                                G_BINDING_SYNC_CREATE | G_BINDING_INVERT_BOOLEAN);
+    else gtk_widget_set_visible (restore, FALSE);
     gtk_box_append (GTK_BOX (row), history);
     gtk_box_append (GTK_BOX (row), heading);
     AdwBreakpoint *compact = adw_breakpoint_new (adw_breakpoint_condition_parse ("max-width: 895px"));
@@ -494,7 +506,9 @@ qi_mode (GSimpleAction *action, GVariant *parameter, gpointer data)
         "view.qi-file::rotate-left");
     g_object_set_data (G_OBJECT (g->bar), "rotate", rotate);
     g_object_set_data (G_OBJECT (g->bar), "heart", heart);
-    qi_tool (qi_lens (row, scene), "search", _("Search"), "slot.search-visible");
+    GtkWidget *search_lens = qi_lens (row, scene);
+    gtk_widget_add_css_class (search_lens, "qi-search-lens");
+    qi_tool (search_lens, "search", _("Search"), "slot.search-visible");
     g_signal_connect (g->period, "notify::selected-item", G_CALLBACK (qi_selected_period), g);
     GtkWidget *scale = gtk_scale_new_with_range (GTK_ORIENTATION_HORIZONTAL, QI_MIN, QI_MAX, 1);
     g->scale = GTK_RANGE (scale);

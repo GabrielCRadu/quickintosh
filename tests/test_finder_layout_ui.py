@@ -81,8 +81,8 @@ def main():
     ctl('eval','hl.dispatch(hl.dsp.window.resize({x=840,y=620,window='+sel+'}))')
     command('compact')
     narrow=(out/'tree-compact.txt').read_text()
-    assert bounds(narrow,'GtkBox','.qi-caption') and not bounds(narrow,'QiLens','.qi-periods')
-    assert len(bounds(narrow,'QiLens','mapped=1'))==4
+    assert bounds(narrow,'GtkBox','.qi-caption') and bounds(narrow,'NautilusWindow')[0][2]>=980
+    assert len(bounds(narrow,'QiLens','mapped=1'))==5
     command('grid',lambda text:'.qi-photos' not in text)
     assert '.qi-photos' not in (out/'tree-grid.txt').read_text()
     print('PASS Finder Home opens Photos, returns from search and exits to Grid')
@@ -106,7 +106,7 @@ def main():
    for action in ('slot.back','slot.forward'):
     assert bounds(before,'GtkButton','action='+action),action
    left=bounds(before,'GtkButton','action=view.zoom-out')[0];right=bounds(before,'GtkButton','action=view.zoom-in')[0]
-   assert left[2:]==right[2:] and 28<=left[2]<=34 and left[3]==left[2],(left,right)
+   assert left[2:]==right[2:] and left[2]==36 and left[3]==left[2],(left,right)
    gap=right[0]-left[0]-left[2];assert gap>=6,(left,right)
    assert size(plus)>size(before) and size(minus)==size(before),(size(before),size(plus),size(minus))
    pane=bounds(before,'AdwBin','.sidebar-pane')[0];assert pane[0]==8 and pane[1]==8 and pane[1]+pane[3]==692,pane

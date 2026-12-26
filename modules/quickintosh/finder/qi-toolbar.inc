@@ -14,7 +14,7 @@ static GtkWidget *
 qi_button (GtkWidget *box, const char *icon, const char *tip, const char *action)
 {
     GtkWidget *button = gtk_button_new ();
-    gtk_button_set_child (GTK_BUTTON (button), qi_picture (icon, 17));
+    gtk_button_set_child (GTK_BUTTON (button), qi_picture (icon, 18));
     gtk_widget_set_tooltip_text (button, tip);
     gtk_widget_set_focus_on_click (button, FALSE);
     gtk_actionable_set_detailed_action_name (GTK_ACTIONABLE (button), action);
@@ -54,7 +54,7 @@ qi_view_options (AdwHeaderBar *header, GtkWidget *views)
     for (GtkWidget *child = gtk_widget_get_first_child (split); child; child = gtk_widget_get_next_sibling (child))
         if (GTK_IS_BUTTON (child) || GTK_IS_SEPARATOR (child)) gtk_widget_set_visible (child, FALSE);
     gtk_widget_add_css_class (split, "qi-view-options");
-    gtk_menu_button_set_child (GTK_MENU_BUTTON (menu), qi_picture ("dots", 17));
+    gtk_menu_button_set_child (GTK_MENU_BUTTON (menu), qi_picture ("dots", 18));
     gtk_widget_set_tooltip_text (menu, _("View Options"));
     g_object_ref (controls);
     adw_header_bar_remove (header, controls);
@@ -78,10 +78,26 @@ qi_editor_lens (GtkStack *stack, const char *name, GdkPaintable *scene)
     gtk_stack_add_named (stack, lens, name);
 }
 
+static void
+qi_minimum (GtkWidget *window)
+{
+    GdkSurface *surface = gtk_native_get_surface (GTK_NATIVE (window));
+    GdkMonitor *monitor = gdk_display_get_monitor_at_surface (gtk_widget_get_display (window), surface);
+    GdkRectangle bounds = {0, 0, 1060, 700};
+    if (monitor) gdk_monitor_get_geometry (monitor, &bounds);
+    gtk_widget_set_size_request (window, MIN (980, MAX (1, bounds.width - 40)),
+                                 MIN (560, MAX (1, bounds.height - 100)));
+}
+
 void qi_toolbar_install (NautilusToolbar *, AdwToolbarView *);
 void
 qi_toolbar_install (NautilusToolbar *self, AdwToolbarView *content)
 {
+    GtkWidget *window = GTK_WIDGET (gtk_widget_get_root (GTK_WIDGET (content)));
+    g_signal_connect (window, "map", G_CALLBACK (qi_minimum), NULL);
+    GtkWidget *places = g_object_get_data (G_OBJECT (window), "qi-places");
+    GtkWidget *scroller = qi_find_widget (places, GTK_TYPE_SCROLLED_WINDOW);
+    if (scroller) qi_track_scroll (GTK_SCROLLED_WINDOW (scroller));
     GtkStack *stack = GTK_STACK (self->toolbar_switcher);
     GtkWidget *path = g_object_ref (self->path_bar);
     gtk_stack_remove (stack, path);
@@ -148,13 +164,14 @@ qi_toolbar_install (NautilusToolbar *self, AdwToolbarView *content)
     qi_button (actions, "star", _("Star"), "view.star");
     qi_button (actions, "visibility", _("Preview"), "view.preview-selection");
     GtkWidget *search = qi_lens (NULL, scene);
-    GtkWidget *icon = qi_picture ("search", 17);
+    GtkWidget *icon = qi_picture ("search", 18);
     gtk_widget_set_hexpand (icon, TRUE);
     gtk_box_append (GTK_BOX (search), icon);
     gtk_widget_set_size_request (search, 36, 36);
     gtk_button_set_child (GTK_BUTTON (self->search_button), search);
     gtk_button_set_child (GTK_BUTTON (self->sidebar_button), qi_picture ("view_sidebar", 18));
-    g_object_bind_property (self, "sidebar-button-active", self->sidebar_button,
+    gtk_widget_add_css_class (self->sidebar_button, "qi-sidebar-toggle");
+    g_object_bind_property (g_object_get_data (G_OBJECT (window), "qi-split"), "show-sidebar", self->sidebar_button,
                             "visible", G_BINDING_INVERT_BOOLEAN | G_BINDING_SYNC_CREATE);
 }
 

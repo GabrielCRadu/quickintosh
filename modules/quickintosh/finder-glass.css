@@ -63,120 +63,120 @@ window.nautilus-window .nautilus-list-view {
 }
 
 /* Use the theme PNG artwork in focused and unfocused windows alike. */
-window.nautilus-window headerbar windowcontrols button.close {
+window.nautilus-window windowcontrols button.close {
   opacity: 1;
   background-image: -gtk-scaled(url("@FINDER_WINDOW_ASSETS@/titlebutton-close-dark.png"), url("@FINDER_WINDOW_ASSETS@/titlebutton-close-dark@2.png"));
 }
-window.nautilus-window headerbar windowcontrols button.close:backdrop {
+window.nautilus-window windowcontrols button.close:backdrop {
   opacity: 1;
   background-image: -gtk-scaled(url("@FINDER_WINDOW_ASSETS@/titlebutton-close-backdrop-dark.png"), url("@FINDER_WINDOW_ASSETS@/titlebutton-close-backdrop-dark@2.png"));
 }
-window.nautilus-window headerbar windowcontrols button.close:disabled {
+window.nautilus-window windowcontrols button.close:disabled {
   opacity: 1;
   background-image: -gtk-scaled(url("@FINDER_WINDOW_ASSETS@/titlebutton-close-backdrop-dark.png"), url("@FINDER_WINDOW_ASSETS@/titlebutton-close-backdrop-dark@2.png"));
 }
-window.nautilus-window headerbar windowcontrols button.close:disabled:backdrop {
+window.nautilus-window windowcontrols button.close:disabled:backdrop {
   opacity: 1;
   background-image: -gtk-scaled(url("@FINDER_WINDOW_ASSETS@/titlebutton-close-backdrop-dark.png"), url("@FINDER_WINDOW_ASSETS@/titlebutton-close-backdrop-dark@2.png"));
 }
-window.nautilus-window headerbar windowcontrols button.close:hover {
+window.nautilus-window windowcontrols button.close:hover {
   opacity: 1;
   background-image: -gtk-scaled(url("@FINDER_WINDOW_ASSETS@/titlebutton-close-hover-dark.png"), url("@FINDER_WINDOW_ASSETS@/titlebutton-close-hover-dark@2.png"));
 }
-window.nautilus-window headerbar windowcontrols button.close:backdrop:hover {
+window.nautilus-window windowcontrols button.close:backdrop:hover {
   opacity: 1;
   background-image: -gtk-scaled(url("@FINDER_WINDOW_ASSETS@/titlebutton-close-hover-dark.png"), url("@FINDER_WINDOW_ASSETS@/titlebutton-close-hover-dark@2.png"));
 }
-window.nautilus-window headerbar windowcontrols button.close:active {
+window.nautilus-window windowcontrols button.close:active {
   opacity: 1;
   background-image: -gtk-scaled(url("@FINDER_WINDOW_ASSETS@/titlebutton-close-active-dark.png"), url("@FINDER_WINDOW_ASSETS@/titlebutton-close-active-dark@2.png"));
 }
-window.nautilus-window headerbar windowcontrols button.minimize {
+window.nautilus-window windowcontrols button.minimize {
   opacity: 1;
   background-image: -gtk-scaled(url("@FINDER_WINDOW_ASSETS@/titlebutton-minimize-dark.png"), url("@FINDER_WINDOW_ASSETS@/titlebutton-minimize-dark@2.png"));
 }
-window.nautilus-window headerbar windowcontrols button.minimize:backdrop {
+window.nautilus-window windowcontrols button.minimize:backdrop {
   opacity: 1;
   background-image: -gtk-scaled(url("@FINDER_WINDOW_ASSETS@/titlebutton-close-backdrop-dark.png"), url("@FINDER_WINDOW_ASSETS@/titlebutton-close-backdrop-dark@2.png"));
 }
-window.nautilus-window headerbar windowcontrols button.minimize:disabled {
+window.nautilus-window windowcontrols button.minimize:disabled {
   opacity: 1;
   background-image: -gtk-scaled(url("@FINDER_WINDOW_ASSETS@/titlebutton-close-backdrop-dark.png"), url("@FINDER_WINDOW_ASSETS@/titlebutton-close-backdrop-dark@2.png"));
 }
-window.nautilus-window headerbar windowcontrols button.minimize:disabled:backdrop {
+window.nautilus-window windowcontrols button.minimize:disabled:backdrop {
   opacity: 1;
   background-image: -gtk-scaled(url("@FINDER_WINDOW_ASSETS@/titlebutton-close-backdrop-dark.png"), url("@FINDER_WINDOW_ASSETS@/titlebutton-close-backdrop-dark@2.png"));
 }
-window.nautilus-window headerbar windowcontrols button.minimize:hover {
+window.nautilus-window windowcontrols button.minimize:hover {
   opacity: 1;
   background-image: -gtk-scaled(url("@FINDER_WINDOW_ASSETS@/titlebutton-minimize-hover-dark.png"), url("@FINDER_WINDOW_ASSETS@/titlebutton-minimize-hover-dark@2.png"));
 }
-window.nautilus-window headerbar windowcontrols button.minimize:backdrop:hover {
+window.nautilus-window windowcontrols button.minimize:backdrop:hover {
   opacity: 1;
   background-image: -gtk-scaled(url("@FINDER_WINDOW_ASSETS@/titlebutton-minimize-hover-dark.png"), url("@FINDER_WINDOW_ASSETS@/titlebutton-minimize-hover-dark@2.png"));
 }
-window.nautilus-window headerbar windowcontrols button.minimize:active {
+window.nautilus-window windowcontrols button.minimize:active {
   opacity: 1;
   background-image: -gtk-scaled(url("@FINDER_WINDOW_ASSETS@/titlebutton-minimize-active-dark.png"), url("@FINDER_WINDOW_ASSETS@/titlebutton-minimize-active-dark@2.png"));
 }
-window.nautilus-window headerbar windowcontrols button.maximize {
+window.nautilus-window windowcontrols button.maximize {
   opacity: 1;
   background-image: -gtk-scaled(url("@FINDER_WINDOW_ASSETS@/titlebutton-maximize-dark.png"), url("@FINDER_WINDOW_ASSETS@/titlebutton-maximize-dark@2.png"));
 }
-window.nautilus-window headerbar windowcontrols button.maximize:backdrop {
+window.nautilus-window windowcontrols button.maximize:backdrop {
   opacity: 1;
   background-image: -gtk-scaled(url("@FINDER_WINDOW_ASSETS@/titlebutton-close-backdrop-dark.png"), url("@FINDER_WINDOW_ASSETS@/titlebutton-close-backdrop-dark@2.png"));
 }
-window.nautilus-window headerbar windowcontrols button.maximize:disabled {
+window.nautilus-window windowcontrols button.maximize:disabled {
   opacity: 1;
   background-image: -gtk-scaled(url("@FINDER_WINDOW_ASSETS@/titlebutton-close-backdrop-dark.png"), url("@FINDER_WINDOW_ASSETS@/titlebutton-close-backdrop-dark@2.png"));
 }
-window.nautilus-window headerbar windowcontrols button.maximize:disabled:backdrop {
+window.nautilus-window windowcontrols button.maximize:disabled:backdrop {
   opacity: 1;
   background-image: -gtk-scaled(url("@FINDER_WINDOW_ASSETS@/titlebutton-close-backdrop-dark.png"), url("@FINDER_WINDOW_ASSETS@/titlebutton-close-backdrop-dark@2.png"));
 }
-window.nautilus-window headerbar windowcontrols button.maximize:hover {
+window.nautilus-window windowcontrols button.maximize:hover {
   opacity: 1;
   background-image: -gtk-scaled(url("@FINDER_WINDOW_ASSETS@/titlebutton-maximize-hover-dark.png"), url("@FINDER_WINDOW_ASSETS@/titlebutton-maximize-hover-dark@2.png"));
 }
-window.nautilus-window headerbar windowcontrols button.maximize:backdrop:hover {
+window.nautilus-window windowcontrols button.maximize:backdrop:hover {
   opacity: 1;
   background-image: -gtk-scaled(url("@FINDER_WINDOW_ASSETS@/titlebutton-maximize-hover-dark.png"), url("@FINDER_WINDOW_ASSETS@/titlebutton-maximize-hover-dark@2.png"));
 }
-window.nautilus-window headerbar windowcontrols button.maximize:active {
+window.nautilus-window windowcontrols button.maximize:active {
   opacity: 1;
   background-image: -gtk-scaled(url("@FINDER_WINDOW_ASSETS@/titlebutton-maximize-active-dark.png"), url("@FINDER_WINDOW_ASSETS@/titlebutton-maximize-active-dark@2.png"));
 }
-window.nautilus-window headerbar windowcontrols button.minimize image { opacity: 0; }
+window.nautilus-window windowcontrols button.minimize image { opacity: 0; }
 
-window.nautilus-window.maximized headerbar windowcontrols button.maximize {
+window.nautilus-window.maximized windowcontrols button.maximize {
   background-image: -gtk-scaled(url("@FINDER_WINDOW_ASSETS@/titlebutton-restore-dark.png"), url("@FINDER_WINDOW_ASSETS@/titlebutton-restore-dark@2.png"));
 }
-window.nautilus-window.maximized headerbar windowcontrols button.maximize:backdrop {
+window.nautilus-window.maximized windowcontrols button.maximize:backdrop {
   background-image: -gtk-scaled(url("@FINDER_WINDOW_ASSETS@/titlebutton-restore-dark.png"), url("@FINDER_WINDOW_ASSETS@/titlebutton-restore-dark@2.png"));
 }
-window.nautilus-window.maximized headerbar windowcontrols button.maximize:hover {
+window.nautilus-window.maximized windowcontrols button.maximize:hover {
   background-image: -gtk-scaled(url("@FINDER_WINDOW_ASSETS@/titlebutton-restore-hover-dark.png"), url("@FINDER_WINDOW_ASSETS@/titlebutton-restore-hover-dark@2.png"));
 }
-window.nautilus-window.maximized headerbar windowcontrols button.maximize:backdrop:hover {
+window.nautilus-window.maximized windowcontrols button.maximize:backdrop:hover {
   background-image: -gtk-scaled(url("@FINDER_WINDOW_ASSETS@/titlebutton-restore-hover-dark.png"), url("@FINDER_WINDOW_ASSETS@/titlebutton-restore-hover-dark@2.png"));
 }
-window.nautilus-window.maximized headerbar windowcontrols button.maximize:active {
+window.nautilus-window.maximized windowcontrols button.maximize:active {
   background-image: -gtk-scaled(url("@FINDER_WINDOW_ASSETS@/titlebutton-restore-active-dark.png"), url("@FINDER_WINDOW_ASSETS@/titlebutton-restore-active-dark@2.png"));
 }
-window.nautilus-window.fullscreen headerbar windowcontrols button.maximize {
+window.nautilus-window.fullscreen windowcontrols button.maximize {
   background-image: -gtk-scaled(url("@FINDER_WINDOW_ASSETS@/titlebutton-restore-dark.png"), url("@FINDER_WINDOW_ASSETS@/titlebutton-restore-dark@2.png"));
 }
-window.nautilus-window.fullscreen headerbar windowcontrols button.maximize:backdrop {
+window.nautilus-window.fullscreen windowcontrols button.maximize:backdrop {
   background-image: -gtk-scaled(url("@FINDER_WINDOW_ASSETS@/titlebutton-restore-dark.png"), url("@FINDER_WINDOW_ASSETS@/titlebutton-restore-dark@2.png"));
 }
-window.nautilus-window.fullscreen headerbar windowcontrols button.maximize:hover {
+window.nautilus-window.fullscreen windowcontrols button.maximize:hover {
   background-image: -gtk-scaled(url("@FINDER_WINDOW_ASSETS@/titlebutton-restore-hover-dark.png"), url("@FINDER_WINDOW_ASSETS@/titlebutton-restore-hover-dark@2.png"));
 }
-window.nautilus-window.fullscreen headerbar windowcontrols button.maximize:backdrop:hover {
+window.nautilus-window.fullscreen windowcontrols button.maximize:backdrop:hover {
   background-image: -gtk-scaled(url("@FINDER_WINDOW_ASSETS@/titlebutton-restore-hover-dark.png"), url("@FINDER_WINDOW_ASSETS@/titlebutton-restore-hover-dark@2.png"));
 }
-window.nautilus-window.fullscreen headerbar windowcontrols button.maximize:active {
+window.nautilus-window.fullscreen windowcontrols button.maximize:active {
   background-image: -gtk-scaled(url("@FINDER_WINDOW_ASSETS@/titlebutton-restore-active-dark.png"), url("@FINDER_WINDOW_ASSETS@/titlebutton-restore-active-dark@2.png"));
 }
 
@@ -437,8 +437,8 @@ window.nautilus-window .qi-gallery-row .qi-lens {
 window.nautilus-window .qi-gallery-row .qi-lens button {
   margin: 3px 1px;
   padding: 0;
-  min-width: 36px;
-  min-height: 34px;
+  min-width: 34px;
+  min-height: 30px;
   border: none;
   background: transparent;
   border-radius: 18px;
@@ -461,13 +461,13 @@ window.nautilus-window .qi-gallery-row .qi-caption .caption { opacity: .9; font-
 
 window.nautilus-window .qi-gallery-row.qi-compact { margin: 0 5px; }
 window.nautilus-window .qi-gallery-row.qi-compact .qi-lens button {
-  min-width: 28px;
+  min-width: 34px;
   min-height: 30px;
   margin: 3px 1px;
 }
 window.nautilus-window .qi-gallery-row.qi-compact .qi-lens button.text-button {
   font-size: 12px;
-  padding: 0 6px;
+  padding: 0 4px;
 }
 window.nautilus-window .qi-library {
   background: transparent;
@@ -619,7 +619,6 @@ window.nautilus-window scrollbar.qi-scrollbar {
   transition: opacity 190ms ease-out;
 }
 window.nautilus-window scrollbar.qi-scrollbar.qi-scrolling,
-window.nautilus-window scrollbar.qi-scrollbar:hover,
 window.nautilus-window scrollbar.qi-scrollbar:active,
 window.nautilus-window scrollbar.qi-scrollbar:focus-within {
   opacity: 1;
@@ -656,7 +655,7 @@ window.nautilus-window .content-pane headerbar .qi-search-button {
 window.nautilus-window .content-pane headerbar .qi-capsule > button,
 window.nautilus-window .content-pane headerbar .qi-view-options > menubutton > button {
   margin: 3px 1px;
-  min-width: 30px;
+  min-width: 34px;
   min-height: 30px;
 }
 window.nautilus-window .content-pane headerbar .qi-capsule > button:first-child { margin-left: 3px; }
@@ -670,4 +669,81 @@ window.nautilus-window .qi-gallery-row .qi-lens button:checked label { color: @w
 window.nautilus-window .content-pane headerbar .qi-search-button:hover .qi-lens {
   background: alpha(@window_fg_color,.14);
   border-radius: 18px;
+}
+
+
+/* A 36px hit area, including the inset around the glyph. */
+window.nautilus-window .qi-gallery-row .qi-lens > button.image-button:only-child,
+window.nautilus-window .qi-gallery-row .qi-search-lens > button {
+  margin: 0;
+  padding: 0;
+  min-width: 36px;
+  min-height: 36px;
+}
+window.nautilus-window .qi-gallery-row .qi-lens > button:not(.text-button),
+window.nautilus-window .qi-gallery-row .qi-lens > menubutton > button,
+window.nautilus-window .content-pane headerbar .qi-capsule > button,
+window.nautilus-window .content-pane headerbar .qi-view-options > menubutton > button {
+  min-width: 36px;
+  min-height: 36px;
+  margin: 0;
+  padding: 0;
+  border-radius: 18px;
+}
+window.nautilus-window .content-pane headerbar .qi-view-options { margin: 0; }
+window.nautilus-window .content-pane headerbar button.qi-sidebar-toggle,
+window.nautilus-window .qi-gallery-row button.qi-sidebar-toggle {
+  min-width: 36px; min-height: 36px; padding: 0; margin: 0;
+  border: none; border-radius: 18px; box-shadow: none;
+  background: alpha(@window_fg_color,.06);
+}
+window.nautilus-window .qi-sidebar-toggle:hover { background: alpha(@window_fg_color,.13); }
+window.nautilus-window .content-pane windowcontrols button,
+window.nautilus-window .content-pane headerbar windowcontrols button {
+  background-color: transparent;
+  border: none;
+  box-shadow: none;
+  backdrop-filter: none;
+  background-position: center;
+  background-repeat: no-repeat;
+  background-size: 16px 16px;
+  min-width: 16px; min-height: 16px; padding: 0; margin: 0 4px;
+}
+window.nautilus-window .qi-gallery-row windowcontrols button image { opacity: 0; }
+window.nautilus-window .qi-library > row > button.qi-album,
+window.nautilus-window .qi-library > row > button.qi-albums {
+  background: transparent; border: none; box-shadow: none;
+  margin: 0; padding: 0; font-weight: normal; color: inherit;
+}
+window.nautilus-window .qi-library .qi-albums:checked image { transform: rotate(90deg); }
+window.nautilus-window .qi-library .qi-albums:hover { opacity: .85; }
+window.nautilus-window .content-pane headerbar .qi-search-filters > contents {
+  background: alpha(@window_bg_color,.94);
+  border-radius: 20px;
+  border: 1px solid alpha(@window_fg_color,.14);
+  box-shadow: 0 8px 24px alpha(black,.20);
+  padding: 4px;
+}
+window.nautilus-window .content-pane headerbar .qi-search-filters button {
+  min-height: 30px;
+  padding: 0 11px;
+  border-radius: 16px;
+  border: none;
+  background: alpha(@window_fg_color,.065);
+  color: @window_fg_color;
+  box-shadow: none;
+  backdrop-filter: none;
+  font-weight: normal;
+}
+window.nautilus-window .content-pane headerbar .qi-search-filters button.circular {
+  min-width: 30px; padding: 0;
+}
+window.nautilus-window .content-pane headerbar .qi-search-filters button:hover {
+  background: alpha(@window_fg_color,.13);
+}
+window.nautilus-window .content-pane headerbar .qi-search-filters button.accent,
+window.nautilus-window .content-pane headerbar .qi-search-filters button:checked {
+  background: alpha(@accent_color,.21);
+  color: @window_fg_color;
+  box-shadow: inset 0 0 0 1px alpha(@accent_color,.65);
 }

@@ -10,6 +10,11 @@ def patch_window(source, destination):
     if len(matches) != 1:
         raise ValueError('The Nautilus content toolbar template has changed; refusing an ambiguous overlay.')
     toolbar = matches[0]
+    # Keep history and view actions in the desktop header at every width.
+    root = tree.find(".//template[@class='NautilusWindow']")
+    for child in root.findall("child"):
+        if child.find("object[@class='AdwBreakpoint']") is not None:
+            root.remove(child)
     split = tree.find(".//object[@id='split_view']")
     if split is not None:
         split.find("property[@name='sidebar-width-fraction']").text = "0.26"
@@ -29,7 +34,7 @@ def patch_window(source, destination):
         button.remove(button.find("property[@name='icon-name']"))
         image = ET.SubElement(ET.SubElement(button, "property", name="child"), "object", {"class": "GtkImage"})
         ET.SubElement(image, "property", name="file").text = str(Path(sys.argv[7]) / "view_sidebar.png") if len(sys.argv)>7 else "view_sidebar.png"
-        ET.SubElement(image, "property", name="pixel-size").text = "22"
+        ET.SubElement(image, "property", name="pixel-size").text = "18"
         ET.SubElement(ET.SubElement(image, "style"), "class", name="qi-picture")
     for name, value in [('extend-content-to-top-edge', 'false'), ('top-bar-style', 'flat')]:
         node = toolbar.find(f"property[@name='{name}']")
@@ -79,6 +84,9 @@ def patch_history(source, destination):
 
 def patch_toolbar(source, destination):
     tree = ET.parse(source)
+    reveal = tree.find(".//object[@id='show_sidebar_button']")
+    for binding in reveal.findall("property[@name='visible']"):
+        reveal.remove(binding)
     matches = [box for box in tree.findall(".//object[@class='GtkBox']")
                if box.find("child/object[@class='NautilusLocationEntry']") is not None]
     if len(matches) != 1:

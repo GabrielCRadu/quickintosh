@@ -11,3 +11,4 @@ qi_picture (const char *name, int pixels)
 }
 
 GtkWidget *qi_lens (GtkWidget *row, GdkPaintable *scene);
+void qi_track_scroll (GtkScrolledWindow *scroll);
