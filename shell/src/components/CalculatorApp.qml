@@ -291,11 +291,18 @@ Scope {
      showMaximize:true;allowZoom:false
      onCloseRequested:app.opened=false
     }
-    SmallButton {
+    ToolbarButton {
      id:clearHistory
      visible:window.sidebarWidth>=186
-     anchors.left:windowControls.right;anchors.leftMargin:16;anchors.verticalCenter:parent.verticalCenter
-     label:'';iconSource:app.symbols+'delete_outline.png'
+     anchors.left:windowControls.right;anchors.leftMargin:12
+     artwork:'trash';fallback:'delete_outline'
+     opacity:enabled ? (hovered || visualFocus ? 1 : .82) : .34
+     background:Rectangle {
+      radius:10
+      color:clearHistory.down ? Qt.alpha(app.ink,.16) : clearHistory.hovered ? Qt.alpha(app.ink,.08) : 'transparent'
+      border.width:clearHistory.visualFocus ? 2 : 0
+      border.color:app.accent
+     }
      enabled:app.state.history.length>0
      Accessible.name:app.tr('Clear history')
      onClicked:clearHistoryDialog.open()
