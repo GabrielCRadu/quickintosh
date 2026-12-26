@@ -331,3 +331,44 @@ window.quickintosh-app-store.qi-pointer-focus button:focus {
   outline: none;
   box-shadow: none;
 }
+
+/* Let Discover scroll behind the controls without the raised toolbar surface. */
+window.quickintosh-app-store toolbarview.qi-floating > top-bar,
+window.quickintosh-app-store toolbarview.qi-floating > top-bar:backdrop {
+  background: transparent;
+  border: none;
+  box-shadow: none;
+}
+window.quickintosh-app-store .qi-row.qi-last-row { border-bottom: none; }
+window.quickintosh-app-store scrollbar.qi-indicator.overlay-indicator {
+  background: transparent;
+  border: none;
+  box-shadow: none;
+}
+window.quickintosh-app-store scrollbar.qi-indicator.overlay-indicator > range {
+  opacity: 0;
+  transition: opacity 160ms ease-out;
+}
+window.quickintosh-app-store scrollbar.qi-indicator.overlay-indicator.qi-scrolling > range,
+window.quickintosh-app-store scrollbar.qi-indicator.overlay-indicator > range:active {
+  opacity: 1;
+  transition-duration: 0ms;
+}
+
+window.quickintosh-app-store .qi-header menubutton.qi-main-menu > button {
+  background: alpha(@view_bg_color, .94);
+  color: var(--accent-color, @accent_color);
+  border-radius: 50%;
+  box-shadow: 0 1px 5px alpha(black, .16), inset 0 0 0 1px alpha(currentColor, .18);
+}
+window.quickintosh-app-store .qi-header menubutton.qi-main-menu > button:hover,
+window.quickintosh-app-store .qi-header menubutton.qi-main-menu > button:checked,
+window.quickintosh-app-store .qi-header menubutton.qi-main-menu > button:active,
+window.quickintosh-app-store menubutton.qi-main-menu popover.menu modelbutton:hover,
+window.quickintosh-app-store menubutton.qi-main-menu popover.menu modelbutton:active {
+  background: var(--accent-bg-color, @accent_bg_color);
+  color: var(--accent-fg-color, @accent_fg_color);
+}
+window.quickintosh-app-store menubutton.qi-main-menu popover.menu modelbutton:hover label {
+  color: inherit;
+}

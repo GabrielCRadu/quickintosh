@@ -17,6 +17,11 @@ narrow windows the toolbar opens the sidebar and search. Explore is still
 available in the main menu. Arcade is a selection of Linux games available
 from the configured catalogue. It does not connect to Apple Arcade.
 
+On Discover, the menu floats over the scrolling catalogue. Each section has
+one divider, even when the last row contains a single app. The vertical
+overlay indicator fades after 700 ms without scrolling. Moving the pointer
+over the page keeps it hidden.
+
 Opening the main menu with a pointer leaves the first item unmarked.
 Tab and the arrow keys show keyboard focus. In a full category, **Show More**
 adds the next set of apps without returning to the top.
@@ -25,8 +30,8 @@ Select an app to see its permissions, release notes and screenshots when
 provided. Share copies the Flathub URL or the appstream URI. Open Preferences
 from the main menu for automatic updates, notifications and content filters.
 The store uses the shell language on launch. Light, dark, glass tint and
-Reduce Transparency are applied to the running window. Buttons, links, the
-selected page and keyboard focus follow the accent in Settings → Appearance.
+Reduce Transparency are applied to the running window. Buttons, links, menu highlights,
+the selected page and keyboard focus follow the accent in Settings → Appearance.
 Choose Wallpaper there to follow wallpaper changes. Filled actions keep the
 selected color, with contrasting labels. Standalone text adapts to the surface
 when needed for legibility. High contrast retains the toolkit's colors.

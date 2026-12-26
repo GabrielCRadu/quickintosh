@@ -80,6 +80,7 @@ qi_icon (const char *name, int pixels)
 }
 
 static void qi_render (BzWindow *self);
+static void qi_sync (BzWindow *self);
 static void qi_select (BzWindow *self, guint index);
 
 static void
@@ -87,7 +88,7 @@ qi_navigate (GtkButton *btn, BzWindow *self)
 {
   gboolean entire = g_object_get_data (G_OBJECT (btn), "entire") != NULL;
   qi_select (self, GPOINTER_TO_UINT (g_object_get_data (G_OBJECT (btn), "route")));
-  if (self->qi_route == DISCOVER && entire) { self->qi_limit = 24; qi_render (self); }
+  if (self->qi_route == DISCOVER && entire) { self->qi_limit = 24; qi_sync (self); qi_render (self); }
 }
 
 static GtkWidget *
@@ -484,8 +485,14 @@ qi_section (BzWindow *self, GHashTable *allowed, guint index, gboolean entire, g
         }
     }
   GtkWidget *grid = qi_grid (box);
-  for (guint i = 0; i < limit && i+skip < rows->len; ++i)
-    gtk_grid_attach (GTK_GRID (grid), qi_card (self, rows->pdata[i+skip], FALSE), i%cols, i/cols, 1, 1);
+  guint count = MIN (limit, rows->len - skip);
+  for (guint i = 0; i < count; ++i)
+    {
+      GtkWidget *card = qi_card (self, rows->pdata[i+skip], FALSE);
+      if (!entire && i / cols == (count - 1) / cols)
+        gtk_widget_add_css_class (card, "qi-last-row");
+      gtk_grid_attach (GTK_GRID (grid), card, i%cols, i/cols, 1, 1);
+    }
   if (entire && rows->len > limit + skip)
     {
       GtkWidget *more = qi_add (box, gtk_button_new_with_label (qi_local ("Show More","Mostrar mais","Mostrar más")), "pill");
@@ -564,7 +571,13 @@ qi_sync (BzWindow *self)
   if (g_strcmp0 (page,"installed")==0) { selected = LIBRARY; text = qi_title (selected); }
   if (g_strcmp0 (page,"flathub")==0) { selected = 99; text = _("Explore"); }
   if (g_strcmp0 (page,"browse")==0) { selected = 99; text = _("Curated"); }
-  gtk_label_set_text (self->qi_title, selected == DISCOVER && !self->qi_limit ? "" : text);
+  gboolean floating = selected == DISCOVER && !self->qi_limit && g_strcmp0 (page, "tahoe") == 0;
+  gtk_label_set_text (self->qi_title, floating ? "" : text);
+  adw_toolbar_view_set_extend_content_to_top_edge (self->toolbar_view, floating);
+  if (floating)
+    gtk_widget_add_css_class (GTK_WIDGET (self->toolbar_view), "qi-floating");
+  else
+    gtk_widget_remove_css_class (GTK_WIDGET (self->toolbar_view), "qi-floating");
   for (guint i=0; i<=LIBRARY; ++i)
     {
       if (selected == i) gtk_widget_add_css_class (self->qi_buttons[i], "qi-chosen");
@@ -663,15 +676,33 @@ qi_schedule (BzWindow *self)
   g_timeout_add_full (G_PRIORITY_DEFAULT_IDLE, 100, qi_refresh, g_object_ref (self), g_object_unref);
 }
 
-static void
-qi_size (BzWindow *self)
+// Both the header and viewport notify during allocation. Resize the hero
+// and the scrolling inset together after GTK finishes that layout pass.
+static gboolean
+qi_apply_size (gpointer data)
 {
+  BzWindow *self = data;
+  g_object_set_data (G_OBJECT (self), "qi-resizing", NULL);
+  if (!self->qi_catalog || !gtk_widget_get_mapped (GTK_WIDGET (self)))
+    return G_SOURCE_REMOVE;
+  gtk_widget_set_margin_top (GTK_WIDGET (self->qi_catalog),
+    adw_toolbar_view_get_extend_content_to_top_edge (self->toolbar_view)
+      ? adw_toolbar_view_get_top_bar_height (self->toolbar_view) : 0);
   guint columns = gtk_widget_get_width (GTK_WIDGET (self->qi_scroll)) < 740 ? 1 : 2;
   GtkWidget *first = gtk_widget_get_first_child (GTK_WIDGET (self->qi_catalog));
   GtkWidget *banner = first ? gtk_widget_get_next_sibling (first) : NULL;
   if (banner && gtk_widget_has_css_class (banner, "qi-hero")) qi_fit_hero (self, banner);
   if (columns != GPOINTER_TO_UINT (g_object_get_data (G_OBJECT (self), "qi-columns")))
     qi_schedule (self);
+  return G_SOURCE_REMOVE;
+}
+
+static void
+qi_size (BzWindow *self)
+{
+  if (g_object_get_data (G_OBJECT (self), "qi-resizing")) return;
+  g_object_set_data (G_OBJECT (self), "qi-resizing", GINT_TO_POINTER (1));
+  g_idle_add_full (G_PRIORITY_HIGH_IDLE, qi_apply_size, g_object_ref (self), g_object_unref);
 }
 
 // Keep the page and GTK's focus chain intact across compositor focus changes.
@@ -714,6 +745,47 @@ qi_nav_input (GtkEventControllerLegacy *controller, GdkEvent *event, gpointer da
   return GDK_EVENT_PROPAGATE;
 }
 
+// GTK also reveals overlay indicators on pointer motion. Gate the visible
+// range on actual adjustment changes, keeping the native drag target intact.
+static gboolean
+qi_scroll_idle (gpointer bar)
+{
+  g_object_steal_data (bar, "qi-scroll-timer");
+  gtk_widget_remove_css_class (bar, "qi-scrolling");
+  return G_SOURCE_REMOVE;
+}
+
+static void
+qi_cancel_scroll (gpointer timer)
+{
+  g_source_remove (GPOINTER_TO_UINT (timer));
+}
+
+static void
+qi_scrolling (GtkAdjustment *adjustment, GtkWidget *bar)
+{
+  gtk_widget_add_css_class (bar, "qi-scrolling");
+  g_object_set_data_full (G_OBJECT (bar), "qi-scroll-timer",
+                          GUINT_TO_POINTER (g_timeout_add (700, qi_scroll_idle, bar)),
+                          qi_cancel_scroll);
+}
+
+static void
+qi_watch_scroll (GtkWidget *widget)
+{
+  if (GTK_IS_SCROLLED_WINDOW (widget))
+    {
+      GtkScrolledWindow *scroll = GTK_SCROLLED_WINDOW (widget);
+      GtkWidget *bar = gtk_scrolled_window_get_vscrollbar (scroll);
+      gtk_widget_add_css_class (bar, "qi-indicator");
+      g_signal_connect_object (gtk_scrolled_window_get_vadjustment (scroll), "value-changed",
+                               G_CALLBACK (qi_scrolling), bar, 0);
+    }
+  for (GtkWidget *child = gtk_widget_get_first_child (widget); child;
+       child = gtk_widget_get_next_sibling (child))
+    qi_watch_scroll (child);
+}
+
 static void
 qi_setup (BzWindow *self)
 {
@@ -724,6 +796,10 @@ qi_setup (BzWindow *self)
   gtk_widget_add_controller (GTK_WIDGET (self), nav);
   g_signal_connect (self, "notify::is-active", G_CALLBACK (qi_nav_reset), NULL);
   qi_style (self);
+  qi_watch_scroll (GTK_WIDGET (self));
+  g_signal_connect_object (self, "map", G_CALLBACK (qi_size), self, G_CONNECT_SWAPPED);
+  g_signal_connect_object (self->toolbar_view, "notify::top-bar-height", G_CALLBACK (qi_size), self, G_CONNECT_SWAPPED);
+  g_signal_connect_object (self->toolbar_view, "notify::extend-content-to-top-edge", G_CALLBACK (qi_size), self, G_CONNECT_SWAPPED);
   qi_controls (self);
   g_object_set (gtk_settings_get_default (), "gtk-decoration-layout", "close,minimize,maximize:", NULL);
   GtkWidget *entry = GTK_WIDGET (gtk_widget_get_template_child (GTK_WIDGET (self->search_page), BZ_TYPE_SEARCH_PAGE, "search_bar"));

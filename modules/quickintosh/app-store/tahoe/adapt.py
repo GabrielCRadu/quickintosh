@@ -73,6 +73,7 @@ end = s.index('                    [end]', start)
 s = s[:start]+'''                    [title]
                     Label qi_title { styles ["title"] }
 ''' + s[end:]
+s = replace(s, 'primary: true;', 'primary: true; styles ["qi-main-menu"]')
 s = replace(s, 'top_header_bar.title-widget: null;', 'top_header_bar.show-title: true;')
 s = replace(s, 'toolbar_view.reveal-bottom-bars: true;', 'toolbar_view.reveal-bottom-bars: false;')
 s = replace(s, 'name: "browse";', '''name: "tahoe";
@@ -124,7 +125,7 @@ p = source / "bz-window.c"
 s = p.read_text()
 children = {"qi_controls":"GtkBox", "qi_split":"AdwOverlaySplitView", "qi_links":"GtkBox", "qi_profile":"GtkBox",
             "qi_search":"GtkBox", "qi_catalog":"GtkBox", "qi_scroll":"GtkScrolledWindow",
-            "qi_title":"GtkLabel", "qi_update_status":"GtkLabel"}
+            "toolbar_view":"AdwToolbarView", "qi_title":"GtkLabel", "qi_update_status":"GtkLabel"}
 s = replace(s, "  /* Template widgets */", "  guint qi_route, qi_limit;\n  GtkWidget *qi_buttons[9];\n" +
     "".join(f"  {t} *{k};\n" for k,t in children.items()))
 anchor = "  gtk_widget_class_bind_template_child (widget_class, BzWindow, navigation_view);"
