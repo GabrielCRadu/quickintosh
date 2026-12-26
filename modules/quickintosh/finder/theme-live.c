@@ -260,6 +260,22 @@ static gboolean watch_controls(gpointer data) {
     return G_SOURCE_REMOVE;
 }
 static gboolean controls_ready(gpointer data){watch_controls(data);g_object_unref(data);return G_SOURCE_REMOVE;}
+/* Adwaita builds new title buttons when the sidebar disappears. Inspect
+ * them once the layout has settled, including the separate Photos header. */
+static void header_changed(GObject *source,GParamSpec *spec,GtkWidget *window){
+    (void)source;(void)spec;
+    g_idle_add(controls_ready,g_object_ref(window));
+}
+static void track_headers(GtkWidget *window,gpointer unused){
+    (void)unused;
+    if(g_object_get_data(G_OBJECT(window),"qi-headers"))return;
+    GObject *split=g_object_get_data(G_OBJECT(window),"qi-split");
+    GObject *toolbar=g_object_get_data(G_OBJECT(window),"qi-toolbar");
+    if(!split || !toolbar)return;
+    g_signal_connect_object(split,"notify::show-sidebar",G_CALLBACK(header_changed),window,0);
+    g_signal_connect_object(toolbar,"notify::visible",G_CALLBACK(header_changed),window,0);
+    g_object_set_data(G_OBJECT(window),"qi-headers",GINT_TO_POINTER(1));
+}
 static void restore_renderer_environment(GtkWidget *widget,gpointer unused){
     (void)unused;
     const char *parent=g_getenv("QUICKINTOSH_FINDER_PARENT_GSK_DEBUG");
@@ -300,6 +316,7 @@ static void windows_changed(GListModel *windows,guint position,guint removed,gui
         if(g_strcmp0(G_OBJECT_TYPE_NAME(window),"NautilusWindow")==0)qi_focus_attach(window);
         if(g_strcmp0(G_OBJECT_TYPE_NAME(window),"NautilusWindow")==0 && !g_object_get_data(G_OBJECT(window),"qi-return-rename")){
             g_signal_connect(window,"map",G_CALLBACK(controls_mapped),NULL);
+            g_signal_connect(window,"map",G_CALLBACK(track_headers),NULL);
             g_idle_add(controls_ready,g_object_ref(window));
             GtkEventController *keys=gtk_event_controller_key_new();
             gtk_event_controller_set_propagation_phase(keys,GTK_PHASE_CAPTURE);

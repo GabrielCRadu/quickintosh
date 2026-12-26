@@ -402,7 +402,7 @@ qi_mode (GSimpleAction *action, GVariant *parameter, gpointer data)
     gtk_widget_set_valign (heading, GTK_ALIGN_CENTER);
     gtk_widget_set_can_target (heading, FALSE);
     gtk_widget_add_css_class (heading, "qi-caption");
-    gtk_widget_set_size_request (heading, 100, -1);
+    gtk_widget_set_size_request (heading, 74, -1);
     GtkWidget *title = gtk_label_new (qi_label ("Photo Library", "Fototeca", "Fototeca"));
     g->title = title;
     gtk_label_set_xalign (GTK_LABEL (title), 0);
@@ -435,9 +435,9 @@ qi_mode (GSimpleAction *action, GVariant *parameter, gpointer data)
     else gtk_widget_set_visible (restore, FALSE);
     gtk_box_append (GTK_BOX (row), history);
     gtk_box_append (GTK_BOX (row), heading);
-    AdwBreakpoint *compact = adw_breakpoint_new (adw_breakpoint_condition_parse ("max-width: 895px"));
+    AdwBreakpoint *compact = adw_breakpoint_new (adw_breakpoint_condition_parse ("max-width: 1080px"));
     const char *classes[] = { "qi-gallery-row", "qi-compact", NULL };
-    adw_breakpoint_add_setters (compact, G_OBJECT (row), "spacing", 5, G_OBJECT (row), "css-classes", classes, NULL);
+    adw_breakpoint_add_setters (compact, G_OBJECT (row), "spacing", 4, G_OBJECT (row), "css-classes", classes, NULL);
     adw_breakpoint_bin_add_breakpoint (ADW_BREAKPOINT_BIN (g->bar), compact);
     GtkWidget *zoom = qi_lens (row, scene);
     qi_tool (zoom, "minus", _("Zoom Out"), "view.zoom-out");
@@ -475,7 +475,7 @@ qi_mode (GSimpleAction *action, GVariant *parameter, gpointer data)
     GtkWidget *options = gtk_box_new (GTK_ORIENTATION_VERTICAL, 8);
     gtk_box_append (GTK_BOX (options), choices);
     AdwBreakpoint *small = adw_breakpoint_new (adw_breakpoint_condition_parse ("max-width: 680px"));
-    adw_breakpoint_add_setters (small, G_OBJECT (row), "spacing", 5, G_OBJECT (row), "css-classes", classes,
+    adw_breakpoint_add_setters (small, G_OBJECT (row), "spacing", 4, G_OBJECT (row), "css-classes", classes,
                                 G_OBJECT (g->strip), "visible", FALSE,
                                 G_OBJECT (choices), "visible", TRUE, NULL);
     adw_breakpoint_bin_add_breakpoint (ADW_BREAKPOINT_BIN (g->bar), small);
