@@ -9,7 +9,7 @@ static void visit(GtkWidget *w,FILE *f,int depth){
  fprintf(f,"%*s%s %.1f %.1f %.1f %.1f visible=%d",depth,"",type,b.origin.x,b.origin.y,b.size.width,b.size.height,gtk_widget_get_visible(w));
  for(char **c=classes;*c;c++)fprintf(f," .%s",*c);g_strfreev(classes);
  if(GTK_IS_BUTTON(w))fprintf(f," action=%s",gtk_actionable_get_action_name(GTK_ACTIONABLE(w)));
- fprintf(f," state=%u\n",gtk_widget_get_state_flags(w));
+ fprintf(f," mapped=%d",gtk_widget_get_mapped(w));fprintf(f," state=%u\n",gtk_widget_get_state_flags(w));
  for(GtkWidget *c=gtk_widget_get_first_child(w);c;c=gtk_widget_get_next_sibling(c))visit(c,f,depth+1);
 }
 static GtkWidget *find(GtkWidget *w,const char *kind,const char *action){

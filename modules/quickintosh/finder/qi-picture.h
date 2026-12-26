@@ -9,3 +9,5 @@ qi_picture (const char *name, int pixels)
     gtk_widget_add_css_class (image, "qi-picture");
     return image;
 }
+
+GtkWidget *qi_lens (GtkWidget *row, GdkPaintable *scene);

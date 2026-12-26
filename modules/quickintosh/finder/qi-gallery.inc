@@ -386,7 +386,7 @@ qi_mode (GSimpleAction *action, GVariant *parameter, gpointer data)
     nautilus_view_model_set_sorter (view->model, GTK_SORTER (sorter));
     g->owner = view;
     g->bar = adw_breakpoint_bin_new ();
-    gtk_widget_set_size_request (g->bar, 1, 56);
+    gtk_widget_set_size_request (g->bar, 1, 52);
     GtkWidget *handle = gtk_window_handle_new ();
     GtkWidget *scroller = gtk_scrolled_window_new ();
     gtk_scrolled_window_set_policy (GTK_SCROLLED_WINDOW (scroller), GTK_POLICY_AUTOMATIC, GTK_POLICY_NEVER);
@@ -427,10 +427,6 @@ qi_mode (GSimpleAction *action, GVariant *parameter, gpointer data)
     const char *classes[] = { "qi-gallery-row", "qi-compact", NULL };
     adw_breakpoint_add_setters (compact, G_OBJECT (row), "spacing", 5, G_OBJECT (row), "css-classes", classes, NULL);
     adw_breakpoint_bin_add_breakpoint (ADW_BREAKPOINT_BIN (g->bar), compact);
-    AdwBreakpoint *small = adw_breakpoint_new (adw_breakpoint_condition_parse ("max-width: 680px"));
-    adw_breakpoint_add_setters (small, G_OBJECT (row), "spacing", 5, G_OBJECT (row), "css-classes", classes,
-                                G_OBJECT (heading), "visible", FALSE, NULL);
-    adw_breakpoint_bin_add_breakpoint (ADW_BREAKPOINT_BIN (g->bar), small);
     GtkWidget *zoom = qi_lens (row, scene);
     qi_tool (zoom, "minus", _("Zoom Out"), "view.zoom-out");
     qi_tool (zoom, "plus", _("Zoom In"), "view.zoom-in");
@@ -438,6 +434,9 @@ qi_mode (GSimpleAction *action, GVariant *parameter, gpointer data)
     gtk_widget_add_css_class (g->strip, "qi-periods");
     const char *labels[] = {qi_label ("All Photos","Todas as Fotos","Todas las fotos"),
                             qi_label ("Years","Anos","Años"), qi_label ("Months","Meses","Meses")};
+    GtkWidget *choices = gtk_box_new (GTK_ORIENTATION_VERTICAL, 4);
+    gtk_widget_set_visible (choices, FALSE);
+    GtkCheckButton *choice_group = NULL;
     GtkToggleButton *first = NULL;
     for (int i = 1; i <= 3; i++) {
         GtkWidget *button = gtk_toggle_button_new_with_label (labels[i%3]);
@@ -446,6 +445,12 @@ qi_mode (GSimpleAction *action, GVariant *parameter, gpointer data)
         g_object_set_data (G_OBJECT (button), "qi-group", GINT_TO_POINTER (i%3));
         gtk_box_append (GTK_BOX (g->strip), button);
         if (i == 3) gtk_toggle_button_set_active (GTK_TOGGLE_BUTTON (button), TRUE);
+        GtkWidget *choice = gtk_check_button_new_with_label (labels[i%3]);
+        if (!choice_group) choice_group = GTK_CHECK_BUTTON (choice);
+        else gtk_check_button_set_group (GTK_CHECK_BUTTON (choice), choice_group);
+        gtk_box_append (GTK_BOX (choices), choice);
+        g_object_bind_property (button, "active", choice, "active",
+                                G_BINDING_BIDIRECTIONAL | G_BINDING_SYNC_CREATE);
         g_signal_connect_object (button, "toggled", G_CALLBACK (qi_group_changed), view, 0);
     }
     g->labels = gtk_string_list_new (NULL);
@@ -456,6 +461,12 @@ qi_mode (GSimpleAction *action, GVariant *parameter, gpointer data)
     GtkWidget *filter = qi_menu (organize, "filter-2", _("Filter"));
     GtkWidget *popup = gtk_popover_new ();
     GtkWidget *options = gtk_box_new (GTK_ORIENTATION_VERTICAL, 8);
+    gtk_box_append (GTK_BOX (options), choices);
+    AdwBreakpoint *small = adw_breakpoint_new (adw_breakpoint_condition_parse ("max-width: 680px"));
+    adw_breakpoint_add_setters (small, G_OBJECT (row), "spacing", 5, G_OBJECT (row), "css-classes", classes,
+                                G_OBJECT (g->strip), "visible", FALSE,
+                                G_OBJECT (choices), "visible", TRUE, NULL);
+    adw_breakpoint_bin_add_breakpoint (ADW_BREAKPOINT_BIN (g->bar), small);
     gtk_widget_set_size_request (options, 174, -1);
     const char *types[] = {qi_label ("All Media","Todas as mídias","Todos los medios"),
                            qi_label ("Photos","Fotos","Fotos"), qi_label ("Videos","Vídeos","Vídeos"), NULL};

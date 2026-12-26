@@ -1,4 +1,4 @@
-/* Sample only the grid, never an image of the entire window. The paintable
+/* Sample only the content, never an image of the entire window. The paintable
  * shares GTK's render nodes and invalidates on scrolling or thumbnail updates.
  * Each capsule gets its own clip, so neighbouring photos tint it independently. */
 #include "qi-picture.h"
@@ -69,7 +69,7 @@ qi_lens_init (QiLens *lens)
     gtk_widget_set_valign (GTK_WIDGET (lens), GTK_ALIGN_CENTER);
 }
 
-static GtkWidget *
+GtkWidget *
 qi_lens (GtkWidget *row, GdkPaintable *scene)
 {
     QiLens *lens = g_object_new (qi_lens_get_type (), NULL);
@@ -77,7 +77,7 @@ qi_lens (GtkWidget *row, GdkPaintable *scene)
         lens->scene = g_object_ref (scene);
         g_signal_connect_object (scene, "invalidate-contents", G_CALLBACK (gtk_widget_queue_draw), lens, G_CONNECT_SWAPPED);
     }
-    gtk_box_append (GTK_BOX (row), GTK_WIDGET (lens));
+    if (row) gtk_box_append (GTK_BOX (row), GTK_WIDGET (lens));
     return GTK_WIDGET (lens);
 }
 

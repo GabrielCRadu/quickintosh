@@ -50,6 +50,10 @@ def main():
     while not done((out/'tree.txt').read_text()) and time.monotonic()<end:time.sleep(.1)
     (out/('tree-'+action+'.txt')).write_text((out/'tree.txt').read_text());subprocess.run(['grim',str(out/(action+'.png'))],env=e,check=True)
    def check_browser(text,index):
+    lenses=bounds(text,'QiLens','.qi-capsule')
+    assert len(lenses)==3 and all(b[3]==36 for b in lenses),lenses
+    search=bounds(text,'GtkToggleButton','.qi-search-button')[0]
+    assert 0 <= bounds(text,'NautilusWindow')[0][2]-sum(search[::2]) <= 12,search
     buttons=bounds(text,'GtkButton','action=view.qi-mode')
     assert len(buttons)==3 and bounds(text,'GtkButton','.qi-current')==[buttons[index]],buttons
     options=bounds(text,'AdwSplitButton','.qi-view-options')
@@ -57,7 +61,7 @@ def main():
     assert not any(b[2]>20 for b in bounds(text,'GtkButton','action=slot.files-view-mode-toggle'))
     assert '.qi-scrollbar' in text
    if a.home:
-    def photos(text):return len(bounds(text,'QiLens'))==5
+    def photos(text):return len(bounds(text,'QiLens','mapped=1'))==5
     command('initial',photos)
     assert photos((out/'tree-initial.txt').read_text()),'Home did not start in Photos'
     command('section-4')
@@ -71,6 +75,11 @@ def main():
     assert bounds(search,'NautilusToolbar') and '.qi-photos' in search
     command('search-gallery',photos)
     assert photos((out/'tree-search-gallery.txt').read_text())
+    ctl('eval','hl.dispatch(hl.dsp.window.resize({x=840,y=620,window='+sel+'}))')
+    command('compact')
+    narrow=(out/'tree-compact.txt').read_text()
+    assert bounds(narrow,'GtkBox','.qi-caption') and not bounds(narrow,'QiLens','.qi-periods')
+    assert len(bounds(narrow,'QiLens','mapped=1'))==4
     command('grid',lambda text:'.qi-photos' not in text)
     assert '.qi-photos' not in (out/'tree-grid.txt').read_text()
     print('PASS Finder Home opens Photos, returns from search and exits to Grid')
@@ -123,9 +132,9 @@ def main():
    check_browser((out/'tree-list.txt').read_text(),1)
    command('grid')
    check_browser((out/'tree-grid.txt').read_text(),0)
-   command('gallery',lambda text:len(bounds(text,'QiLens'))==5)
+   command('gallery',lambda text:len(bounds(text,'QiLens','mapped=1'))==5)
    gallery=(out/'tree-gallery.txt').read_text()
-   assert len(bounds(gallery,'QiLens'))==5, 'gallery should have five groups'
+   assert len(bounds(gallery,'QiLens','mapped=1'))==5, 'gallery should have five groups'
    assert any(b[2:]==[74,36] for b in bounds(gallery,'NautilusHistoryControls'))
    current=next(line for line in gallery.splitlines() if '.current-dir' in line)
    assert 'action=toolbar.edit-location' in current and not (int(current.split('state=')[-1]) & 8),current

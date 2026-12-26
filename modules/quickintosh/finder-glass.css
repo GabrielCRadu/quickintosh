@@ -427,7 +427,7 @@ window.nautilus-window .content-pane headerbar .qi-zoom button.image-button {
 
 /* The gallery header floats over the thumbnails. Keep its five groups
  * independent so the tint follows the pixels behind each one. */
-window.nautilus-window .qi-gallery-row { margin: 9px 12px 0 18px; }
+window.nautilus-window .qi-gallery-row { margin: 0 12px 0 18px; }
 window.nautilus-window .qi-gallery-row .qi-lens {
   background: transparent;
   border-radius: 22px;
@@ -452,15 +452,14 @@ window.nautilus-window .qi-gallery-row .qi-lens button.text-button {
 window.nautilus-window .qi-gallery-row .qi-lens button:first-child { margin-left: 3px; }
 window.nautilus-window .qi-gallery-row .qi-lens button:last-child { margin-right: 3px; }
 window.nautilus-window .qi-gallery-row .qi-lens button:hover:not(:disabled) { background: alpha(@window_fg_color,.14); }
-window.nautilus-window .qi-gallery-row .qi-lens button:checked { background: alpha(@window_fg_color,.25); }
 window.nautilus-window .qi-gallery-row .qi-caption label {
-  color: white;
-  text-shadow: 0 1px 4px rgba(0,0,0,.9), 0 0 8px rgba(0,0,0,.65);
+  color: @window_fg_color;
+  text-shadow: 0 1px 4px @window_bg_color, 0 0 8px @window_bg_color;
 }
 window.nautilus-window .qi-gallery-row .qi-caption .heading { font-size: 15px; }
 window.nautilus-window .qi-gallery-row .qi-caption .caption { opacity: .9; font-size: 12px; }
 
-window.nautilus-window .qi-gallery-row.qi-compact { margin: 8px 5px 0; }
+window.nautilus-window .qi-gallery-row.qi-compact { margin: 0 5px; }
 window.nautilus-window .qi-gallery-row.qi-compact .qi-lens button {
   min-width: 28px;
   min-height: 30px;
@@ -542,12 +541,10 @@ window.nautilus-window.qi-underlay .content-pane > toolbarview > .top-bar {
 }
 
 /* One set of view controls in the browser, with the native live options menu. */
-window.nautilus-window .content-pane headerbar .qi-capsule,
 window.nautilus-window .content-pane headerbar .quickintosh-location,
 window.nautilus-window .content-pane headerbar .quickintosh-location:focus-within,
-window.nautilus-window .content-pane headerbar .qi-search-button,
 window.nautilus-window .content-pane headerbar .nautilus-query-editor {
-  background: alpha(mix(@window_bg_color, @view_bg_color, .75), .88);
+  background: alpha(@window_bg_color,.76);
   border: none;
   border-radius: 20px;
   box-shadow: inset 0 0 0 1px alpha(@window_fg_color,.12), 0 2px 7px alpha(black,.14);
@@ -576,9 +573,6 @@ window.nautilus-window .content-pane headerbar .quickintosh-location > button {
   padding: 0;
   border-radius: 18px;
   margin: 0;
-}
-window.nautilus-window .content-pane headerbar .qi-capsule > button.qi-current {
-  background: alpha(@window_fg_color,.19);
 }
 window.nautilus-window .content-pane headerbar .qi-view-options > menubutton > button:checked,
 window.nautilus-window .content-pane headerbar .quickintosh-location > button:hover {
@@ -622,4 +616,36 @@ window.nautilus-window .content-pane headerbar .quickintosh-location entry selec
 window.nautilus-window .content-pane headerbar .nautilus-query-editor selection {
   background-color: alpha(@accent_color,.38);
   color: @window_fg_color;
+}
+
+window.nautilus-window .content-pane headerbar { min-height: 52px; }
+
+/* The same snapshot renderer supplies the surface and rim in every view. */
+window.nautilus-window .content-pane headerbar .qi-capsule,
+window.nautilus-window .content-pane headerbar .qi-search-button {
+  padding: 0;
+  border: none;
+  background: transparent;
+  color: @window_fg_color;
+  min-height: 36px;
+  border-radius: 20px;
+  box-shadow: 0 2px 7px rgba(0,0,0,.14);
+}
+window.nautilus-window .content-pane headerbar .qi-capsule > button,
+window.nautilus-window .content-pane headerbar .qi-view-options > menubutton > button {
+  margin: 3px 1px;
+  min-width: 30px;
+  min-height: 30px;
+}
+window.nautilus-window .content-pane headerbar .qi-capsule > button:first-child { margin-left: 3px; }
+window.nautilus-window .content-pane headerbar .qi-capsule > button:last-child,
+window.nautilus-window .content-pane headerbar .qi-view-options { margin-right: 3px; }
+window.nautilus-window .content-pane headerbar .qi-capsule > button.qi-current,
+window.nautilus-window .qi-gallery-row .qi-lens button:checked {
+  background: alpha(@window_fg_color,.20);
+}
+window.nautilus-window .qi-gallery-row .qi-lens button:checked label { color: @window_fg_color; }
+window.nautilus-window .content-pane headerbar .qi-search-button:hover .qi-lens {
+  background: alpha(@window_fg_color,.14);
+  border-radius: 18px;
 }

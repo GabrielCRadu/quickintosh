@@ -3,11 +3,10 @@
 /* Only the main browser gets the extra controls. The chooser keeps its
  * original header and the path widget retains Nautilus' drop targets. */
 static GtkWidget *
-qi_group (GtkWidget *row)
+qi_group (GtkWidget *row, GdkPaintable *scene)
 {
-    GtkWidget *box = gtk_box_new (GTK_ORIENTATION_HORIZONTAL, 0);
+    GtkWidget *box = qi_lens (row, scene);
     gtk_widget_add_css_class (box, "qi-capsule");
-    gtk_box_append (GTK_BOX (row), box);
     return box;
 }
 
@@ -103,25 +102,38 @@ qi_toolbar_install (NautilusToolbar *self, AdwToolbarView *content)
     adw_header_bar_pack_start (header, caption);
     g_object_set_data (G_OBJECT (self), "qi-folder-name", caption);
 
-    GtkWidget *nav = qi_group (row);
+    /* The tab content is a sibling of the header, so the snapshot never
+     * includes these lenses. One paintable follows tab and view changes. */
+    g_autoptr(GdkPaintable) scene = gtk_widget_paintable_new (adw_toolbar_view_get_content (content));
+    GtkWidget *nav = qi_group (row, scene);
     gtk_widget_add_css_class (nav, "qi-zoom");
     gtk_box_set_spacing (GTK_BOX (nav), 6);
     qi_button (nav, "arrow_upward", _("Go Up"), "slot.up");
     qi_button (nav, "minus", _("Zoom Out"), "view.zoom-out");
     qi_button (nav, "plus", _("Zoom In"), "view.zoom-in");
-    GtkWidget *views = qi_group (row);
+    GtkWidget *views = qi_group (row, scene);
     GtkWidget *grid = qi_button (views, "grid", _("Grid View"), "view.qi-mode::grid");
     GtkWidget *list = qi_button (views, "list", _("List View"), "view.qi-mode::list");
     g_object_set_data (G_OBJECT (self), "qi-grid", grid);
     g_object_set_data (G_OBJECT (self), "qi-list", list);
     qi_button (views, "image", _("Gallery"), "view.qi-mode::gallery");
     qi_view_options (header, views);
-    GtkWidget *actions = qi_group (row);
+    /* Keep the native search and path stack together, anchored like Photos. */
+    GtkWidget *tools = g_object_ref (adw_header_bar_get_title_widget (header));
+    adw_header_bar_set_title_widget (header, gtk_box_new (GTK_ORIENTATION_HORIZONTAL, 0));
+    adw_header_bar_pack_end (header, tools);
+    g_object_unref (tools);
+    GtkWidget *actions = qi_group (row, scene);
     qi_button (actions, "info", _("Properties"), "view.properties");
     qi_button (actions, "share", _("Share via Email"), "view.send-email");
     qi_button (actions, "star", _("Star"), "view.star");
     qi_button (actions, "visibility", _("Preview"), "view.preview-selection");
-    gtk_button_set_child (GTK_BUTTON (self->search_button), qi_picture ("search", 17));
+    GtkWidget *search = qi_lens (NULL, scene);
+    GtkWidget *icon = qi_picture ("search", 17);
+    gtk_widget_set_hexpand (icon, TRUE);
+    gtk_box_append (GTK_BOX (search), icon);
+    gtk_widget_set_size_request (search, 36, 36);
+    gtk_button_set_child (GTK_BUTTON (self->search_button), search);
     gtk_button_set_child (GTK_BUTTON (self->sidebar_button), qi_picture ("view_sidebar", 18));
     g_object_bind_property (self, "sidebar-button-active", self->sidebar_button,
                             "visible", G_BINDING_INVERT_BOOLEAN | G_BINDING_SYNC_CREATE);
