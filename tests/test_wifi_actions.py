@@ -140,7 +140,24 @@ import Quickshell
 import qs.services
 import qs.ui.settings.pages as SettingsViews
 Scope {
+    id: test
     SettingsViews.WifiPage { id: page; width: 600; height: 720 }
+    function action(item, caption) {
+        if (item.visible && item.caption === caption) return item
+        for (const child of item.children) {
+            const match = action(child, caption)
+            if (match) return match
+        }
+        return null
+    }
+    function password(item) {
+        if (item.echoMode === TextInput.Password) return item
+        for (const child of item.children) {
+            const field = password(child)
+            if (field) return field
+        }
+        return null
+    }
     Timer {
         interval: 120
         running: true
@@ -150,11 +167,37 @@ Scope {
             page.submitManualJoin("")
             if (!page._manualError || !page._manualJoinOpen) return Qt.exit(10)
             page._manualSSID = "Visitantes"
-            page.submitManualJoin("fixture")
+            test.password(page).text = "fixture"
+            test.action(page, I18n.tr("Joindre")).pressed()
             if (page._manualJoinOpen || NetworkManager.preview !== "Visitantes") return Qt.exit(11)
             page.openManualJoin()
             if (page._manualSSID || page._manualError) return Qt.exit(12)
+            const field = test.password(page)
+            if (!field || field.text) return Qt.exit(13)
+            field.text = "fixture"
+            page._manualSSID = "  "
+            page.submitManualJoin(field.text)
+            if (!page._manualError || !page._manualJoinOpen) return Qt.exit(14)
             page.closeManualJoin()
+            if (test.password(page) || page._manualSSID) return Qt.exit(15)
+            NetworkManager.detailsSSID = "Visitantes"
+            page.openDetails("Visitantes")
+            if (!page._detailsOpen || page._manualJoinOpen) return Qt.exit(16)
+            page.openManualJoin()
+            if (NetworkManager.detailsSSID || page._detailsOpen || test.password(page).text) return Qt.exit(17)
+            page.openDetails("Casa_5G")
+            if (page._manualJoinOpen || test.password(page)) return Qt.exit(18)
+            test.action(page, I18n.tr("OK")).pressed()
+            if (page._detailsOpen || page._manualJoinOpen) return Qt.exit(19)
+            NetworkManager.detailsSSID = "Visitantes"
+            test.action(page, I18n.tr("Détails…")).pressed()
+            test.action(page, I18n.tr("Renouveler le bail DHCP")).pressed()
+            if (!page._detailsOpen || NetworkManager.detailsSSID !== "Visitantes") return Qt.exit(20)
+            test.action(page, I18n.tr("Oublier ce réseau…")).pressed()
+            if (page._detailsOpen || NetworkManager.detailsSSID) return Qt.exit(21)
+            page.openManualJoin()
+            test.action(page, I18n.tr("Annuler")).pressed()
+            if (page._manualJoinOpen) return Qt.exit(22)
             console.log("MANUAL_JOIN_OK")
             Qt.quit()
         }

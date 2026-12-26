@@ -30,6 +30,8 @@ MENU_STEPS = (0, 25, 50, 75, 'browser', 'chat', 'design', 'fallback', 'ide', 'im
 
 
 SCENES = {
+    'WifiDialogsReview': tuple(f'{mode}-{t}' for mode in ('manual', 'invalid', 'open', 'secure', 'empty', 'addresses', 'offline')
+                               for t in range(0, 101, 25)),
     'WifiReview': tuple(f'{mode}-{t}' for mode in ('on', 'switch', 'idle', 'off') for t in range(0, 101, 25)),
     'ForecastSymbolsReview': tuple(range(0, 101, 25)),
     'InstallerWindowReview': ('install', *(f'switch-{t}' for t in range(0, 101, 25)), 'update', 'doctor',
@@ -81,7 +83,7 @@ def capture(source, output, scale, plugins, scene, steps):
         subprocess.run(['ffmpeg', '-nostdin', '-loglevel', 'error', '-f', 'lavfi', '-i',
                         'color=c=0x2080ee:s=320x180:r=24:d=2', '-an', '-c:v', 'mpeg4',
                         str(output / 'preview clip.mp4')], check=True, timeout=10)
-    for theme in (('light', 'dark') if scene in ('WifiReview', 'InstallerWindowReview', 'ForecastSymbolsReview', 'RimReview', 'DateWidgetsReview', 'PlayerWidgetReview', 'TrackHeaderReview', 'CachedCueReview', 'CueReview', 'LockGlassReview', 'MediaBackdropReview', 'PlacementReview', 'WeatherReview', 'MediaButtonsReview', 'WidgetSymbolsReview', 'PlaybackReview', 'AlbumReview', 'TransportReview', 'GlassReview', 'DashboardReview', 'ChatReview', 'InstallerReview', 'BackdropReview', 'MenuReview', 'EditorReview', 'TitleReview', 'GlowReview') else ('both',)):
+    for theme in (('light', 'dark') if scene in ('WifiDialogsReview', 'WifiReview', 'InstallerWindowReview', 'ForecastSymbolsReview', 'RimReview', 'DateWidgetsReview', 'PlayerWidgetReview', 'TrackHeaderReview', 'CachedCueReview', 'CueReview', 'LockGlassReview', 'MediaBackdropReview', 'PlacementReview', 'WeatherReview', 'MediaButtonsReview', 'WidgetSymbolsReview', 'PlaybackReview', 'AlbumReview', 'TransportReview', 'GlassReview', 'DashboardReview', 'ChatReview', 'InstallerReview', 'BackdropReview', 'MenuReview', 'EditorReview', 'TitleReview', 'GlowReview') else ('both',)):
         render(source, output, scale, plugins, scene, theme)
     check_frames(output, scale, scene, steps)
 
@@ -283,6 +285,8 @@ def check_frames(output, scale, scene, steps):
                     if abs((red - background) / (ink - background) - expected) > .02:
                         raise ValueError(f'Incorrect edge opacity in {frame} at {y}: {red}')
             w, h = (800, 680) if scene == 'InstallerReview' else (480, 560)
+            if scene == "WifiDialogsReview":
+                w, h = 600, 720
             if scene == "WifiReview":
                 w, h = 1080, 720
             if scene == "DashboardReview":
@@ -349,6 +353,12 @@ def check_frames(output, scale, scene, steps):
                         frames.add(hashlib.sha256(frame.tobytes()).digest())
                 if len(frames) != 5:
                     raise ValueError(f'Stalled clock animation: {theme} {mode}')
+        return
+    if scene == 'WifiDialogsReview':
+        for theme in ('light', 'dark'):
+            settled = [(output / f'{theme}-{step}.png').read_bytes() for step in steps if step.endswith('-100')]
+            if len(set(settled)) != 7:
+                raise ValueError(f'Missing Wi-Fi dialog states for {theme}')
         return
     if scene == 'WifiReview':
         for theme in ('light', 'dark'):

@@ -30,3 +30,25 @@ class InventoryScopes(unittest.TestCase):
     def test_partial_tree_is_rejected(self):
         with self.assertRaises(ValueError):
             source_inventory.inventory({"truncated": True}, "local", all_files=True)
+
+
+class OverlapScopes(unittest.TestCase):
+    def test_report_keeps_source_line_numbers_and_excludes_links(self):
+        import source_overlap as overlap
+        reference = {"truncated": False, "sha": "base", "tree": [
+            {"type": "blob", "sha": "a", "path": "bin/check.sh"},
+            {"type": "blob", "sha": "b", "mode": "120000", "path": "alias.sh"},
+        ]}
+        body = "\n".join(f'echo "independent command {i}"' for i in range(5))
+        listing = b"100755 blob c\ttools/check.sh\0" b"120000 blob d\ttools/link.sh\0"
+        data = {"a": "#!/bin/sh\n" + body, "c": "\n\n" + body.replace(' 2"', ' 2"\n# comment')}
+        with patch.object(overlap, "git", return_value=listing) as git, \
+                patch.object(overlap, "read_source", side_effect=lambda oid, cache: data[oid]):
+            result = overlap.rank(reference, "local", None, repository=True)
+            self.assertEqual(git.call_args.args[-1], "--")
+            self.assertEqual(result["sources"], 1)
+            self.assertEqual(result["count"], 1)
+            row = result["matches"][0]
+            self.assertEqual(row["shared"], 3)
+            self.assertEqual(row["longest"]["bin/check.sh"],
+                             {"lines": 5, "local": [3, 8], "origin": [2, 6]})

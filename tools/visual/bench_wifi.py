@@ -36,14 +36,47 @@ Scope {
                 NetworkManager.preview = "off"
             }
             console.log("CYCLE", step, Date.now()-start)
-            if (++step === 7) Qt.quit()
+            if (++step === 7) { stop(); Qt.quit() }
         }
     }
     Component.onCompleted: NetworkManager.preview = "off"
 }"""
 
 
-def measure(bundle):
+DIALOGS = """import QtQuick
+import Quickshell
+import qs.services
+import qs.ui.settings.pages as SettingsViews
+Scope {
+    SettingsViews.WifiPage { id: page; width: 600; height: 720 }
+    Timer {
+        property int step: 0
+        interval: 90
+        running: true
+        repeat: true
+        onTriggered: {
+            NetworkManager.preview = "Casa_5G"
+            const start = Date.now()
+            for (let i = 0; i < 10; ++i) {
+                page.openManualJoin()
+                page.submitManualJoin("")
+                if (!page._manualError) return Qt.exit(4)
+                page.closeManualJoin()
+                NetworkManager.detailsSSID = "Casa_5G"
+                page.openDetails("Casa_5G")
+                if (!page._detailsOpen) return Qt.exit(5)
+                page.closeDetails()
+                if (NetworkManager.detailsSSID) return Qt.exit(6)
+            }
+            console.log("CYCLE", step, Date.now()-start)
+            if (++step === 7) { stop(); Qt.quit() }
+        }
+    }
+}
+"""
+
+
+def measure(bundle, scene):
     extra = {}
     if os.getenv("QUICKINTOSH_TEST_DRM"):
         extra.update(WLR_RENDERER="gles2", WLR_RENDER_DRM_DEVICE=os.environ["QUICKINTOSH_TEST_DRM"],
@@ -54,7 +87,7 @@ def measure(bundle):
         for item in (bundle.resolve() / "shell").iterdir():
             if item.name != "shell.qml":
                 (root / item.name).symlink_to(item)
-        (root / "shell.qml").write_text(SCENE)
+        (root / "shell.qml").write_text(scene)
         with PrivateScreen(tmp, extra=extra) as screen:
             code = screen.shell(root).wait(timeout=50)
         log = (Path(tmp) / "qs.log").read_text()
@@ -69,14 +102,15 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("before", type=Path)
     parser.add_argument("after", type=Path)
+    parser.add_argument("--dialogs", action="store_true", help="Open and close each Wi-Fi dialog ten times")
     args = parser.parse_args()
     results = {"before": [], "after": []}
     for version in ("before", "after", "after", "before"):
-        samples = measure(getattr(args, version))
+        samples = measure(getattr(args, version), DIALOGS if args.dialogs else SCENE)
         results[version].extend(samples)
         print(version, samples, flush=True)
     for version, samples in results.items():
-        print(version, statistics.median(samples), "ms per 40 changes")
+        print(version, statistics.median(samples), "ms per 20 dialogs" if args.dialogs else "ms per 40 changes")
 
 
 if __name__ == "__main__":

@@ -1,7 +1,6 @@
 pragma ComponentBehavior: Bound
 
 import qs.settingsapp
-import qs.services as RenderPolicy
 import QtQuick
 import Quickshell
 import QtQuick.Layouts
@@ -14,7 +13,6 @@ ContentPage {
     id: root
     signal navigate(string page)
 
-    readonly property int iconSize: 20
     readonly property bool watching: visible && !!QsWindow.window && QsWindow.window.visible
 
     Timer {
@@ -51,95 +49,56 @@ ContentPage {
         }
 
         SettingsFormRow {
-            id: _activeRow
-            Layout.fillWidth: true
-            Layout.topMargin: 6
-            spacing: 10
+            id: status
+            readonly property var connection: NetworkManager.active
             visible: NetworkManager.wifiEnabled
-
-            MouseArea {
-                parent:activeNetworkIcon
-                x:-parent.x;y:-parent.y
-                width:Math.max(0,_activeRow.width-(_detailsBtn.visible ? _detailsBtn.width+10:0))
-                height:_activeRow.height
-                z: 10
-                hoverEnabled: true
-                enabled: NetworkManager.active !== null
-                cursorShape: NetworkManager.active !== null ? Qt.PointingHandCursor : Qt.ArrowCursor
-                onClicked: wifi.activate(NetworkManager.active)
-            }
+            spacing: 10
+            Layout.topMargin: 6
 
             Rectangle {
-                id:activeNetworkIcon
-                Layout.preferredWidth: 30
-                Layout.preferredHeight: 30
-                radius: 15
-                color: NetworkManager.active ? "#fff" : (Theme.isLight ? "#18000000" : "#25ffffff")
-
+                implicitWidth: 30
+                implicitHeight: 30
+                radius: width / 2
+                color: status.connection ? "white" : Theme.isLight ? "#18000000" : "#25ffffff"
                 ConnectionIcon {
                     anchors.centerIn: parent
-                    icon: NetworkManager.active ? wifi.signalImage(NetworkManager.active) : "wifi/nm-signal-100-symbolic.png"
-                    opacity: NetworkManager.active ? 1 : .28
-                    size: root.iconSize
-                    color: NetworkManager.active ? ConnectionIconContrast.activeInk : (Theme.isLight ? "#202125" : "#fff")
+                    size: 20
+                    opacity: status.connection ? 1 : 0.28
+                    icon: status.connection ? wifi.signalImage(status.connection) : "wifi/nm-signal-100-symbolic.png"
+                    color: status.connection ? ConnectionIconContrast.activeInk : Theme.isLight ? "#202125" : "white"
+                }
+                MouseArea {
+                    x: -parent.x
+                    y: -parent.y
+                    width: Math.max(0, details.visible ? details.x - status.spacing : status.width)
+                    height: status.height
+                    enabled: !!status.connection
+                    cursorShape: Qt.PointingHandCursor
+                    onClicked: wifi.activate(status.connection)
                 }
             }
-
             Column {
                 Layout.fillWidth: true
                 spacing: 1
-
-                CFText {font.family:'SF Pro Text';
-                    text: NetworkManager.active ? NetworkManager.active.ssid
-                          : (NetworkManager.wifiEnabled ? I18n.tr("Non connecté") : I18n.tr("Wi-Fi désactivé"))
+                LabelText {
+                    textFormat: Text.PlainText
+                    text: status.connection?.ssid ?? I18n.tr("Non connecté")
+                    color: Theme.textPrimary
                     font.pixelSize: 14
-                    color: Theme.textPrimary
                 }
-
-                CFText {font.family:'SF Pro Text';
-                    text: NetworkManager.active ? I18n.tr("Connecté") : ""
-                    font.pixelSize: 12
-                    color: "#4CD964"
-                    visible: NetworkManager.active !== null
+                LabelText {
+                    visible: !!status.connection
+                    color: "#4cd964"
+                    text: visible ? I18n.tr("Connecté") : ""
                 }
             }
-
-            CFVI {
-                icon: "lock.svg"
-                size: 13
-                gray: true
-                visible: NetworkManager.active && NetworkManager.active.isSecure
-            }
-
-            Rectangle {
-                id: _detailsBtn
-                visible: NetworkManager.active !== null
-                Layout.preferredWidth: 70
-                Layout.preferredHeight: 28
+            CFVI { visible: !!status.connection?.isSecure; size: 13; gray: true; icon: "lock.svg" }
+            ActionButton {
+                id: details
+                caption: I18n.tr("Détails…")
+                visible: !!status.connection
                 radius: 8
-                color: _detailsBtnMouse.containsMouse ? "#22ffffff" : (Theme.isLight ? '#10000000':'#18ffffff')
-                border.color: "#14ffffff"
-                border.width: 1
-                Behavior on color { ColorAnimation { duration:RenderPolicy.ShellMotion.duration(100) } }
-
-                CFText {font.family:'SF Pro Text';
-                    anchors.centerIn: parent
-                    text: I18n.tr("Détails…")
-                    font.pixelSize: 12
-                    color: Theme.textPrimary
-                }
-
-                MouseArea {
-                    id: _detailsBtnMouse
-                    anchors.fill: parent
-                    hoverEnabled: true
-                    cursorShape: Qt.PointingHandCursor
-                    onClicked: {
-                        if (NetworkManager.active) {
-                            root.openDetails(NetworkManager.active.ssid)
-                        }
-                    }
-                }
+                onPressed: root.openDetails(status.connection?.ssid)
             }
         }
     }
@@ -155,66 +114,33 @@ ContentPage {
         }
     }
 
+    component NetworkEntry: WifiNetworkRow {
+        required property var modelData
+        Layout.fillWidth: true
+        actions: wifi
+        point: modelData
+        visible: !!point && !point.active
+    }
+
     ContentSection {
         title: I18n.tr("Réseau connu")
-        visible: NetworkManager.wifiEnabled && wifi.saved.length > 0
-
-        Repeater {
-            model: NetworkManager.networksKnown
-            delegate: WifiNetworkRow {
-                required property var modelData
-                visible: !!modelData && !modelData.active
-                Layout.fillWidth: true
-                actions: wifi
-                point: modelData
-            }
-        }
+        visible: wifi.saved.length > 0
+        // Keep these delegates alive when the active network changes.
+        Repeater { model: NetworkManager.networksKnown; delegate: NetworkEntry {} }
     }
 
     ContentSection {
         title: I18n.tr("Autres réseaux")
-        visible: NetworkManager.wifiEnabled && _otherNets.count > 0
-
-        Repeater {
-            id: _otherNets
-            model: wifi.nearby
-            delegate: WifiNetworkRow {
-                required property var modelData
-                Layout.fillWidth: true
-                actions: wifi
-                point: modelData
-            }
-        }
-
+        visible: wifi.nearby.length > 0
+        Repeater { model: wifi.nearby; delegate: NetworkEntry {} }
         SettingsFormRow {
-            Layout.fillWidth: true
             Layout.topMargin: 4
-
             Item { Layout.fillWidth: true }
-
-            Rectangle {
-                Layout.preferredWidth: 76
-                Layout.preferredHeight: 28
+            ActionButton {
+                caption: I18n.tr("Autre…")
                 radius: 8
-                color: _otherBtnMouse.containsMouse ? "#22ffffff" : (Theme.isLight ? '#10000000':'#18ffffff')
-                border.color: "#14ffffff"
-                border.width: 1
-                Behavior on color { ColorAnimation { duration:RenderPolicy.ShellMotion.duration(100) } }
-
-                CFText {font.family:'SF Pro Text';
-                    anchors.centerIn: parent
-                    text: I18n.tr("Autre…")
-                    font.pixelSize: 12
-                    color: Theme.textPrimary
-                }
-
-                MouseArea {
-                    id: _otherBtnMouse
-                    anchors.fill: parent
-                    hoverEnabled: true
-                    cursorShape: Qt.PointingHandCursor
-                    onClicked: root.openManualJoin()
-                }
+                implicitWidth: 76
+                onPressed: root.openManualJoin()
             }
         }
     }
@@ -276,586 +202,403 @@ ContentPage {
         }
     }
     Component.onCompleted: NetworkManager.refreshKnownNetworks()
-    property bool _detailsOpen: false
-
-    function openDetails(ssid) {
-        root._detailsOpen = true
-        NetworkManager.fetchConnectionDetails(ssid)
-    }
-
-    function closeDetails() {
-        root._detailsOpen = false
-        NetworkManager.clearConnectionDetails()
-    }
-
-    property bool   _manualJoinOpen: false
-    property string _manualSSID:     ""
-    property bool   _manualSecure:   true
-    property bool   _manualError:    false
-
-    function openManualJoin() {
-        root._manualSSID     = ""
-        root._manualSecure   = true
-        root._manualError    = false
-        root._manualJoinOpen = true
-    }
-
-    function closeManualJoin() {
-        root._manualJoinOpen = false
-    }
-
-    function submitManualJoin(key) {
-        if (NetworkManager.busy) return
-        if (root._manualSSID.trim().length === 0) {
-            root._manualError = true
-            return
-        }
-        wifi.join(root._manualSSID, root._manualSecure ? key : "")
-        root.closeManualJoin()
-    }
 
     WifiActions { id: wifi; parent: root }
 
-    Loader {
-        parent: root
-        anchors.fill: parent
-        active: root._detailsOpen
-        z: 9999
+    // Both sheets occupy the same space and share a single overlay.
+    property string sheet: ""
+    readonly property bool _detailsOpen: sheet === "details"
+    readonly property bool _manualJoinOpen: sheet === "join"
+    property string _manualSSID: ""
+    property bool _manualSecure: true
+    property bool _manualError: false
+    readonly property color subtle: Theme.isLight ? "#10000000" : "#18ffffff"
 
-        sourceComponent: Rectangle {
-            anchors.fill: parent
-            color: "transparent"
+    function openDetails(name) {
+        if (!name) return
+        if (_manualJoinOpen) closeManualJoin()
+        NetworkManager.fetchConnectionDetails(name)
+        summary.active = true
+        sheet = "details"
+    }
 
-            MouseArea {
-                anchors.fill: parent
-                hoverEnabled: true
-                onClicked: root.closeDetails()
-                onWheel: function(wheel) { wheel.accepted = true }
-            }
+    function closeDetails() {
+        if (!_detailsOpen) return
+        sheet = ""
+        NetworkManager.clearConnectionDetails()
+    }
 
-            Rectangle {
-                id: _detailsCard
-            width: Math.min(560, root.width - 32)
-            height: _detailsCol.implicitHeight + 32
-            anchors.centerIn: parent
-            radius: 14
-            color: Theme.popup("#e6202020")
-            border.color: "#20ffffff"
-            border.width: 1
+    function openManualJoin() {
+        if (_detailsOpen) closeDetails()
+        _manualSSID = ""
+        _manualSecure = true
+        _manualError = false
+        sheet = "join"
+    }
 
-            MouseArea {
-                anchors.fill: parent
-                onClicked: {}
-            }
+    function closeManualJoin() {
+        if (!_manualJoinOpen) return
+        sheet = ""
+        _manualSSID = ""
+        _manualError = false
+    }
 
-            ColumnLayout {
-                id: _detailsCol
-                anchors.left: parent.left
-                anchors.right: parent.right
-                anchors.top: parent.top
-                anchors.margins: 20
-                spacing: 14
+    function submitManualJoin(key) {
+        if (!_manualJoinOpen || NetworkManager.busy) return
+        _manualError = !_manualSSID.trim()
+        if (_manualError) return
+        wifi.join(_manualSSID, _manualSecure ? key : "")
+        closeManualJoin()
+    }
 
-                RowLayout {
-                    Layout.fillWidth: true
-                    spacing: 8
+    component LabelText: CFText {
+        font.family: "SF Pro Text"
+        font.pixelSize: 12
+    }
 
-                    Rectangle {
-                        Layout.preferredWidth: 28
-                        Layout.preferredHeight: 28
-                        radius: 14
-                        color: Theme.textPrimary
-
-                        ConnectionIcon {
-                            anchors.centerIn: parent
-                            icon: wifi.signalImage(NetworkManager.active && NetworkManager.active.ssid === NetworkManager.detailsSSID ? NetworkManager.active : null)
-                            size: 16
-                            color: ConnectionIconContrast.activeInk
-                        }
-                    }
-
-                    Column {
-                        Layout.fillWidth: true
-                        spacing: 1
-
-                        CFText {font.family:'SF Pro Text';
-                            text: NetworkManager.detailsSSID
-                            font.pixelSize: 15
-                            font.weight: Font.Bold
-                            color: Theme.textPrimary
-                            elide: Text.ElideRight
-                        }
-
-                        CFText {font.family:'SF Pro Text';
-                            text: NetworkManager.active && NetworkManager.active.ssid === NetworkManager.detailsSSID ? I18n.tr("Connecté") : I18n.tr("Non connecté")
-                            font.pixelSize: 12
-                            color: NetworkManager.active && NetworkManager.active.ssid === NetworkManager.detailsSSID ? "#4CD964" : "#888"
-                        }
-                    }
-
-                    Rectangle {
-                        Layout.preferredWidth: 22
-                        Layout.preferredHeight: 22
-                        radius: 11
-                        color: _closeBtnMouse.containsMouse ? (Theme.isLight ? '#10000000':'#18ffffff') : "transparent"
-                        Behavior on color { ColorAnimation { duration:RenderPolicy.ShellMotion.duration(100) } }
-
-                        CFVI {
-                            anchors.centerIn: parent
-                            icon: "x.svg"
-                            size: 12
-                            gray: true
-                        }
-
-                        MouseArea {
-                            id: _closeBtnMouse
-                            anchors.fill: parent
-                            hoverEnabled: true
-                            cursorShape: Qt.PointingHandCursor
-                            onClicked: root.closeDetails()
-                        }
-                    }
-                }
-
-                Rectangle {
-                    Layout.fillWidth: true
-                    height: 1
-                    color: (Theme.isLight ? '#10000000':'#18ffffff')
-                }
-
-                CFText {font.family:'SF Pro Text';
-                    text: I18n.tr("Analyse en cours…")
-                    font.pixelSize: 12
-                    gray: true
-                    visible: NetworkManager.detailsLoading
-                }
-
-                ColumnLayout {
-                    Layout.fillWidth: true
-                    spacing: 8
-                    visible: !NetworkManager.detailsLoading
-
-                    Repeater {
-                        model: NetworkManager.savedWifi.filter(p => p.ssid === NetworkManager.detailsSSID && p.active)
-                        delegate: PersonalProfile {
-                            required property var modelData
-                            profile: modelData
-                            text: I18n.tr("Personal Hotspot")
-                            description: ""
-                        }
-                    }
-                    component DetailRow: RowLayout {
-                        property string label: I18n.tr("")
-                        property string value: ""
-                        Layout.fillWidth: true
-                        visible: value.length > 0
-
-                        CFText {font.family:'SF Pro Text';
-                            text: label
-                            font.pixelSize: 12
-                            gray: true
-                            Layout.preferredWidth: 150
-                        }
-
-                        CFText {font.family:'SF Pro Text';
-                            text: value
-                            font.pixelSize: 12
-                            color: Theme.textPrimary
-                            Layout.fillWidth: true
-                            elide: Text.ElideRight
-                        }
-                    }
-
-                    component DetailDropdown: RowLayout {
-                        id: _ddRoot
-                        property string label: I18n.tr("")
-                        property string value: ""
-                        Layout.fillWidth: true
-
-                        CFText {font.family:'SF Pro Text';
-                            text: _ddRoot.label
-                            font.pixelSize: 12
-                            gray: true
-                            Layout.preferredWidth: 150
-                        }
-
-                        Rectangle {
-                            Layout.fillWidth: true
-                            Layout.preferredHeight: 24
-                            radius: 6
-                            color: "#14ffffff"
-                            border.color: (Theme.isLight ? '#10000000':'#18ffffff')
-                            border.width: 1
-
-                            RowLayout {
-                                anchors.fill: parent
-                                anchors.leftMargin: 8
-                                anchors.rightMargin: 6
-                                spacing: 4
-
-                                CFText {font.family:'SF Pro Text';
-                                    text: _ddRoot.value
-                                    font.pixelSize: 12
-                                    color: Theme.textPrimary
-                                    Layout.fillWidth: true
-                                    elide: Text.ElideRight
-                                }
-
-                                CFVI {
-                                    icon: "notch/chevron-down.svg"
-                                    size: 9
-                                    gray: true
-                                }
-                            }
-                        }
-                    }
-
-                    CFText {font.family:'SF Pro Text';
-                        text: I18n.tr("Configuration IPv4")
-                        font.pixelSize: 11
-                        font.weight: Font.Bold
-                        gray: true
-                        Layout.topMargin: 4
-                    }
-
-                    DetailDropdown { label: I18n.tr("Configurer IPv4"); value: NetworkManager.detailsIPv4Method.length > 0 ? NetworkManager.detailsIPv4Method : "Utilisation du DHCP" }
-                    DetailRow { label: I18n.tr("Adresse IP");              value: NetworkManager.detailsIPv4 }
-                    DetailRow { label: I18n.tr("Masque de sous-réseau");   value: NetworkManager.detailsSubnet }
-                    DetailRow { label: I18n.tr("Routeur");                 value: NetworkManager.detailsRouter }
-
-                    RowLayout {
-                        Layout.fillWidth: true
-                        spacing: 8
-
-                        Rectangle {
-                            Layout.fillWidth: true
-                            Layout.topMargin: 4
-                            Layout.preferredHeight: 28
-                            radius: 7
-                            color: _renewBtnMouse.containsMouse ? "#22ffffff" : (Theme.isLight ? '#10000000':'#18ffffff')
-                            border.color: "#14ffffff"
-                            border.width: 1
-                            Behavior on color { ColorAnimation { duration:RenderPolicy.ShellMotion.duration(100) } }
-
-                            CFText {font.family:'SF Pro Text';
-                                anchors.centerIn: parent
-                                text: I18n.tr("Renouveler le bail DHCP")
-                                font.pixelSize: 12
-                                color: Theme.textPrimary
-                            }
-
-                            MouseArea {
-                                id: _renewBtnMouse
-                                anchors.fill: parent
-                                hoverEnabled: true
-                                cursorShape: Qt.PointingHandCursor
-                                onClicked: NetworkManager.renewDhcpLease(NetworkManager.detailsSSID)
-                            }
-                        }
-                    }
-
-                    DetailRow { label: I18n.tr("ID client DHCP (si requis)"); value: "" }
-
-                    CFText {font.family:'SF Pro Text';
-                        text: I18n.tr("Configuration IPv6")
-                        font.pixelSize: 11
-                        font.weight: Font.Bold
-                        gray: true
-                        Layout.topMargin: 8
-                    }
-
-                    DetailDropdown { label: I18n.tr("Configurer IPv6"); value: NetworkManager.detailsIPv6Method.length > 0 ? NetworkManager.detailsIPv6Method : "Automatiquement" }
-                    DetailRow { label: I18n.tr("Adresse IPv6"); value: NetworkManager.detailsIPv6 }
-                }
-
-                Rectangle {
-                    Layout.fillWidth: true
-                    Layout.topMargin: 4
-                    height: 1
-                    color: (Theme.isLight ? '#10000000':'#18ffffff')
-                }
-
-                RowLayout {
-                    Layout.fillWidth: true
-                    spacing: 8
-
-                    Rectangle {
-                        Layout.preferredWidth: _forgetLabel.implicitWidth + 24
-                        Layout.preferredHeight: 28
-                        radius: 7
-                        color: _forgetBtnMouse.containsMouse ? "#14FF6B6B" : "transparent"
-                        border.color: "#20ffffff"
-                        border.width: 1
-                        Behavior on color { ColorAnimation { duration:RenderPolicy.ShellMotion.duration(100) } }
-
-                        CFText {font.family:'SF Pro Text';
-                            id: _forgetLabel
-                            anchors.centerIn: parent
-                            text: I18n.tr("Oublier ce réseau…")
-                            font.pixelSize: 12
-                            color: "#FF6B6B"
-                        }
-
-                        MouseArea {
-                            id: _forgetBtnMouse
-                            anchors.fill: parent
-                            hoverEnabled: true
-                            cursorShape: Qt.PointingHandCursor
-                            onClicked: {
-                                NetworkManager.forgetNetwork(NetworkManager.detailsSSID)
-                                root.closeDetails()
-                            }
-                        }
-                    }
-
-                    Item { Layout.fillWidth: true }
-
-                    Rectangle {
-                        Layout.preferredWidth: 70
-                        Layout.preferredHeight: 28
-                        radius: 7
-                        color: _cancelBtnMouse.containsMouse ? "#22ffffff" : (Theme.isLight ? '#10000000':'#18ffffff')
-                        border.color: "#14ffffff"
-                        border.width: 1
-                        Behavior on color { ColorAnimation { duration:RenderPolicy.ShellMotion.duration(100) } }
-
-                        CFText {font.family:'SF Pro Text';
-                            anchors.centerIn: parent
-                            text: I18n.tr("Annuler")
-                            font.pixelSize: 12
-                            color: Theme.textPrimary
-                        }
-
-                        MouseArea {
-                            id: _cancelBtnMouse
-                            anchors.fill: parent
-                            hoverEnabled: true
-                            cursorShape: Qt.PointingHandCursor
-                            onClicked: root.closeDetails()
-                        }
-                    }
-
-                    Rectangle {
-                        Layout.preferredWidth: 60
-                        Layout.preferredHeight: 28
-                        radius: 7
-                        color: _okBtnMouse.containsMouse ? Qt.lighter(Theme.accent, 1.15) : Theme.accent
-                        Behavior on color { ColorAnimation { duration:RenderPolicy.ShellMotion.duration(100) } }
-
-                        CFText {font.family:'SF Pro Text';
-                            anchors.centerIn: parent
-                            text: I18n.tr("OK")
-                            font.pixelSize: 12
-                            color: Theme.textPrimary
-                        }
-
-                        MouseArea {
-                            id: _okBtnMouse
-                            anchors.fill: parent
-                            hoverEnabled: true
-                            cursorShape: Qt.PointingHandCursor
-                            onClicked: root.closeDetails()
-                        }
-                    }
-                }
-            }
+    component ActionButton: Rectangle {
+        id: button
+        required property string caption
+        property bool primary: false
+        property bool destructive: false
+        signal pressed()
+        implicitHeight: 28
+        implicitWidth: 70
+        Layout.preferredWidth: destructive ? title.implicitWidth + 24 : implicitWidth
+        radius: 7
+        border.width: primary ? 0 : 1
+        border.color: destructive ? "#20ffffff" : "#14ffffff"
+        color: {
+            if (primary) return hit.containsMouse ? Qt.lighter(Theme.accent, 1.15) : Theme.accent
+            if (destructive) return hit.containsMouse ? "#14ff6b6b" : "transparent"
+            return hit.containsMouse ? "#22ffffff" : root.subtle
         }
+        Behavior on color { ColorAnimation { duration: ShellMotion.duration(100) } }
+        LabelText {
+            id: title
+            anchors.centerIn: parent
+            text: button.caption
+            color: button.destructive ? "#ff6b6b" : Theme.textPrimary
+        }
+        MouseArea {
+            id: hit
+            anchors.fill: parent
+            hoverEnabled: true
+            cursorShape: Qt.PointingHandCursor
+            Accessible.name: button.caption
+            Accessible.role: Accessible.Button
+            Accessible.onPressAction: button.pressed()
+            onClicked: button.pressed()
         }
     }
 
-    Loader {
+    component SheetFooter: RowLayout {
+        id: footer
+        property bool joining: false
+        signal accepted()
+        spacing: 8
+        Layout.fillWidth: true
+        Layout.topMargin: joining ? 4 : 0
+        ActionButton {
+            visible: !footer.joining
+            caption: I18n.tr("Oublier ce réseau…")
+            destructive: true
+            onPressed: {
+                NetworkManager.forgetNetwork(NetworkManager.detailsSSID)
+                root.closeDetails()
+            }
+        }
+        Item { Layout.fillWidth: true }
+        ActionButton {
+            caption: I18n.tr("Annuler")
+            onPressed: root.dismiss()
+        }
+        ActionButton {
+            caption: footer.joining ? I18n.tr("Joindre") : I18n.tr("OK")
+            primary: true
+            Layout.preferredWidth: footer.joining ? 70 : 60
+            onPressed: footer.accepted()
+        }
+    }
+
+    function dismiss() {
+        if (_detailsOpen) closeDetails()
+        else closeManualJoin()
+    }
+
+    // Keep details available for the next lookup. Drop the password field and its undo history on close.
+    Item {
         parent: root
         anchors.fill: parent
-        active: root._manualJoinOpen
+        visible: !!root.sheet
         z: 9999
-
-        sourceComponent: Rectangle {
+        MouseArea {
             anchors.fill: parent
-            color: "transparent"
-
-            MouseArea {
-                anchors.fill: parent
-                hoverEnabled: true
-                onClicked: root.closeManualJoin()
-                onWheel: function(wheel) { wheel.accepted = true }
+            hoverEnabled: true
+            onClicked: root.dismiss()
+            onWheel: event => event.accepted = true
+        }
+        Rectangle {
+            anchors.centerIn: parent
+            width: Math.min(parent.width - 32, root._manualJoinOpen ? 380 : 560)
+            height: (root._manualJoinOpen ? form : summary).implicitHeight + 32
+            radius: 14
+            color: Theme.popup("#e6202020")
+            border.color: "#20ffffff"
+            MouseArea { anchors.fill: parent }
+            SheetBody {
+                id: form
+                active: root._manualJoinOpen
+                sourceComponent: joinForm
             }
+            SheetBody {
+                id: summary
+                active: false
+                visible: root._detailsOpen
+                sourceComponent: information
+            }
+        }
+    }
 
+    component SheetBody: Loader {
+        x: 20
+        y: 20
+        width: parent.width - 40
+    }
+
+    component InputGroup: Column {
+        id: group
+        required property string title
+        property bool secret: false
+        property bool invalid: false
+        property alias value: field.text
+        signal submitted()
+        Layout.fillWidth: true
+        spacing: 4
+        LabelText { text: group.title; gray: true; font.pixelSize: 11 }
+        TahoeField {
+            id: field
+            width: group.width
+            height: 32
+            placeholderText: group.title
+            echoMode: group.secret ? TextInput.Password : TextInput.Normal
+            font.pixelSize: 13
+            renderType: TextRendering.at(Window.window?.devicePixelRatio ?? Screen.devicePixelRatio)
+            selectionColor: "#50ffffff"
+            selectedTextColor: "white"
+            placeholderTextColor: "#60ffffff"
+            background: Rectangle {
+                radius: 8
+                color: Qt.rgba(1, 1, 1, 0.12)
+                border.color: group.invalid ? Qt.rgba(1, 0.42, 0.42, 0.5) : Qt.rgba(1, 1, 1, 0.18)
+            }
+            onAccepted: group.submitted()
+        }
+        LabelText {
+            visible: group.invalid
+            text: I18n.tr("Un nom de réseau est requis")
+            font.pixelSize: 11
+            color: "#ff6b6b"
+        }
+    }
+
+    Component {
+        id: joinForm
+        ColumnLayout {
+            spacing: 14
+            LabelText {
+                text: I18n.tr("Autre réseau")
+                font.pixelSize: 15
+                font.weight: Font.Bold
+                color: Theme.textPrimary
+            }
+            LabelText {
+                text: I18n.tr("Saisissez le nom d'un réseau Wi-Fi non diffusé.")
+                Layout.fillWidth: true
+                wrapMode: Text.WordWrap
+                gray: true
+            }
+            InputGroup {
+                title: I18n.tr("Nom du réseau")
+                invalid: root._manualError
+                value: root._manualSSID
+                onValueChanged: {
+                    root._manualSSID = value
+                    if (value.trim()) root._manualError = false
+                }
+                onSubmitted: if (!root._manualSecure) root.submitManualJoin("")
+            }
+            ConfigSwitch {
+                text: I18n.tr("Réseau sécurisé")
+                checked: root._manualSecure
+                onToggled: checked => root._manualSecure = checked
+            }
+            InputGroup {
+                id: password
+                visible: root._manualSecure
+                secret: true
+                title: I18n.tr("Mot de passe")
+                onSubmitted: root.submitManualJoin(value)
+            }
+            SheetFooter { joining: true; onAccepted: root.submitManualJoin(password.value) }
+        }
+    }
+
+    component Separator: Rectangle {
+        Layout.fillWidth: true
+        implicitHeight: 1
+        color: root.subtle
+    }
+
+    component AddressGroup: ColumnLayout {
+        id: group
+        required property bool ipv6
+        readonly property string method: ipv6 ? NetworkManager.detailsIPv6Method || "Automatiquement"
+                                              : NetworkManager.detailsIPv4Method || "Utilisation du DHCP"
+        readonly property var entries: ipv6
+            ? [[I18n.tr("Adresse IPv6"), NetworkManager.detailsIPv6]]
+            : [[I18n.tr("Adresse IP"), NetworkManager.detailsIPv4],
+               [I18n.tr("Masque de sous-réseau"), NetworkManager.detailsSubnet],
+               [I18n.tr("Routeur"), NetworkManager.detailsRouter]]
+        Layout.fillWidth: true
+        Layout.topMargin: ipv6 ? 8 : 4
+        spacing: 8
+
+        LabelText {
+            text: group.ipv6 ? I18n.tr("Configuration IPv6") : I18n.tr("Configuration IPv4")
+            gray: true
+            font.weight: Font.Bold
+            font.pixelSize: 11
+        }
+        RowLayout {
+            Layout.fillWidth: true
+            LabelText {
+                Layout.preferredWidth: 150
+                gray: true
+                text: group.ipv6 ? I18n.tr("Configurer IPv6") : I18n.tr("Configurer IPv4")
+            }
             Rectangle {
-                id: _manualCard
-                width: Math.min(380, root.width - 32)
-                height: _manualCol.implicitHeight + 32
-                anchors.centerIn: parent
-                radius: 14
-                color: Theme.popup("#e6202020")
-                border.color: "#20ffffff"
-                border.width: 1
-
-                MouseArea {
-                    anchors.fill: parent
-                    onClicked: {}
-                }
-
-                ColumnLayout {
-                    id: _manualCol
-                    anchors.left: parent.left
-                    anchors.right: parent.right
-                    anchors.top: parent.top
-                    anchors.margins: 20
-                    spacing: 14
-
-                    CFText {font.family:'SF Pro Text';
-                        text: I18n.tr("Autre réseau")
-                        font.pixelSize: 15
-                        font.weight: Font.Bold
+                Layout.fillWidth: true
+                implicitHeight: 24
+                color: "#14ffffff"
+                radius: 6
+                border.color: root.subtle
+                RowLayout {
+                    x: 8
+                    width: parent.width - 14
+                    height: parent.height
+                    spacing: 4
+                    LabelText {
+                        Layout.fillWidth: true
+                        text: group.method
                         color: Theme.textPrimary
+                        elide: Text.ElideRight
                     }
+                    CFVI { icon: "notch/chevron-down.svg"; gray: true; size: 9 }
+                }
+            }
+        }
+        Repeater {
+            model: group.entries
+            delegate: RowLayout {
+                id: entry
+                required property var modelData
+                Layout.fillWidth: true
+                visible: !!modelData[1]
+                LabelText { Layout.preferredWidth: 150; gray: true; text: entry.modelData[0] }
+                LabelText {
+                    Layout.fillWidth: true
+                    text: entry.modelData[1]
+                    color: Theme.textPrimary
+                    elide: Text.ElideRight
+                }
+            }
+        }
+    }
 
-                    CFText {font.family:'SF Pro Text';
-                        text: I18n.tr("Saisissez le nom d'un réseau Wi-Fi non diffusé.")
-                        font.pixelSize: 12
-                        gray: true
-                        Layout.fillWidth: true
-                        wrapMode: Text.WordWrap
+    Component {
+        id: information
+        ColumnLayout {
+            id: info
+            readonly property var connection: NetworkManager.active?.ssid === NetworkManager.detailsSSID
+                                              ? NetworkManager.active : null
+            spacing: 14
+            RowLayout {
+                Layout.fillWidth: true
+                spacing: 8
+                Rectangle {
+                    implicitWidth: 28
+                    implicitHeight: 28
+                    radius: 14
+                    color: Theme.textPrimary
+                    ConnectionIcon {
+                        anchors.centerIn: parent
+                        size: 16
+                        icon: wifi.signalImage(info.connection)
+                        color: ConnectionIconContrast.activeInk
                     }
-
-                    Column {
-                        Layout.fillWidth: true
-                        spacing: 4
-
-                        CFText {font.family:'SF Pro Text';
-                            text: I18n.tr("Nom du réseau")
-                            font.pixelSize: 11
-                            gray: true
-                        }
-
-                        TahoeField {
-                            id: _ssidField
-                            width: parent.width
-                            height: 32
-                            text: root._manualSSID
-                            onTextChanged: {
-                                root._manualSSID = text
-                                if (text.trim().length > 0) root._manualError = false
-                            }
-                            placeholderText: I18n.tr("Nom du réseau")
-                            color: Theme.textPrimary
-                            font.pixelSize: 13
-                            renderType: TextRendering.at(Window.window?.devicePixelRatio ?? Screen.devicePixelRatio)
-                            selectionColor: "#50ffffff"
-                            selectedTextColor: "#ffffff"
-                            placeholderTextColor: "#60ffffff"
-                            background: Rectangle {
-                                radius: 8
-                                color: Qt.rgba(1, 1, 1, 0.12)
-                                border.color: root._manualError ? Qt.rgba(1, 0.42, 0.42, 0.5) : Qt.rgba(1, 1, 1, 0.18)
-                                border.width: 1
-                            }
-                        }
-
-                        CFText {font.family:'SF Pro Text';
-                            text: I18n.tr("Un nom de réseau est requis")
-                            font.pixelSize: 11
-                            color: "#FF6B6B"
-                            visible: root._manualError
-                        }
+                }
+                Column {
+                    Layout.fillWidth: true
+                    spacing: 1
+                    LabelText {
+                        text: NetworkManager.detailsSSID
+                        textFormat: Text.PlainText
+                        font.weight: Font.Bold
+                        font.pixelSize: 15
+                        color: Theme.textPrimary
+                        elide: Text.ElideRight
                     }
-
-                    ConfigSwitch {
-                        text: I18n.tr("Réseau sécurisé")
-                        checked: root._manualSecure
-                        onToggled: function(v) { root._manualSecure = v }
+                    LabelText {
+                        text: info.connection ? I18n.tr("Connecté") : I18n.tr("Non connecté")
+                        color: info.connection ? "#4cd964" : "#888"
                     }
-
-                    Column {
-                        Layout.fillWidth: true
-                        spacing: 4
-                        visible: root._manualSecure
-
-                        CFText {font.family:'SF Pro Text';
-                            text: I18n.tr("Mot de passe")
-                            font.pixelSize: 11
-                            gray: true
-                        }
-
-                        TahoeField {
-                            id: _manualPwField
-                            width: parent.width
-                            height: 32
-                            echoMode: TextInput.Password
-                            placeholderText: I18n.tr("Mot de passe")
-                            color: Theme.textPrimary
-                            font.pixelSize: 13
-                            renderType: TextRendering.at(Window.window?.devicePixelRatio ?? Screen.devicePixelRatio)
-                            selectionColor: "#50ffffff"
-                            selectedTextColor: "#ffffff"
-                            placeholderTextColor: "#60ffffff"
-                            background: Rectangle {
-                                radius: 8
-                                color: Qt.rgba(1, 1, 1, 0.12)
-                                border.color: Qt.rgba(1, 1, 1, 0.18)
-                                border.width: 1
-                            }
-                            Keys.onReturnPressed: root.submitManualJoin(_manualPwField.text)
-                        }
-                    }
-
-                    RowLayout {
-                        Layout.fillWidth: true
-                        Layout.topMargin: 4
-                        spacing: 8
-
-                        Item { Layout.fillWidth: true }
-
-                        Rectangle {
-                            Layout.preferredWidth: 70
-                            Layout.preferredHeight: 28
-                            radius: 7
-                            color: _manualCancelMouse.containsMouse ? "#22ffffff" : (Theme.isLight ? '#10000000':'#18ffffff')
-                            border.color: "#14ffffff"
-                            border.width: 1
-                            Behavior on color { ColorAnimation { duration:RenderPolicy.ShellMotion.duration(100) } }
-
-                            CFText {font.family:'SF Pro Text';
-                                anchors.centerIn: parent
-                                text: I18n.tr("Annuler")
-                                font.pixelSize: 12
-                                color: Theme.textPrimary
-                            }
-
-                            MouseArea {
-                                id: _manualCancelMouse
-                                anchors.fill: parent
-                                hoverEnabled: true
-                                cursorShape: Qt.PointingHandCursor
-                                onClicked: root.closeManualJoin()
-                            }
-                        }
-
-                        Rectangle {
-                            Layout.preferredWidth: 70
-                            Layout.preferredHeight: 28
-                            radius: 7
-                            color: _manualJoinMouse.containsMouse ? Qt.lighter(Theme.accent, 1.15) : Theme.accent
-                            Behavior on color { ColorAnimation { duration:RenderPolicy.ShellMotion.duration(100) } }
-
-                            CFText {font.family:'SF Pro Text';
-                                anchors.centerIn: parent
-                                text: I18n.tr("Joindre")
-                                font.pixelSize: 12
-                                color: Theme.textPrimary
-                            }
-
-                            MouseArea {
-                                id: _manualJoinMouse
-                                anchors.fill: parent
-                                hoverEnabled: true
-                                cursorShape: Qt.PointingHandCursor
-                                onClicked: root.submitManualJoin(_manualPwField.text)
-                            }
-                        }
+                }
+                Rectangle {
+                    implicitWidth: 22
+                    implicitHeight: 22
+                    radius: 11
+                    color: closeArea.containsMouse ? root.subtle : "transparent"
+                    Behavior on color { ColorAnimation { duration: ShellMotion.duration(100) } }
+                    CFVI { anchors.centerIn: parent; icon: "x.svg"; size: 12; gray: true }
+                    MouseArea {
+                        id: closeArea
+                        anchors.fill: parent
+                        cursorShape: Qt.PointingHandCursor
+                        hoverEnabled: true
+                        Accessible.role: Accessible.Button
+                        Accessible.name: I18n.tr("Close")
+                        Accessible.onPressAction: root.closeDetails()
+                        onClicked: root.closeDetails()
                     }
                 }
             }
+            Separator {}
+            LabelText { visible: NetworkManager.detailsLoading; text: I18n.tr("Analyse en cours…"); gray: true }
+            ColumnLayout {
+                visible: !NetworkManager.detailsLoading
+                Layout.fillWidth: true
+                spacing: 8
+                Repeater {
+                    model: NetworkManager.savedWifi.filter(item => item.active && item.ssid === NetworkManager.detailsSSID)
+                    delegate: PersonalProfile {
+                        required property var modelData
+                        profile: modelData
+                        text: I18n.tr("Personal Hotspot")
+                        description: ""
+                    }
+                }
+                AddressGroup { ipv6: false }
+                ActionButton {
+                    Layout.fillWidth: true
+                    Layout.topMargin: 4
+                    caption: I18n.tr("Renouveler le bail DHCP")
+                    onPressed: NetworkManager.renewDhcpLease(NetworkManager.detailsSSID)
+                }
+                AddressGroup { ipv6: true }
+            }
+            Separator { Layout.topMargin: 4 }
+            SheetFooter { onAccepted: root.closeDetails() }
         }
     }
 }

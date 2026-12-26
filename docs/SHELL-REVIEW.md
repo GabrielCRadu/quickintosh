@@ -517,3 +517,28 @@ A instalação limpa, a atualização e a restauração em diretórios temporár
 A comparação estrita falhou nos 80 quadros das escalas fracionárias. O verificador preserva o critério de igualdade exata. Os 245 testes funcionais e de integração passaram, incluindo senha rejeitada, reabertura sem a senha anterior, menu de contexto e entrada manual em prévia. Os diálogos de detalhes e de entrada manual ainda não têm comparação visual nesta cena.
 
 A triagem de blocos de três linhas deixou de apontar `CCWifiPanel.qml`. Há trechos comuns na página dos Ajustes, inclusive nos diálogos. Mantivemos os avisos de procedência.
+
+## Diálogos de Wi-Fi em df3ffb8f
+
+Antes de alterar a página, registramos os seguintes hashes SHA-256 do pacote de `df3ffb8f057c111e874b21335ba60fa6a1fe382f` e das capturas de referência.
+
+| Referência | SHA-256 |
+| --- | --- |
+| `WifiPage.qml` | `cc314bfb632de3b9a960a9f7c2874e4cf14a8eb619ee3b00342c837f106f9f69` |
+| Manifesto de `WifiDialogsReview` | `602ee0f4416d82a0ebfd30e17a66ce7e4b7818ba73d75b0c4377b6d714796682` |
+| Manifesto de `WifiReview` | `8e538be433d51037a817197cddfffca1769d900aff3c99d13e31dc58674ace6f` |
+
+Os diálogos compartilham cartão, ações e rodapé. O formulário manual é destruído ao fechar, incluindo o campo de senha. A página mantém a estrutura dos detalhes após a primeira abertura, limpando os endereços no fechamento. A cena de 600 × 720 cobre o formulário inicial, erro de nome vazio, rede aberta, rede protegida, detalhes sem endereços, IPv4 e IPv6 preenchidos e perda da conexão. Cada estado foi capturado em 0, 63, 125, 188 e 250 ms nos temas claro e escuro.
+
+| Escala | Diálogos idênticos | Listas idênticas | Maior diferença por canal nos diálogos / listas |
+| --- | ---: | ---: | ---: |
+| 100% | 70/70 | 20/40 | 0 / 1 |
+| 125% | 0/70 | 0/40 | 27 / 9 |
+| 150% | 0/70 | 0/40 | 3 / 2 |
+| 200% | 70/70 | 40/40 | 0 / 0 |
+
+A comparação integral falhou em 240 dos 440 quadros. Cada quadro dos diálogos manteve pelo menos 99,988% dos pixels idênticos. Em 125%, até quatro pixels por quadro dos diálogos e um das listas diferiram em mais de quatro níveis por canal. A diferença máxima de 27 níveis ocorreu em uma coluna do texto do método de conexão no diálogo sem endereços. Nenhuma região foi excluída da medição.
+
+O ensaio `python tools/visual/bench_wifi.py --dialogs ANTERIOR NOVO` mede dez ciclos de abertura e fechamento de cada diálogo por lote, com validação de nome vazio. A mediana de 12 lotes por pacote caiu de 110 para 58 ms. O ensaio mede trabalho síncrono após aquecimento. Não mede tempo até o primeiro quadro nem acesso ao hardware. Passaram os 245 testes isolados, a instalação limpa, a atualização e a restauração. Os 44 shaders permaneceram idênticos. As ações de renovar e esquecer foram acionadas em prévia, sem mudar a rede real.
+
+A opção `--repository` de `tools/reviews/source_overlap.py` inclui também scripts de shell, shaders de vértices, configurações e modelos com extensão `.in`. O relatório localiza a maior sequência de linhas normalizadas para cada origem com a maior pontuação. A triagem encontrou 177 candidatos frente a 309 fontes de Lickintosh e 22 frente a 128 fontes de MacShell. As contagens incluem declarações comuns e fontes com procedência independente. Por exemplo, as linhas 81 a 131 de `shell/shaders/spotlight.frag` contêm 28 linhas normalizadas consecutivas em comum com SplitLiquidGlass. O [aviso do MacTahoe Liquid KDE](../THIRD_PARTY_LICENSES/MacTahoeLiquidKDE-GPL-3.0.txt) já documenta essa origem. Em `WifiPage.qml`, a contagem de trios compartilhados caiu de 186 para seis, incluindo formatação de título e a chave de tradução do formulário. Os três testes do inventário passaram separadamente.
