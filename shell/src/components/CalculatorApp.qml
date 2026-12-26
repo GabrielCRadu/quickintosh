@@ -1,6 +1,7 @@
 import qs.startup as Startup
 import QtQuick
 import QtQuick.Effects
+import QtQuick.Shapes
 import QtQuick.Controls
 import QtQuick.Layouts
 import Quickshell
@@ -149,13 +150,12 @@ Scope {
   implicitWidth:40;implicitHeight:40
   anchors.verticalCenter:parent.verticalCenter
   focusPolicy:Qt.TabFocus
+  opacity:enabled ? (hovered || visualFocus ? 1 : .88) : .34
   background:Rectangle {
-   radius:width/2;antialiasing:true
-   border.width:control.visualFocus ? 2:1
-   border.color:control.visualFocus ? app.accent:app.light ? '#36000000':'#38ffffff'
-   color:control.down ? (app.light ? '#22000000':'#35ffffff')
-       :control.hovered ? (app.light ? '#aaffffff':'#1effffff')
-       :app.light ? '#55ffffff':'#26000000'
+   radius:10
+   color:control.down ? Qt.alpha(app.ink,.16) : control.hovered ? Qt.alpha(app.ink,.08) : 'transparent'
+   border.width:control.visualFocus ? 2 : 0
+   border.color:app.accent
    Behavior on color {ColorAnimation{duration:app.motion ? 100:0}}
   }
   contentItem:Item {
@@ -236,19 +236,27 @@ Scope {
     else if(event.key===Qt.Key_H){app.historyShown=!app.historyShown;event.accepted=true}
    }
 
-   // Only the history column exposes the compositor's glass material.
+   id:surface
    readonly property color bodyColor:app.light ? '#f6f6f8':'#222225'
    readonly property bool solid:Theme.plainSurfaces || SettingsPreferences.accessibility.increaseContrast || SettingsPreferences.accessibility.reduceTransparency
-   color:window.sidebarWidth===0 || solid ? bodyColor:'transparent'
-   Rectangle {
-    anchors.fill:parent;anchors.leftMargin:window.sidebarWidth
-    visible:window.sidebarWidth>0
-    radius:19;topLeftRadius:0;bottomLeftRadius:0;color:parent.bodyColor
+   color:historyPane.visible && !solid ? 'transparent' : bodyColor
+   // Cut one rounded opening in the opaque chassis, including the strip around history.
+   Shape {
+    anchors.fill:parent
+    visible:historyPane.visible && !surface.solid
+    preferredRendererType:Shape.CurveRenderer
+    ShapePath {
+     fillRule:ShapePath.OddEvenFill
+     fillColor:surface.bodyColor;strokeColor:'transparent';strokeWidth:-1
+     PathRectangle{width:surface.width;height:surface.height;radius:surface.radius}
+     PathRectangle{x:historyPane.x;y:historyPane.y;width:historyPane.width;height:historyPane.height;radius:historyPane.radius}
+    }
    }
    Rectangle {
+    id:historyPane
     x:8;y:8;width:Math.max(0,window.sidebarWidth-16);height:parent.height-16
-    visible:width>0;radius:22
-    color:Qt.alpha(app.light ? '#f5f6fa':'#17171b',parent.solid ? 1 : Math.max(app.light ? .64 : .012,Theme.glassTintFor('*').a))
+    visible:width>0;radius:Math.min(18,width/2)
+    color:Qt.alpha(app.light ? '#f5f6fa':'#17171b',surface.solid ? 1 : Math.max(app.light ? .44 : .012,Theme.glassTintFor('*').a))
     border.width:1;border.color:app.light ? '#19000000':'#20ffffff'
    }
    border.width:1;border.color:app.light ? '#50000000':'#55ffffff'
@@ -296,13 +304,6 @@ Scope {
      visible:window.sidebarWidth>=186
      anchors.left:windowControls.right;anchors.leftMargin:12
      artwork:'trash';fallback:'delete_outline'
-     opacity:enabled ? (hovered || visualFocus ? 1 : .82) : .34
-     background:Rectangle {
-      radius:10
-      color:clearHistory.down ? Qt.alpha(app.ink,.16) : clearHistory.hovered ? Qt.alpha(app.ink,.08) : 'transparent'
-      border.width:clearHistory.visualFocus ? 2 : 0
-      border.color:app.accent
-     }
      enabled:app.state.history.length>0
      Accessible.name:app.tr('Clear history')
      onClicked:clearHistoryDialog.open()
@@ -314,7 +315,7 @@ Scope {
     id:sidebar;visible:width>0;width:window.sidebarWidth;clip:true
     anchors{left:parent.left;top:titlebar.bottom;bottom:parent.bottom}
     // Keep secondary labels readable over dark wallpapers in light mode.
-    readonly property color historyInk:app.light ? '#d9161619' : app.secondaryInk
+    readonly property color historyInk:app.light ? '#101014' : app.secondaryInk
     Text{visible:app.state.history.length===0;anchors.centerIn:parent;text:app.tr('No calculations yet');color:sidebar.historyInk;font.family:'SF Pro Text';font.pixelSize:13}
     ListView{
      id:history;anchors{fill:parent;margins:16;topMargin:4;bottomMargin:15}clip:true;spacing:0
