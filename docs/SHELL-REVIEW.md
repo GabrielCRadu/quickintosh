@@ -313,3 +313,19 @@ Os ensaios usam respostas HTTP simuladas, sem consultar serviços de música. Co
 O pacote Arch passou nos 212 testes em conjunto e no teste isolado de troca de faixa com uma resposta atrasada, um título acentuado em cache e a remoção do reprodutor. Os 160 quadros de `CachedCueReview` e os 160 de `CueReview` coincidiram pixel a pixel com suas respectivas referências. Os 44 shaders compilados permaneceram idênticos. Passaram a instalação limpa, a atualização e a restauração em diretórios temporários.
 
 O ensaio de cache mediu do pedido explícito até o estado sincronizado, sem incluir a espera de 400 ms pela estabilização dos metadados. O primeiro protótipo, que iniciava Python a cada leitura, levou 59 ms de mediana em 40 amostras e foi descartado. No comparativo final foram 80 consultas por pacote, em quatro execuções na ordem referência, candidato, candidato, referência. A mediana caiu de 26 para 11 ms e o percentil 95 de 30 para 15 ms. Esses dados se aplicam ao cache local.
+
+## Capa, título e artista na tela de bloqueio
+
+A referência de `TrackHeaderReview` em `6e15e961` tem manifesto SHA-256 `e46b9dfea88c1777f07addd16fba7503ec274179a274910970ff2fb63b2e861d`. O teste substitui o título por uma etiqueta longa, abre a capa com um clique, remove o nome do artista para mostrar a identidade do reprodutor e fecha a capa com outro clique. Mede as transições de texto de 420 ms e de posição de 650 ms em 0%, 25%, 50%, 75% e 100%, nos temas claro e escuro a 100%, 125%, 150% e 200%.
+
+O componente `TrackHeader` calcula o espaço das duas linhas de texto e a posição da barra de progresso com base nas dimensões da miniatura. A capa permanece no sistema de coordenadas da tela para evitar que a compressão do painel durante o arrasto altere suas dimensões. O teste `test_track_header.py` verifica os dois cliques, as posições inicial, intermediária e final sem imagem, a escala do painel e a ocultação da capa.
+
+Na primeira execução do pacote, quatro capturas da troca de título a 125% no tema escuro divergiram apenas na miniatura. O estado `Image.Ready` indica que a foto foi decodificada. A transição de opacidade de 400 ms pode ainda estar em curso. O teste passou a avançar 500 ms no relógio controlado após a decodificação antes de trocar o título. A referência original foi mantida.
+
+Com a espera, os pacotes anterior e novo produziram o mesmo manifesto SHA-256 `8b0081a02fe948ae8813cce61382237b6f5c50442abe04c950ea01ac3e0d4cac`. A comparação direta dos canais RGBA confirmou igualdade nos 160 quadros. Comparados com a referência sem espera, ambos divergiram nos mesmos 32 quadros iniciais, exclusivamente dentro dos limites da miniatura. A espera existe só no teste.
+
+Passaram os 213 testes de regressão e o teste isolado de geometria e cliques. O pacote Arch passou pela instalação limpa, atualização e restauração em diretórios temporários. Os 44 shaders compilados permaneceram idênticos. Os 72 quadros da troca de capa e os 160 de encaixe coincidiram pixel a pixel com as referências anteriores. As 160 amostras de posição vertical, escala e redução do relógio também coincidiram.
+
+O ensaio de abertura e fechamento alternou a capa a cada 50 capturas em tempo real no tema escuro a 150%. Cada execução descartou 50 capturas e registrou 150 intervalos entre retornos de `grabToImage`. Nas 300 amostras por pacote, a mediana ficou em 16 ms e o percentil 95 em 19 ms. As médias foram 16,04 e 16,05 ms. As capturas de outras cenas rodavam em paralelo durante esse ensaio.
+
+Em uma repetição separada com o mesmo pacote e a cena sem a espera adicional, os 160 quadros também coincidiram pixel a pixel com a referência inicial. A primeira divergência mostra que o início da decodificação assíncrona pode variar entre execuções.

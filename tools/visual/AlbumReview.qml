@@ -8,6 +8,7 @@ ShellRoot {
     id: review
     readonly property string theme: Quickshell.env("REVIEW_THEME")
     readonly property var times: [0, 163, 275, 325, 488, 550, 650, 825, 1100]
+    readonly property bool header: Quickshell.env("REVIEW_SCENE") === "TrackHeaderReview"
     readonly property bool cached: Quickshell.env("REVIEW_SCENE") === "CachedCueReview"
     readonly property bool cues: cached || Quickshell.env("REVIEW_SCENE") === "CueReview"
     readonly property bool scenery: Quickshell.env("REVIEW_SCENE") === "MediaBackdropReview"
@@ -20,6 +21,7 @@ ShellRoot {
     NumberAnimation on pulse { from: 0; to: 1; duration: 5000; loops: Animation.Infinite }
     QtObject {
         id: fixture
+        property string identity: "Quickintosh QA"
         property string trackTitle: "Horizonte"
         property string trackArtist: "Quickintosh"
         property string trackArtUrl: Qt.resolvedUrl("assets/wallpapers/daniel-leone.jpg")
@@ -213,7 +215,42 @@ ShellRoot {
             else { sample = -2; driver.step(900) }
         })) Qt.exit(3)
     }
+    function headerStep() {
+        const card = panel.timeline.parent
+        const times = phase % 2 ? [0, 163, 325, 488, 650] : [0, 105, 210, 315, 420]
+        if (sample < 0) {
+            if (panel.coverNew.status !== Image.Ready) { driver.step(100); return }
+            // Decoding may finish on the same tick as Image.Ready. Let the
+            // 400 ms cover fade finish before measuring a text-only change.
+            if (phase === 0 && sample === -2) {
+                sample = -1
+                driver.step(500)
+                return
+            }
+            panel.useBackdrop = false
+            if (phase === 0) fixture.trackTitle = "QA 0123456789 — ABCDEFGHIJKLMNOPQRSTUVWXYZ 0123456789"
+            if (phase === 2) fixture.trackArtist = ""
+            if (phase === 1 || phase === 3) {
+                const x = phase === 1 ? card.x + 45 * panel.u : card.x + card.width / 2
+                const y = phase === 1 ? card.y + 45 * panel.u : card.y - 24 * panel.u - card.width / 2
+                pointer.mouseClick(scene, x, y)
+                if (panel.showArtwork !== (phase === 1)) { Qt.exit(15); return }
+            }
+            sample = 0
+            driver.step(0)
+            return
+        }
+        const mode = ["title", "expand", "artist", "collapse"][phase]
+        const path = Quickshell.env("REVIEW_PATH") + "/" + theme + "-" + mode + "-" + sample * 25 + ".png"
+        if (!scene.grabToImage(result => {
+            if (!result.saveToFile(path)) { Qt.exit(2); return }
+            if (++sample < 5) driver.step(times[sample] - times[sample - 1])
+            else if (++phase === 4) Qt.quit()
+            else { sample = -2; driver.step(900) }
+        })) Qt.exit(3)
+    }
     function advance() {
+        if (header) { headerStep(); return }
         if (cues) { captionStep(); return }
         if (scenery) { backdropStep(); return }
         if (placement) { placeStep(); return }
@@ -248,5 +285,5 @@ ShellRoot {
         })) Qt.exit(3)
     }
     ReviewTime { id: driver; onReady: review.advance() }
-    Component.onCompleted: driver.step(playback || placement || scenery || cues ? 1600 : 500)
+    Component.onCompleted: driver.step(playback || placement || scenery || cues || header ? 1600 : 500)
 }

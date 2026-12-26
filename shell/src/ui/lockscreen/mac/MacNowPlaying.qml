@@ -1,5 +1,4 @@
 import QtQuick
-import QtQuick.Effects
 import Quickshell
 import Quickshell.Services.Mpris
 import qs.services
@@ -16,7 +15,6 @@ Item {
     property bool leaving: false
     readonly property real u: Math.max(0.85, Math.min(1, height / 900))
     readonly property string fam: "SF Pro Text"
-    readonly property string famDisplay: "SF Pro Display"
 
     property bool showArtwork: false
     property bool showText: false
@@ -50,7 +48,6 @@ Item {
     readonly property Item coverOld: covers.back
     readonly property real coverProg: covers.dissolve
     readonly property real bgProg: covers.backdrop
-    readonly property real coverSeed: covers.seed
 
     readonly property var player: {
         const available = Mpris.players.values
@@ -113,78 +110,17 @@ Item {
             Behavior on opacity { NumberAnimation { duration: 220 } }
         }
 
-        Item {
-            id: art
-            parent: ls
-            z: media.z + 1
-            visible: media.visible
-            opacity: media.opacity
-            readonly property real r: (11 * ls.u) + ((28 * ls.u) - (11 * ls.u)) * ls.artT
-            x: (media.x + 16 * ls.u) + ((media.x) - (media.x + 16 * ls.u)) * ls.artT
-            y: (media.y + 16 * ls.u) + ((media.y - media.width - 24 * ls.u) - (media.y + 16 * ls.u)) * ls.artT
-            width: (58 * ls.u) + ((media.width) - (58 * ls.u)) * ls.artT
-            height: width
-            RectangularShadow {
-                anchors.fill: parent
-                radius: art.r
-                blur: 40 * ls.u; spread: 0
-                offset.y: 14 * ls.u
-                color: Qt.rgba(0, 0, 0, 0.55)
-                opacity: Math.max(0, Math.min(1, ls.artT))
-            }
-            Rectangle { anchors.fill: parent; radius: art.r; color: Qt.rgba(1, 1, 1, 0.12) }
-            TapHandler {
-                onTapped: {
-                    ls.showArtwork = !ls.showArtwork
-                }
-            }
-            HoverHandler { cursorShape: Qt.PointingHandCursor }
-            Glyph {
-                visible: artImg.status !== Image.Ready
-                anchors.centerIn: parent; width: 24 * ls.u; height: 24 * ls.u
-                kind: "note"; color: Qt.rgba(1, 1, 1, 0.6)
-            }
-            ShaderEffectSource { id: covOldSrc; sourceItem: ls.coverOld; visible: false; smooth: true; mipmap: true }
-            ShaderEffectSource { id: covNewSrc; sourceItem: ls.coverNew; visible: false; smooth: true; mipmap: true }
-            ShaderEffect {
-                id: artImg
-                anchors.fill: parent
-                readonly property int status: ls.coverNew.status
-                visible: ls.coverUrl !== ""
-                opacity: ls.coverNew.status === Image.Ready ? 1 : 0
-                Behavior on opacity { NumberAnimation { duration: 400; easing.type: Easing.OutQuint } }
-                fragmentShader: Qt.resolvedUrl("burn.frag.qsb")
-                property variant oldTex: covOldSrc
-                property variant newTex: covNewSrc
-                property real progress: ls.coverProg
-                property vector2d itemSize: Qt.vector2d(width, height)
-                property real radius: art.r
-                property real seed: ls.coverSeed
-            }
-            Rectangle {
-                anchors.fill: parent; radius: art.r; color: "transparent"
-                border.width: 1; border.color: Qt.rgba(1, 1, 1, 0.14)
-            }
-        }
-
-        Column {
-            id: txtCol
-            x: (87 * ls.u) + ((18 * ls.u) - (87 * ls.u)) * ls.artT
-            y: (16 * ls.u + (58 * ls.u - height) / 2) + ((16 * ls.u) - (16 * ls.u + (58 * ls.u - height) / 2)) * ls.artT
-            width: media.width - x - 18 * ls.u
-            spacing: 2 * ls.u
-            MorphText {
-                width: parent.width; elide: Text.ElideRight
-                text: media.pl ? (media.pl.trackTitle || "") : ""
-                horizontalAlignment: ls.artMode ? Text.AlignHCenter : Text.AlignLeft
-                color: "white"; font.family: ls.fam; font.pixelSize: 15 * ls.u; font.weight: Font.DemiBold; animateWidth: false
-            }
-            MorphText {
-                width: parent.width; elide: Text.ElideRight
-                text: media.pl ? (media.pl.trackArtist || media.pl.identity || "") : ""
-                horizontalAlignment: ls.artMode ? Text.AlignHCenter : Text.AlignLeft
-                color: Qt.rgba(1, 1, 1, 0.66); font.family: ls.fam; font.pixelSize: 13 * ls.u; animateWidth: false
-            }
+        TrackHeader {
+            id: header
+            card: media
+            album: covers
+            player: media.pl
+            family: ls.fam
+            unit: media.unit
+            centered: ls.artMode
+            expansion: ls.artT
+            pattern: covers.seed
+            onToggleArtwork: ls.showArtwork = !ls.showArtwork
         }
 
         PlaybackTimeline {
@@ -193,8 +129,9 @@ Item {
             family: ls.fam
             player: media.pl
             tracking: ls.lyricsMode || ls.lyrT > 0.01
-            x: 18 * ls.u; width: parent.width - 36 * ls.u
-            y: (88 * ls.u) + ((txtCol.y + txtCol.height + 10 * ls.u) - (88 * ls.u)) * ls.artT
+            x: header.edge
+            width: media.width - 2 * header.edge
+            y: header.timelineY
             height: 16 * ls.u
         }
 

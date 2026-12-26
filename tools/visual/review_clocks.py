@@ -31,6 +31,7 @@ MENU_STEPS = (0, 25, 50, 75, 'browser', 'chat', 'design', 'fallback', 'ide', 'im
 SCENES = {
     'LockGlassReview': tuple(range(0, 101, 25)),
     'CueReview': tuple(f'{mode}-{t}' for mode in ('open', 'advance', 'side', 'plain') for t in range(0, 101, 25)),
+    'TrackHeaderReview': tuple(f'{mode}-{t}' for mode in ('title', 'expand', 'artist', 'collapse') for t in range(0, 101, 25)),
     'MediaBackdropReview': tuple(f'{mode}-{t}' for mode in ('open', 'close', 'video') for t in range(0, 101, 25)),
     'PlacementReview': tuple(f'{mode}-{t}' for mode in ('top', 'bottom', 'expand', 'collapse') for t in range(0, 101, 25)),
     'WeatherReview': ('empty', 'compact', 'night', 'equal', 'pt', 'rain-0', 'rain-25', 'rain-50', 'rain-75', 'rain-100'),
@@ -72,7 +73,7 @@ def capture(source, output, scale, plugins, scene, steps):
         subprocess.run(['ffmpeg', '-nostdin', '-loglevel', 'error', '-f', 'lavfi', '-i',
                         'color=c=0x2080ee:s=320x180:r=24:d=2', '-an', '-c:v', 'mpeg4',
                         str(output / 'preview clip.mp4')], check=True, timeout=10)
-    for theme in (('light', 'dark') if scene in ('CachedCueReview', 'CueReview', 'LockGlassReview', 'MediaBackdropReview', 'PlacementReview', 'WeatherReview', 'MediaButtonsReview', 'WidgetSymbolsReview', 'PlaybackReview', 'AlbumReview', 'TransportReview', 'GlassReview', 'DashboardReview', 'ChatReview', 'InstallerReview', 'BackdropReview', 'MenuReview', 'EditorReview', 'TitleReview', 'GlowReview') else ('both',)):
+    for theme in (('light', 'dark') if scene in ('TrackHeaderReview', 'CachedCueReview', 'CueReview', 'LockGlassReview', 'MediaBackdropReview', 'PlacementReview', 'WeatherReview', 'MediaButtonsReview', 'WidgetSymbolsReview', 'PlaybackReview', 'AlbumReview', 'TransportReview', 'GlassReview', 'DashboardReview', 'ChatReview', 'InstallerReview', 'BackdropReview', 'MenuReview', 'EditorReview', 'TitleReview', 'GlowReview') else ('both',)):
         render(source, output, scale, plugins, scene, theme)
     check_frames(output, scale, scene, steps)
 
@@ -105,6 +106,7 @@ def album_fixture(source, app, cached=False):
     text = text.replace('readonly property string canvasVideo: artworkClip.path', 'property string canvasVideo: ""')
     text = text.replace('id: ls\n', 'id: ls\n    property alias timeline: scrub\n', 1)
     text = text.replace('property real seed: ls.coverSeed', 'property real seed: 0.183')
+    text = text.replace('pattern: covers.seed', 'pattern: 0.183')
     (app / path).write_text(text)
 
 
@@ -151,7 +153,7 @@ def render(source, output, scale, plugins, scene, theme):
                 # Keep the real condition mapping, omit all timers and network requests.
                 state = (origin / 'WeatherState.qml').read_text()
                 (target / 'WeatherState.qml').write_text(state[:state.index('    function _get(')] + '}\n')
-            elif scene in ('CachedCueReview', 'CueReview', 'MediaBackdropReview', 'PlacementReview', 'PlaybackReview', 'AlbumReview') and item.name == 'ui':
+            elif scene in ('TrackHeaderReview', 'CachedCueReview', 'CueReview', 'MediaBackdropReview', 'PlacementReview', 'PlaybackReview', 'AlbumReview') and item.name == 'ui':
                 album_fixture(source, app, scene == 'CachedCueReview')
             elif scene == 'ChatReview' and item.name == 'ui':
                 chat_fixture(source, app)
@@ -165,7 +167,7 @@ def render(source, output, scale, plugins, scene, theme):
             elif item.name != 'shell.qml':
                 (app / item.name).symlink_to(item)
         fixture = 'MenuReview' if scene == 'EditorReview' else scene
-        if scene in ('CachedCueReview', 'CueReview', 'MediaBackdropReview', 'PlacementReview', 'PlaybackReview'):
+        if scene in ('TrackHeaderReview', 'CachedCueReview', 'CueReview', 'MediaBackdropReview', 'PlacementReview', 'PlaybackReview'):
             fixture = 'AlbumReview'
         (app / 'shell.qml').write_bytes(Path(__file__).with_name(fixture + '.qml').read_bytes())
         extra = dict(REVIEW_SCENE=scene, REVIEW_THEME=theme, QT_SCALE_FACTOR=str(scale / 100), REVIEW_PATH=str(output),
@@ -241,6 +243,12 @@ def check_frames(output, scale, scene, steps):
                     actual = frame.getpixel((240 * scale // 100, 180 * scale // 100))
                     if abs(actual[0] - expected) > 2:
                         raise ValueError(f'Unexpected wallpaper at {step}: {actual}')
+        return
+    if scene == 'TrackHeaderReview':
+        for theme in ('light', 'dark'):
+            for mode in ('title', 'expand', 'artist', 'collapse'):
+                if len({(output / f'{theme}-{mode}-{t}.png').read_bytes() for t in range(0, 101, 25)}) < 4:
+                    raise ValueError(f'Stalled header animation: {theme} {mode}')
         return
     if scene in ('CachedCueReview', 'CueReview'):
         for theme in ('light', 'dark'):
