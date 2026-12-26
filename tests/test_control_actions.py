@@ -58,8 +58,8 @@ class ControlCenterSource(unittest.TestCase):
         self.assertIn('I18n.tr(ccActions.phoneError)', source)
         for label in ["ControlTooltip { requested:", "text: I18n.tr('Open KDE Connect')", "text: I18n.tr('Capture Monitor')"]:
             self.assertNotIn(label, source)
-        self.assertIn("Controls.ToolTip.visible: timerHover.hovered && !timerPanel.busy", source)
-        self.assertIn("Controls.ToolTip.visible: containsMouse && !night.available", source)
+        self.assertNotIn("Controls.ToolTip.", source)
+        self.assertIn('Accessible.name: I18n.tr("Timer")', source)
         for icon in ['wifi_tethering', 'capture', 'snapshot']:
             start = source.rfind('GalleryPngIcon {', 0, source.index(f"iconName: '{icon}'"))
             self.assertIn("foreground: '#ffffff'", source[start:block(source, start)])

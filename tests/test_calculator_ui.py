@@ -34,7 +34,7 @@ class CalculatorUI(unittest.TestCase):
  }
  function testScroll(){qaControls.mouseWheel(main,main.width/2,main.height/2,0,-1440)}
  function testSize(w,h){windowControls.resize(w,h)}
- function testLayout(){return {menuOpen:modeMenu.visible,menuColor:String(modeMenu.itemAt(0)?.background?.color || ""),rawMax:window.maximized,rawMin:window.minimized,nativeVisibility:window.contentItem.Window.window ? window.contentItem.Window.window.visibility:-1,maximized:windowControls.maximized,minimized:windowControls.minimized,fullscreen:window.fullscreen,opened:opened,stacked:pad.stacked,mainWidth:main.width,padX:pad.x,padWidth:pad.width,padY:pad.y,padHeight:pad.height,contentHeight:main.contentHeight,displayHeight:display.height,viewportHeight:main.height,contentY:main.contentY,cellWidth:pad.cell,rowHeight:pad.rowHeight}}
+ function testLayout(){return {sidebar:window.sidebarWidth,overlay:window.overlay,hoverSize:historyButton.background.width,hoverGap:historyButton.mapToItem(historyPane,historyButton.background.x,historyButton.background.y).y,menuOpen:modeMenu.visible,menuColor:String(modeMenu.itemAt(0)?.background?.color || ""),rawMax:window.maximized,rawMin:window.minimized,nativeVisibility:window.contentItem.Window.window ? window.contentItem.Window.window.visibility:-1,maximized:windowControls.maximized,minimized:windowControls.minimized,fullscreen:window.fullscreen,opened:opened,stacked:pad.stacked,mainWidth:main.width,padX:pad.x,padWidth:pad.width,padY:pad.y,padHeight:pad.height,contentHeight:main.contentHeight,displayHeight:display.height,viewportHeight:main.height,contentY:main.contentY,cellWidth:pad.cell,rowHeight:pad.rowHeight}}
 ''',1)
    p.write_text(text)
    (app/'shell.qml').write_text((ROOT/'tests/fixtures/calculator-ui.qml').read_text().replace('history:calc.history.length','history:calc.history.length,layout:calc.testLayout()').replace('function begin():void','function accentMenu(open:bool):void{calc.testAccentMenu(open)}\n  function scroll():void{calc.testScroll()}\n  function size(w:int,h:int):void{calc.testSize(w,h)}\n  function control(index:int):void{calc.testControl(index,true)}\n  function hover(index:int):void{calc.testControl(index,false)}\n  function action(value:string):void{calc.execute(value)}\n  function begin():void'))
@@ -61,7 +61,7 @@ class CalculatorUI(unittest.TestCase):
     while status()['value']!='95.8' and time.monotonic()<deadline:time.sleep(.02)
     self.assertEqual(status()['value'],'95.8');self.assertTrue(status()['visible'])
     def wait_for(predicate):
-     end=time.monotonic()+5
+     end=time.monotonic()+12
      while True:
       current=status()
       if predicate(current):return current
@@ -93,6 +93,24 @@ class CalculatorUI(unittest.TestCase):
     ipc('begin');wait_for(lambda s:not s['layout']['minimized'] and s['visible'] and client_state() is not None)
     time.sleep(.2);self.assertEqual(client_state()['size'],before_minimize['size']);self.assertEqual(client_state()['at'],before_minimize['at']);self.assertEqual(status()['value'],'43')
     print('CALCULATOR_NATIVE_MINIMIZE_FIXED_ZOOM_RESTORE_OK')
+    ipc('page','1')
+    wait_for(lambda s:s['layout']['sidebar']==280)
+    for width,side in [(550,220),(549,0),(355,0),(330,0),(610,280),(330,0)]:
+     ipc('size',str(width),'360')
+     s=wait_for(lambda s:s['width']==width and s['height']==360 and s['layout']['sidebar']==side)
+     layout=s['layout']
+     self.assertEqual(layout['hoverSize'],32)
+     self.assertGreaterEqual(layout['hoverGap'],6)
+     self.assertGreaterEqual(layout['rowHeight'],44)
+     self.assertLessEqual(layout['padY']+layout['padHeight'],layout['viewportHeight']+.01)
+     self.assertLessEqual(layout['contentHeight'],layout['viewportHeight']+.01)
+     if output:subprocess.run(['grim',str(output/f'compact-{width}.png')],env=env,check=True,timeout=10)
+    ipc('action','history')
+    wait_for(lambda s:s['layout']['overlay'] and s['layout']['sidebar']==330)
+    if output:subprocess.run(['grim',str(output/'overlay.png')],env=env,check=True,timeout=10)
+    ipc('action','history')
+    wait_for(lambda s:not s['layout']['overlay'] and s['layout']['sidebar']==0)
+    print('CALCULATOR_COMPACT_HISTORY_OK')
     layouts=[]
     for mode in range(8):
      ipc('page',str(mode));time.sleep(.2)

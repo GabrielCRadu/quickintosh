@@ -15,11 +15,19 @@ FocusScope {
         {mode: 'dark', label: I18n.tr('Dark'), icon: 'moon'}
     ]
     implicitHeight: body.implicitHeight + 32
-    visible: open || opacity > .001
+    visible: open
     enabled: open
-    opacity: open ? 1 : 0
-    Behavior on opacity { NumberAnimation { duration: ShellMotion.duration(160) } }
-    onOpenChanged: if (open) forceActiveFocus(Qt.OtherFocusReason)
+    opacity: 0
+    NumberAnimation { id: reveal; target: root; property: "opacity"; from: 0; to: 1; duration: ShellMotion.duration(160) }
+    onOpenChanged: {
+        if (open) {
+            reveal.restart()
+            forceActiveFocus(Qt.OtherFocusReason)
+        } else {
+            reveal.stop()
+            opacity = 0
+        }
+    }
     Keys.onEscapePressed: event => { root.backRequested(); event.accepted = true }
 
     GalleryMaterial {

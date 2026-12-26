@@ -19,6 +19,7 @@ BoxGlass {
     readonly property real restTop: ControlCatalog.start(yPos)
 
     // A panel that covers the grid hides every tile but the one it grew from.
+    property bool restoring: false
     property bool covered: false
     property ExpandingPanel panel: null
     property real leftEdge: restLeft
@@ -73,14 +74,14 @@ BoxGlass {
     }
 
     Behavior on anchors.leftMargin {
-        enabled: !tile.followsWidth && !tile.dragging
+        enabled: !tile.restoring && !tile.followsWidth && !tile.dragging
         Glide { duration: tile.travel }
     }
     Behavior on anchors.topMargin {
-        enabled: !tile.dragging
+        enabled: !tile.restoring && !tile.dragging
         Glide { duration: tile.travel }
     }
-    Behavior on opacity { Fade { duration: ShellMotion.fade(0.8) } }
+    Behavior on opacity { enabled: !tile.restoring; Fade { duration: ShellMotion.fade(0.8) } }
     Behavior on scale {
         NumberAnimation {
             duration: tile.dragging ? ShellMotion.spatial() : 200
@@ -89,9 +90,9 @@ BoxGlass {
             easing.bezierCurve: ShellMotion.spatialCurve
         }
     }
-    Behavior on width { Glide { duration: tile.travel } }
-    Behavior on height { Glide { duration: tile.travel } }
-    Behavior on radius { Glide { duration: tile.travel } }
+    Behavior on width { enabled: !tile.restoring; Glide { duration: tile.travel } }
+    Behavior on height { enabled: !tile.restoring; Glide { duration: tile.travel } }
+    Behavior on radius { enabled: !tile.restoring; Glide { duration: tile.travel } }
 
     HoverHandler { id: hover }
     Rectangle {

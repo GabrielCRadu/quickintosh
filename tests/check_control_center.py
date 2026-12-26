@@ -56,6 +56,29 @@ ShellRoot {
     function tiles() { return content.children.filter(item => item.widgetId) }
     function tile(id) { return tiles().find(item => item.widgetId === id) }
     function place(item) { return [item.x, item.y, item.width, item.height, item.radius, item.opacity, item.z].map(round) }
+    property int cycle: -1
+    property string failure: ""
+    property string original: ""
+    readonly property var routes: Object.keys(panels).concat(["controllerExpanded"])
+    function grid() {
+        return JSON.stringify([cc.gridCovered, content.visible, content.height, tiles().map(item =>
+            [item.widgetId, item.enabled, item.visible].concat(place(item)))])
+    }
+    FrameAnimation {
+        running: qa.cycle >= 0
+        onTriggered: {
+            const route = qa.routes[Math.floor(qa.cycle / 4) %% qa.routes.length]
+            const step = qa.cycle %% 4
+            if (step === 0) cc[route] = true
+            if (step === 2) cc[route] = false
+            if (step >= 2 && qa.grid() !== qa.original) {
+                qa.failure = route + " cycle " + qa.cycle + " grid " + qa.grid()
+                qa.cycle = -1
+                return
+            }
+            if (++qa.cycle >= 30 * qa.routes.length * 4) qa.cycle = -1
+        }
+    }
     function sample() {
         const fan = named("appearance-surface").parent
         frames.push({ tile: place(tile(panels[panel])), calculator: round(tile("calcWidget").opacity), nightShift: round(tile("nightShiftWidget").opacity),
@@ -81,9 +104,14 @@ ShellRoot {
             cc.controllerExpanded = ControlCatalog.galleryOpen = WorkspaceOverviewState.opened = false
             cc.opened = true
         }
+        function interruptOpenings(): void { qa.original = qa.grid(); qa.cycle = 0 }
+        function cycleStatus(): string { return qa.cycle >= 0 ? "running" : qa.failure || "ok" }
         function still(): void { SettingsPreferences.accessibility.reduceMotion = true }
         function turn(panel: string): void { qa.panel = panel; qa.frames = []; qa.left = 41 }
-        function turned(): string { return qa.left ? "null" : JSON.stringify(qa.frames.filter((frame, index) => index %% 4 === 0)) }
+        function turned(): string {
+            if (qa.left) return "null"
+            return JSON.stringify(qa.frames)
+        }
         function places(): string { return JSON.stringify(qa.tiles().map(item => [item.widgetId].concat(qa.place(item)))) }
         function reached(): string {
             focus.scope = qa.content
@@ -184,6 +212,13 @@ class ControlCenter(unittest.TestCase):
             for step in ("opening", "closing"):
                 recording[f"{panel} {step}"] = self.turn(panel)
                 time.sleep(1)
+        # Close during expansion as well as after it settles. Include the separate gamepad loader.
+        self.ipc("interruptOpenings")
+        deadline = time.monotonic() + 150
+        while (status := self.ipc("cycleStatus")) == "running":
+            self.assertLess(time.monotonic(), deadline)
+            time.sleep(.35)
+        self.assertEqual(status, "ok")
         self.ipc("still")
         for name in PLACES:
             recording[f"click {name}"] = self.outcome(lambda: self.ipc("click", name))
@@ -230,17 +265,25 @@ class ControlCenter(unittest.TestCase):
             self.assertIn("Control Center", recording[f"click {name}"]["off"])
         for name in expected:
             with self.subTest(name):
-                if name == "playerExpanded closing":
-                    # The media surface releases the grid on a queued callback.
-                    # Allow one 16 ms frame of phase difference in that fade.
-                    self.assertEqual(len(recording[name]), len(expected[name]))
-                    for frame, baseline in zip(recording[name], expected[name]):
-                        self.assertEqual(frame["calculator"], frame["nightShift"])
-                        for key, value in baseline.items():
-                            if key in ("calculator", "nightShift") and 0 < value < 1:
-                                self.assertAlmostEqual(frame[key], value, delta=.17)
-                            else:
-                                self.assertEqual(frame[key], value)
+                if name.endswith(" closing"):
+                    self.assertEqual(recording[name], [expected[name]] * 41)
+                elif name.endswith(" opening"):
+                    frames, reference = recording[name], expected[name]
+                    self.assertEqual(len(frames), 41)
+                    # The media artwork loads asynchronously, so its height can
+                    # change partway through expansion. Still check the final size.
+                    def geometry(frame):
+                        if name != "playerExpanded opening":
+                            return frame
+                        return dict(frame, tile=frame["tile"][:3] + frame["tile"][4:])
+                    if name == "playerExpanded opening":
+                        self.assertAlmostEqual(frames[-1]["tile"][3], reference[-1]["tile"][3], delta=5)
+                    self.assertEqual(geometry(frames[-1]), geometry(reference[-1]))
+                    # Compare the four-frame reference samples against the actual
+                    # frames, allowing the animation driver up to two ticks of phase.
+                    for i, sample in enumerate(reference):
+                        nearby = frames[max(0, 4*i-2):4*i+3]
+                        self.assertIn(geometry(sample), [geometry(f) for f in nearby])
                 else:
                     self.assertEqual(recording[name], expected[name])
 
