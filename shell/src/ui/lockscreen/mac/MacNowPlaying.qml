@@ -1,7 +1,6 @@
 import qs.services as RenderPolicy
 import QtQuick
 import QtQuick.Effects
-import QtMultimedia
 import Quickshell
 import Quickshell.Io
 import Quickshell.Services.Mpris
@@ -25,91 +24,16 @@ Item {
     property bool showText: false
     property bool useBackdrop: true
 
-        Item {
-            id: artBg
-            parent: ls.sceneParent
-            anchors.fill: parent
-            opacity: ls.useBackdrop ? ls.clamp01(ls.artT) : 0
-            visible: opacity > 0.003
-            Rectangle { anchors.fill: parent; color: "#0c0c10" }
-
-            Loader {
-                id: canvasLoader
-                anchors.fill: parent
-                active: ls.canvasVideo !== "" && ls.artT > 0.01
-                sourceComponent: Item {
-                    anchors.fill: parent
-                    MediaPlayer {
-                        id: canvasMp
-                        source: "file://" + ls.canvasVideo
-                        loops: MediaPlayer.Infinite
-                        videoOutput: canvasVo
-                        Component.onCompleted: play()
-                    }
-                    VideoOutput {
-                        id: canvasVo
-                        anchors.fill: parent
-                        fillMode: VideoOutput.PreserveAspectCrop
-                    }
-                }
-            }
-            MultiEffect {
-                anchors.fill: parent
-                source: canvasLoader.active ? canvasLoader : null
-                visible: canvasLoader.active
-                scale: 1.15
-                blurEnabled: true; blurMax: 48; blur: 0.55
-                saturation: 0.35
-                brightness: -0.15
-            }
-
-            Repeater {
-                model: canvasLoader.active ? 0 : 2
-                delegate: MultiEffect {
-                    required property int index
-                    readonly property Item img: index === 0 ? ls.coverOld : ls.coverNew
-                    anchors.fill: parent
-                    scale: 1.25
-                    source: img
-                    autoPaddingEnabled: false
-                    blurEnabled: true; blurMax: 64; blur: 1.0
-                    saturation: 0.25
-                    brightness: -0.16
-                    opacity: index === 1 ? ls.bgProg : (ls.bgProg < 1 ? 1 : 0)
-                    visible: img.status === Image.Ready && opacity > 0.003
-                    z: index
-                }
-            }
-        }
-
-    ShaderEffectSource {
-        id: sceneTex
-        sourceItem: ls.sceneParent
-        live: !canvasLoader.active
-        visible: false
-        textureSize: Qt.size(Math.max(1, Math.round(ls.width / 2)), Math.max(1, Math.round(ls.height / 2)))
-    }
-    Timer {
-        interval: 83; repeat: true
-        running: canvasLoader.active && ls.shown && !ls.leaving
-        onTriggered: sceneTex.scheduleUpdate()
-    }
-    MultiEffect {
-        id: sceneBlurFx
-        source: sceneTex
-        width: sceneTex.textureSize.width; height: sceneTex.textureSize.height
-        blurEnabled: true
-        blurMax: 32
-        blur: 0.35
-        autoPaddingEnabled: false
-        visible: false
-    }
-    ShaderEffectSource {
-        id: glassTex
-        sourceItem: sceneBlurFx
-        live: true
-        mipmap: true
-        visible: false
+    MediaBackdrop {
+        id: backdrop
+        anchors.fill: parent
+        scene: ls.sceneParent
+        previous: covers.back
+        current: covers.front
+        blend: covers.backdrop
+        expansion: ls.useBackdrop ? ls.artT : 0
+        clip: ls.canvasVideo
+        presenting: ls.shown && !ls.leaving
     }
 
     property string rejectedCover:""
@@ -181,7 +105,7 @@ Item {
 
         Glass {
             anchors.fill: parent
-            src: glassTex; frame: ls
+            src: backdrop.texture; frame: ls
             cornerR: 28 * ls.u; thickness: 26; tint: 0.48; shadowAmt: 0.55
         }
         HoverHandler { id: mediaHover }
@@ -335,39 +259,12 @@ Item {
         }
     }
 
-    property string canvasVideo: ""
-    readonly property string spotifyTrackId: {
-        if (!media.pl) return "";
-        var md = media.pl.metadata || {};
-        var candidates = [String(md["xesam:url"] || ""), String(md["mpris:trackid"] || ""), String(media.pl.uniqueId || "")];
-        for (var i = 0; i < candidates.length; i++) {
-            var m = candidates[i].match(/(?:spotify:track:|open\.spotify\.com\/track\/|\/com\/spotify\/track\/)([a-zA-Z0-9]{22})/i);
-            if (m) return m[1];
-        }
-        return "";
+    ArtworkClip {
+        id: artworkClip
+        player: ls.player
     }
-    onTrackKeyChanged: { lyrFetchDelay.restart(); canvasDelay.restart(); }
-    Timer {
-        id: canvasDelay; interval: 500
-        onTriggered: {
-            ls.canvasVideo = "";
-            if (media.pl && (ls.spotifyTrackId !== "" || (media.pl.identity || "").toLowerCase().indexOf("spotify") >= 0)) {
-                canvasProc.running = false;
-                var arg = ls.spotifyTrackId !== "" ? ls.spotifyTrackId : ((media.pl.trackArtist || "") + " " + (media.pl.trackTitle || ""));
-                canvasProc.command = ["python3", Quickshell.shellDir + "/assets/lockscreen/spotify-canvas.py", arg];
-                canvasProc.running = true;
-            }
-        }
-    }
-    Process {
-        id: canvasProc
-        stdout: StdioCollector {
-            onStreamFinished: {
-                var p = (text || "").trim();
-                if (p.length > 0) ls.canvasVideo = p;
-            }
-        }
-    }
+    readonly property string canvasVideo: artworkClip.path
+    onTrackKeyChanged: lyrFetchDelay.restart()
 
     property var lyrLines: []
     property string lyrStatus: "idle"

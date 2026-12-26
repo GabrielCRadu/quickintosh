@@ -8,6 +8,7 @@ ShellRoot {
     id: review
     readonly property string theme: Quickshell.env("REVIEW_THEME")
     readonly property var times: [0, 163, 275, 325, 488, 550, 650, 825, 1100]
+    readonly property bool scenery: Quickshell.env("REVIEW_SCENE") === "MediaBackdropReview"
     readonly property bool placement: Quickshell.env("REVIEW_SCENE") === "PlacementReview"
     readonly property bool playback: Quickshell.env("REVIEW_SCENE") === "PlaybackReview"
     TestCase { id: pointer; when: false; name: "PlaybackPointer" }
@@ -143,7 +144,38 @@ ShellRoot {
             else { sample = -1; driver.step(500) }
         })) Qt.exit(3)
     }
+    function backdropStep() {
+        const times = [0, 163, 325, 488, 650]
+        if (sample < 0) {
+            if (panel.coverNew.status !== Image.Ready) { driver.step(100); return }
+            if (phase === 2 && sample === -2) {
+                panel.canvasVideo = Quickshell.env("REVIEW_PATH") + "/preview clip.mp4"
+                artwork(true, true)
+                sample = -3
+                driver.step(1200)
+                return
+            }
+            if (sample === -3) {
+                sample = -1
+                driver.step(300)
+                return
+            }
+            artwork(phase === 0, true)
+            sample = 0
+            driver.step(0)
+            return
+        }
+        const mode = ["open", "close", "video"][phase]
+        const file = theme + "-" + mode + "-" + sample * 25 + ".png"
+        if (!scene.grabToImage(result => {
+            if (!result.saveToFile(Quickshell.env("REVIEW_PATH") + "/" + file)) { Qt.exit(2); return }
+            if (++sample < 5) driver.step(times[sample] - times[sample - 1])
+            else if (++phase === 3) Qt.quit()
+            else { sample = -2; driver.step(500) }
+        })) Qt.exit(3)
+    }
     function advance() {
+        if (scenery) { backdropStep(); return }
         if (placement) { placeStep(); return }
         if (playback) { playStep(); return }
         if (sample === -2) {
@@ -176,5 +208,5 @@ ShellRoot {
         })) Qt.exit(3)
     }
     ReviewTime { id: driver; onReady: review.advance() }
-    Component.onCompleted: driver.step(playback || placement ? 1600 : 500)
+    Component.onCompleted: driver.step(playback || placement || scenery ? 1600 : 500)
 }

@@ -9,3 +9,5 @@ AlbumTransition AlbumTransition.qml
 PlaybackControls PlaybackControls.qml
 PlaybackTimeline PlaybackTimeline.qml
 MediaPlacement MediaPlacement.qml
+MediaBackdrop MediaBackdrop.qml
+ArtworkClip ArtworkClip.qml

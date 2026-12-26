@@ -281,3 +281,13 @@ O pacote Arch passou nos 187 testes, na instalação limpa, na atualização e n
 Para medir o intervalo entre capturas, a cena percorreu 51 posições no tema escuro a 150%, com `grabToImage` encadeado por `Qt.callLater`, sem gravar PNGs. Cada uma das quatro execuções descartou 20 amostras iniciais e registrou 150 intervalos. A ordem foi referência, candidato, candidato, referência. Nos dois pacotes a mediana foi 16 ms e o percentil 95 foi 20 ms. A média passou de 16,07 para 16,12 ms. A medição inclui o compositor e a leitura da imagem pela CPU.
 
 Os 160 quadros de arrasto e expansão do painel e os 72 quadros de transição de capas também coincidiram pixel a pixel com as referências anteriores.
+
+## Fundo do reprodutor na tela de bloqueio
+
+A cena `MediaBackdropReview` usou o pacote `91fc3fd8` como referência. O manifesto SHA-256 é `ae13434fd094c09a3a35b240375a44eeec03f1cf0863738c3f16c2b78a02fb2d`. A cena abre e recolhe o painel com uma fotografia local e repete o fechamento com um vídeo azul sintético sem áudio. Antes de comparar os pixels, o teste verifica se o vídeo chegou à tela e se a animação avançou. As três sequências de 650 ms são registradas em 0, 163, 325, 488 e 650 ms, nos dois temas a 100%, 125%, 150% e 200%.
+
+O componente `MediaBackdrop` mantém a textura do vidro separada do conteúdo visível por trás do painel. Ele cria os efeitos das fotos ou o reprodutor de vídeo somente quando o fundo aparece. A atualização da textura durante o vídeo continua limitada a uma solicitação a cada 83 ms. O componente `ArtworkClip` descarta o processo e o coletor da consulta anterior ao trocar de faixa. O teste `test_artwork_clip.py` usa um processo local com resposta atrasada, passa rapidamente por uma faixa intermediária e verifica a limpeza quando o reprodutor desaparece.
+
+Os 120 quadros do fundo e os 72 da transição de capas coincidiram pixel a pixel. Passaram 195 testes, a instalação limpa, a atualização e a restauração isoladas. Os 44 shaders compilados permaneceram idênticos. O vídeo de teste foi decodificado por software após a falha da inicialização VA-API nos dois pacotes.
+
+Com a foto local e a animação em tempo real, o teste alternou abertura e fechamento a cada 50 capturas a 150% no tema escuro. Cada execução descartou 50 capturas de aquecimento e mediu 150 intervalos entre retornos de `grabToImage` sem salvar PNGs. Em 300 amostras por pacote, a mediana permaneceu em 16 ms e o percentil 95 em 19 ms. A média passou de 16,06 para 16,05 ms. Esse ensaio não mede a decodificação do vídeo.

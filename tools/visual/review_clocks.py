@@ -30,6 +30,7 @@ MENU_STEPS = (0, 25, 50, 75, 'browser', 'chat', 'design', 'fallback', 'ide', 'im
 
 SCENES = {
     'LockGlassReview': tuple(range(0, 101, 25)),
+    'MediaBackdropReview': tuple(f'{mode}-{t}' for mode in ('open', 'close', 'video') for t in range(0, 101, 25)),
     'PlacementReview': tuple(f'{mode}-{t}' for mode in ('top', 'bottom', 'expand', 'collapse') for t in range(0, 101, 25)),
     'WeatherReview': ('empty', 'compact', 'night', 'equal', 'pt', 'rain-0', 'rain-25', 'rain-50', 'rain-75', 'rain-100'),
     'WidgetSymbolsReview': tuple(range(0, 101, 25)),
@@ -65,10 +66,11 @@ def capture(source, output, scale, plugins, scene, steps):
     if scene == 'BackdropReview':
         for name, color in [('a', '#e03050'), ('b', '#20b080'), ('c', '#3155df')]:
             Image.new('RGB', (128, 96), color).save(output / (name + '.png'))
+    if scene in ('BackdropReview', 'MediaBackdropReview'):
         subprocess.run(['ffmpeg', '-nostdin', '-loglevel', 'error', '-f', 'lavfi', '-i',
                         'color=c=0x2080ee:s=320x180:r=24:d=2', '-an', '-c:v', 'mpeg4',
                         str(output / 'preview clip.mp4')], check=True, timeout=10)
-    for theme in (('light', 'dark') if scene in ('LockGlassReview', 'PlacementReview', 'WeatherReview', 'MediaButtonsReview', 'WidgetSymbolsReview', 'PlaybackReview', 'AlbumReview', 'TransportReview', 'GlassReview', 'DashboardReview', 'ChatReview', 'InstallerReview', 'BackdropReview', 'MenuReview', 'EditorReview', 'TitleReview', 'GlowReview') else ('both',)):
+    for theme in (('light', 'dark') if scene in ('LockGlassReview', 'MediaBackdropReview', 'PlacementReview', 'WeatherReview', 'MediaButtonsReview', 'WidgetSymbolsReview', 'PlaybackReview', 'AlbumReview', 'TransportReview', 'GlassReview', 'DashboardReview', 'ChatReview', 'InstallerReview', 'BackdropReview', 'MenuReview', 'EditorReview', 'TitleReview', 'GlowReview') else ('both',)):
         render(source, output, scale, plugins, scene, theme)
     check_frames(output, scale, scene, steps)
 
@@ -94,6 +96,8 @@ def album_fixture(source, app):
     end = text.index('    readonly property bool hasMedia:', start)
     text = text[:start] + '    property var player: null\n' + text[end:]
     text = text.replace('onTrackKeyChanged: { lyrFetchDelay.restart(); canvasDelay.restart(); }', '')
+    text = text.replace('onTrackKeyChanged: lyrFetchDelay.restart()', '')
+    text = text.replace('readonly property string canvasVideo: artworkClip.path', 'property string canvasVideo: ""')
     text = text.replace('id: ls\n', 'id: ls\n    property alias timeline: scrub\n', 1)
     text = text.replace('property real seed: ls.coverSeed', 'property real seed: 0.183')
     (app / path).write_text(text)
@@ -135,7 +139,7 @@ def render(source, output, scale, plugins, scene, theme):
                 # Keep the real condition mapping, omit all timers and network requests.
                 state = (origin / 'WeatherState.qml').read_text()
                 (target / 'WeatherState.qml').write_text(state[:state.index('    function _get(')] + '}\n')
-            elif scene in ('PlacementReview', 'PlaybackReview', 'AlbumReview') and item.name == 'ui':
+            elif scene in ('MediaBackdropReview', 'PlacementReview', 'PlaybackReview', 'AlbumReview') and item.name == 'ui':
                 album_fixture(source, app)
             elif scene == 'ChatReview' and item.name == 'ui':
                 chat_fixture(source, app)
@@ -149,7 +153,7 @@ def render(source, output, scale, plugins, scene, theme):
             elif item.name != 'shell.qml':
                 (app / item.name).symlink_to(item)
         fixture = 'MenuReview' if scene == 'EditorReview' else scene
-        if scene in ('PlacementReview', 'PlaybackReview'):
+        if scene in ('MediaBackdropReview', 'PlacementReview', 'PlaybackReview'):
             fixture = 'AlbumReview'
         (app / 'shell.qml').write_bytes(Path(__file__).with_name(fixture + '.qml').read_bytes())
         extra = dict(REVIEW_SCENE=scene, REVIEW_THEME=theme, QT_SCALE_FACTOR=str(scale / 100), REVIEW_PATH=str(output),
@@ -223,6 +227,16 @@ def check_frames(output, scale, scene, steps):
                     actual = frame.getpixel((240 * scale // 100, 180 * scale // 100))
                     if abs(actual[0] - expected) > 2:
                         raise ValueError(f'Unexpected wallpaper at {step}: {actual}')
+        return
+    if scene == 'MediaBackdropReview':
+        for theme in ('light', 'dark'):
+            with Image.open(output / f'{theme}-video-0.png') as frame:
+                red, green, blue = frame.convert('RGB').getpixel((16 * scale // 100, 24 * scale // 100))
+                if blue - red < 100 or blue <= green:
+                    raise ValueError(f'Missing video backdrop: {red}, {green}, {blue}')
+            for mode in ('open', 'close', 'video'):
+                if len({(output / f'{theme}-{mode}-{t}.png').read_bytes() for t in range(0, 101, 25)}) < 4:
+                    raise ValueError(f'Stalled media backdrop: {theme} {mode}')
         return
     if scene == 'PlacementReview':
         for theme in ('light', 'dark'):
