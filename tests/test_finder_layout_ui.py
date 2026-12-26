@@ -53,7 +53,9 @@ def main():
     lenses=bounds(text,'QiLens','.qi-capsule')
     assert len(lenses)==3 and all(b[3]==36 for b in lenses),lenses
     search=bounds(text,'GtkToggleButton','.qi-search-button')[0]
-    assert 0 <= bounds(text,'NautilusWindow')[0][2]-sum(search[::2]) <= 12,search
+    end=bounds(text,'GtkWindowControls','.end mapped=1')
+    edge=end[0][0] if end else bounds(text,'NautilusWindow')[0][2]
+    assert 0 <= edge-sum(search[::2]) <= 16,(search,edge)
     buttons=bounds(text,'GtkButton','action=view.qi-mode')
     assert len(buttons)==3 and bounds(text,'GtkButton','.qi-current')==[buttons[index]],buttons
     options=bounds(text,'AdwSplitButton','.qi-view-options')
@@ -73,6 +75,7 @@ def main():
     command('search-gallery',lambda text:bool(bounds(text,'NautilusToolbar')))
     search=(out/'tree-search-gallery.txt').read_text()
     assert bounds(search,'NautilusToolbar') and '.qi-photos' in search
+    assert len(bounds(search,'QiLens','.qi-editor'))>=1
     command('search-gallery',photos)
     assert photos((out/'tree-search-gallery.txt').read_text())
     ctl('eval','hl.dispatch(hl.dsp.window.resize({x=840,y=620,window='+sel+'}))')

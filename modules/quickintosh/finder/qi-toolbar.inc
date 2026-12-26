@@ -62,6 +62,22 @@ qi_view_options (AdwHeaderBar *header, GtkWidget *views)
     g_object_unref (controls);
 }
 
+/* Preserve both named stack pages and their native entry/completion widgets. */
+static void
+qi_editor_lens (GtkStack *stack, const char *name, GdkPaintable *scene)
+{
+    GtkWidget *page = gtk_stack_get_child_by_name (stack, name);
+    if (!page) return;
+    GtkWidget *lens = qi_lens (NULL, scene);
+    gtk_widget_add_css_class (lens, "qi-editor");
+    g_object_ref (page);
+    gtk_stack_remove (stack, page);
+    gtk_widget_set_hexpand (page, TRUE);
+    gtk_box_append (GTK_BOX (lens), page);
+    g_object_unref (page);
+    gtk_stack_add_named (stack, lens, name);
+}
+
 void qi_toolbar_install (NautilusToolbar *, AdwToolbarView *);
 void
 qi_toolbar_install (NautilusToolbar *self, AdwToolbarView *content)
@@ -105,6 +121,9 @@ qi_toolbar_install (NautilusToolbar *self, AdwToolbarView *content)
     /* The tab content is a sibling of the header, so the snapshot never
      * includes these lenses. One paintable follows tab and view changes. */
     g_autoptr(GdkPaintable) scene = gtk_widget_paintable_new (adw_toolbar_view_get_content (content));
+    qi_editor_lens (stack, "location", scene);
+    qi_editor_lens (stack, "search", scene);
+    toolbar_update_appearance (self);
     GtkWidget *nav = qi_group (row, scene);
     gtk_widget_add_css_class (nav, "qi-zoom");
     gtk_box_set_spacing (GTK_BOX (nav), 6);
@@ -175,7 +194,7 @@ qi_sync_toolbar (GtkRoot *root)
     }
     GtkWidget *bar = view ? g_object_get_data (G_OBJECT (view), "qi-bar") : NULL;
     gboolean gallery = bar && !g_strcmp0 (gtk_stack_get_visible_child_name (GTK_STACK (self->toolbar_switcher)), "pathbar");
-    if (gallery || (caption && !gtk_widget_get_visible (caption)))
+    if (gallery)
         gtk_widget_remove_css_class (GTK_WIDGET (root), "qi-underlay");
     gtk_widget_set_visible (self->search_button_stack,
                             g_strcmp0 (gtk_stack_get_visible_child_name (GTK_STACK (self->toolbar_switcher)), "location") != 0);
