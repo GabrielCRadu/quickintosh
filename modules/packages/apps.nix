@@ -1,6 +1,6 @@
 # Applications and commands that run beside the shell.
 {
-  pkgs, launcher, shellFiles, tahoeGtk, iconMaterialPython, activityMonitorPython, quickintoshQs,
+  pkgs, launcher, shellFiles, tahoeIconBank, tahoeGtk, iconMaterialPython, activityMonitorPython, quickintoshQs,
   quickintoshAnima, quickintoshRoot, quickintoshShellPackage, ...
 }:
 rec {
@@ -20,6 +20,34 @@ rec {
     name = "quickintosh-mcp";
     runtimeInputs = [ pkgs.python3 ];
     text = ''exec ${pkgs.python3}/bin/python3 ${quickintoshRoot}/island-shelf/mcp_server.py "$@"'';
+  };
+  organizer = let
+    python = pkgs.python3.withPackages (p: [ p.pyside6 p.pygobject3 p.icalendar p.google-auth-oauthlib ]);
+    make = mode: name: icon: let
+      command = "quickintosh-${pkgs.lib.toLower mode}";
+      run = pkgs.writeShellScriptBin command ''
+        export QUICKINTOSH_CLI="''${QUICKINTOSH_CLI:-quickintosh}"
+        export QUICKINTOSH_WINDOW_STATE=${quickintoshRoot}/window-controls/window_state.py
+        export QI_ROOT=${quickintoshRoot}
+        export PYTHONPATH=${../quickintosh/activity-monitor}
+        export PATH=${pkgs.lib.makeBinPath [ pkgs.libsecret pkgs.vdirsyncer pkgs.libnotify ]}:$PATH
+        exec ${python}/bin/python3 ${../quickintosh/organizer}/app.py ${mode} "$@"
+      '';
+      desktop = pkgs.makeDesktopItem {
+        name = "org.quickintosh.${mode}";
+        desktopName = mode;
+        extraConfig."Name[pt_BR]" = name;
+        exec = "${run}/bin/${command}";
+        icon = icon;
+        categories = [ "Office" ];
+      };
+    in [ run desktop ];
+  in pkgs.symlinkJoin {
+    name = "quickintosh-organizer";
+    paths = make "Calendar" "Calendário" "${quickintoshRoot}/assets/organizer/quickintosh-calendar.png"
+      ++ make "Reminders" "Lembretes" "${tahoeIconBank}/layered-icons/design/light/Reminders.png"
+      ++ make "Mail" "Mail" "${tahoeIconBank}/layered-icons/design/light/Mail.png"
+      ++ make "Accounts" "Contas de Internet" "${tahoeIconBank}/layered-icons/native/light/online-account.png";
   };
   calculatorLauncher = pkgs.writeShellApplication {
     name = "quickintosh-calculator";

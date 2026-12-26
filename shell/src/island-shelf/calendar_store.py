@@ -17,7 +17,14 @@ def clock(value):
  if not isinstance(value,str) or not re.fullmatch(r'(?:[01]\d|2[0-3]):[0-5]\d',value):raise ValueError('Use a valid time in HH:MM format')
  return value
 
+def managed_calendars():
+ root=Path.home()/'.local/state/quickintosh/dav'
+ return {p.parent.name:p.parent/'events' for p in root.glob('qi_*/enabled') if re.fullmatch('qi_[a-f0-9]{32}',p.parent.name)}
+
 def calendar_sync_pairs():
+ return {**configured_pairs(),**managed_calendars()}
+
+def configured_pairs():
  config_dir=Path(os.environ.get('XDG_CONFIG_HOME') or Path.home()/'.config')
  legacy=Path.home()/'.vdirsyncer/config'
  default_path=legacy if legacy.exists() else config_dir/'vdirsyncer/config'
@@ -49,6 +56,9 @@ def synced_calendar_lists(pairs):
    identifier='caldav-list:'+hashlib.sha256(str(folder.resolve()).encode()).hexdigest()
    lists[identifier]=dict(id=identifier,name=name if folder==directory else name+' · '+folder.name,
                           color='#5dadff',external=True,visible=True,directory=folder)
+ for agenda in lists.values():
+  label=agenda['directory'].parent/'enabled'
+  if agenda['name'] in managed_calendars() and label.is_file():agenda['name']=label.read_text()[:80]
  return lists
 
 def synced_items(pairs, include_sources=False):
@@ -215,9 +225,24 @@ class CalendarStore:
   self.db=sqlite3.connect(self.root/'calendar.sqlite',timeout=3);self.db.row_factory=sqlite3.Row
   self.db.execute('PRAGMA foreign_keys=ON');self.db.executescript('''CREATE TABLE IF NOT EXISTS lists(id TEXT PRIMARY KEY,name TEXT NOT NULL,color TEXT NOT NULL,visible INTEGER NOT NULL DEFAULT 1);
 CREATE TABLE IF NOT EXISTS entries(id TEXT PRIMARY KEY,list_id TEXT NOT NULL REFERENCES lists(id),kind TEXT NOT NULL,title TEXT NOT NULL,day TEXT NOT NULL,time TEXT NOT NULL,end_day TEXT NOT NULL,end_time TEXT NOT NULL,all_day INTEGER NOT NULL,completed INTEGER NOT NULL DEFAULT 0,priority INTEGER NOT NULL DEFAULT 0,notes TEXT NOT NULL DEFAULT '',revision INTEGER NOT NULL DEFAULT 1);
+CREATE TABLE IF NOT EXISTS item_details(entry TEXT PRIMARY KEY REFERENCES entries(id) ON DELETE CASCADE,data TEXT NOT NULL DEFAULT '{}',position INTEGER);
 CREATE INDEX IF NOT EXISTS entries_day ON entries(day);''')
   self.db.execute("INSERT OR IGNORE INTO lists(id,name,color) VALUES('personal','Personal','#5dadff')");self.db.commit()
  def close(self):self.db.close()
+ def details(self,identifier,event):
+  if 'details' not in event:return
+  details=event['details']
+  if not isinstance(details,dict):raise ValueError('Invalid details')
+  data={key:text(details.get(key,''),size) for key,size in [('location',500),('url',2000),('tags',500),('section',100)]}
+  data['flagged']=details.get('flagged') is True
+  if 'alertMinutes' in details:
+   minutes=details['alertMinutes']
+   if type(minutes)!=int or minutes not in (-1,0,5,15,30,60,1440):raise ValueError('Invalid alert')
+   data['alertMinutes']=minutes
+  children=details.get('subtasks',[])
+  if not isinstance(children,list) or len(children)>100 or not all(isinstance(child,dict) for child in children):raise ValueError('Invalid subtasks')
+  data['subtasks']=[dict(title=text(child.get('title'),500,True),done=child.get('done') is True) for child in children]
+  self.db.execute('INSERT INTO item_details(entry,data) VALUES(?,?) ON CONFLICT(entry) DO UPDATE SET data=excluded.data',(identifier,json.dumps(data)))
  def natural(self,value,today=None):
   title=text(value,500,True);base=today or date.today();chosen=base
   list_id='personal'
@@ -246,6 +271,11 @@ CREATE INDEX IF NOT EXISTS entries_day ON entries(day);''')
     identifier=event.get('id') or str(uuid.uuid4());existing=self.db.execute('SELECT id FROM lists WHERE id=?',(identifier,)).fetchone()
     if existing:self.db.execute('UPDATE lists SET name=?,color=? WHERE id=?',(name,color,identifier))
     else:self.db.execute('INSERT INTO lists(id,name,color) VALUES(?,?,?)',(identifier,name,color))
+   elif action=='deleteList':
+    identifier=text(event.get('id',''),80,True)
+    if identifier=='personal' or identifier.startswith('caldav-list:'):raise ValueError('Esta lista é protegida.')
+    cursor=self.db.execute('DELETE FROM lists WHERE id=? AND NOT EXISTS (SELECT 1 FROM entries WHERE list_id=?)',(identifier,identifier))
+    if cursor.rowcount!=1:raise ValueError('Só é possível excluir listas vazias.')
    elif action=='visibility':
     cursor=self.db.execute('UPDATE lists SET visible=? WHERE id=?',(1 if event.get('visible') is True else 0,text(event.get('id',''),80,True)))
     if cursor.rowcount!=1:raise ValueError('List no longer exists')
@@ -264,9 +294,36 @@ CREATE INDEX IF NOT EXISTS entries_day ON entries(day);''')
     if not self.db.execute('SELECT id FROM lists WHERE id=?',(list_id,)).fetchone():raise ValueError('Choose an existing calendar')
     identifier=event.get('id') or str(uuid.uuid4());notes=text(event.get('notes',''),10000);values=(list_id,kind,title,start,start_time,end,end_time,int(all_day),priority,notes)
     if event.get('id'):
+     self.details(identifier,event)
      cursor=self.db.execute('UPDATE entries SET list_id=?,kind=?,title=?,day=?,time=?,end_day=?,end_time=?,all_day=?,priority=?,notes=?,revision=revision+1 WHERE id=? AND revision=?',values+(identifier,event.get('revision')))
      if cursor.rowcount!=1:raise ValueError('This item changed elsewhere; reopen it before saving')
-    else:self.db.execute('INSERT INTO entries(list_id,kind,title,day,time,end_day,end_time,all_day,priority,notes,id) VALUES(?,?,?,?,?,?,?,?,?,?,?)',values+(identifier,))
+    else:
+     count=event.get('occurrences',1)
+     interval=event.get('intervalDays',1)
+     if type(count)!=int or not 1<=count<=100 or interval not in (1,7,14):raise ValueError('Invalid repetition')
+     for occurrence in range(count):
+      offset=timedelta(days=occurrence*interval)
+      try:
+       first=(date.fromisoformat(start)+offset).isoformat()
+       last=(date.fromisoformat(end)+offset).isoformat()
+      except OverflowError:raise ValueError('Date outside calendar')
+      new_id=identifier if not occurrence else str(uuid.uuid4())
+      self.db.execute('INSERT INTO entries(list_id,kind,title,day,time,end_day,end_time,all_day,priority,notes,id) VALUES(?,?,?,?,?,?,?,?,?,?,?)',
+       (list_id,kind,title,first,start_time,last,end_time,int(all_day),priority,notes,new_id))
+      self.details(new_id,event)
+   elif action=='subtask':
+    key=event['id']
+    item=self.db.execute('SELECT data FROM item_details WHERE entry=?',(key,)).fetchone()
+    if not item:raise ValueError('Subtask no longer exists')
+    details=json.loads(item['data'])
+    index=event['index']
+    if type(index)!=int or not 0<=index<len(details['subtasks']):raise ValueError('Invalid subtask')
+    if self.db.execute('UPDATE entries SET revision=revision+1 WHERE id=? AND revision=?',(key,event.get('revision'))).rowcount!=1:raise ValueError('Task changed elsewhere')
+    details['subtasks'][index]['done']=event.get('done') is True
+    self.details(key,dict(details=details))
+   elif action=='order':
+    for position,key in enumerate(event['ids']):
+     self.db.execute('INSERT INTO item_details(entry,position) VALUES(?,?) ON CONFLICT(entry) DO UPDATE SET position=excluded.position',(key,position))
    elif action=='complete' and str(event.get('id','')).startswith('caldav:'):
     update_synced_item(event)
    elif action=='delete' and str(event.get('id','')).startswith('caldav:'):
@@ -282,7 +339,12 @@ CREATE INDEX IF NOT EXISTS entries_day ON entries(day);''')
     pairs=calendar_sync_pairs()
     if not pairs:raise ValueError('No filesystem and CalDAV calendar pair configured')
     try:
-     subprocess.run(['vdirsyncer','sync',*pairs],stdin=subprocess.DEVNULL,stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL,timeout=90,check=True)
+     managed=managed_calendars()
+     external=[key for key in pairs if key not in managed]
+     commands=[['vdirsyncer','sync',*external]] if external else []
+     commands.extend(['vdirsyncer','-c',str(path.parent/'config'),'sync',key] for key,path in managed.items())
+     for command in commands:
+      subprocess.run(command,stdin=subprocess.DEVNULL,stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL,timeout=90,check=True)
     except (OSError,subprocess.SubprocessError):
      raise ValueError('Calendar sync failed. Check the connection and vdirsyncer configuration.')
    elif action!='query':raise ValueError('Unknown calendar operation')
@@ -295,7 +357,12 @@ CREATE INDEX IF NOT EXISTS entries_day ON entries(day);''')
   lists=[dict(row) for row in self.db.execute('SELECT * FROM lists ORDER BY name COLLATE NOCASE,id')]
   # Fixed bounds keep a malformed imported collection from blocking the shell.
   rows=[dict(row) for row in self.db.execute('SELECT e.*,l.name AS list_name,l.color FROM entries e JOIN lists l ON l.id=e.list_id WHERE l.visible=1 ORDER BY day,completed,priority DESC,time,title LIMIT 2000')]
-  for row in rows:row.update(all_day=bool(row['all_day']),completed=bool(row['completed']))
+  metadata={r['entry']:r for r in self.db.execute('SELECT * FROM item_details')}
+  for row in rows:
+   row.update(all_day=bool(row['all_day']),completed=bool(row['completed']))
+   if row['id'] in metadata:
+    info=metadata[row['id']]
+    row.update(details=json.loads(info['data']),position=info['position'])
   for agenda in lists:
    agenda['external']=agenda['id'] in remote_lists
   visibility={agenda['id']:agenda['visible'] for agenda in lists}

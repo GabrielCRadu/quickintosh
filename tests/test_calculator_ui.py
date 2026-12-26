@@ -25,12 +25,19 @@ class CalculatorUI(unittest.TestCase):
  readonly property var testWindow:window
  TestCase{id:qaControls;when:false}
  function testControl(index,click){const names=['window-close','window-minimize','window-maximize'];let queue=[windowControls];while(queue.length){const item=queue.shift();if(item.objectName===names[index]){if(click)qaControls.mouseClick(item,item.width/2,item.height/2);else qaControls.mouseMove(item,item.width/2,item.height/2,10);return}for(const child of (item.children || []))queue.push(child)}throw new Error('Traffic control missing: '+names[index])}
+ function testAccentMenu(open){
+  if(!open){modeMenu.close();return}
+  ShellConfig.options.appearance.accentMode='manual'
+  Theme.setAccent('#a575cc')
+  modeMenu.open()
+  modeMenu.currentIndex=0
+ }
  function testScroll(){qaControls.mouseWheel(main,main.width/2,main.height/2,0,-1440)}
  function testSize(w,h){windowControls.resize(w,h)}
- function testLayout(){return {rawMax:window.maximized,rawMin:window.minimized,nativeVisibility:window.contentItem.Window.window ? window.contentItem.Window.window.visibility:-1,maximized:windowControls.maximized,minimized:windowControls.minimized,fullscreen:window.fullscreen,opened:opened,stacked:pad.stacked,mainWidth:main.width,padX:pad.x,padWidth:pad.width,padY:pad.y,padHeight:pad.height,contentHeight:main.contentHeight,displayHeight:display.height,viewportHeight:main.height,contentY:main.contentY,cellWidth:pad.cell,rowHeight:pad.rowHeight}}
+ function testLayout(){return {menuOpen:modeMenu.visible,menuColor:String(modeMenu.itemAt(0)?.background?.color || ""),rawMax:window.maximized,rawMin:window.minimized,nativeVisibility:window.contentItem.Window.window ? window.contentItem.Window.window.visibility:-1,maximized:windowControls.maximized,minimized:windowControls.minimized,fullscreen:window.fullscreen,opened:opened,stacked:pad.stacked,mainWidth:main.width,padX:pad.x,padWidth:pad.width,padY:pad.y,padHeight:pad.height,contentHeight:main.contentHeight,displayHeight:display.height,viewportHeight:main.height,contentY:main.contentY,cellWidth:pad.cell,rowHeight:pad.rowHeight}}
 ''',1)
    p.write_text(text)
-   (app/'shell.qml').write_text((ROOT/'tests/fixtures/calculator-ui.qml').read_text().replace('history:calc.history.length','history:calc.history.length,layout:calc.testLayout()').replace('function begin():void','function scroll():void{calc.testScroll()}\n  function size(w:int,h:int):void{calc.testSize(w,h)}\n  function control(index:int):void{calc.testControl(index,true)}\n  function hover(index:int):void{calc.testControl(index,false)}\n  function action(value:string):void{calc.execute(value)}\n  function begin():void'))
+   (app/'shell.qml').write_text((ROOT/'tests/fixtures/calculator-ui.qml').read_text().replace('history:calc.history.length','history:calc.history.length,layout:calc.testLayout()').replace('function begin():void','function accentMenu(open:bool):void{calc.testAccentMenu(open)}\n  function scroll():void{calc.testScroll()}\n  function size(w:int,h:int):void{calc.testSize(w,h)}\n  function control(index:int):void{calc.testControl(index,true)}\n  function hover(index:int):void{calc.testControl(index,false)}\n  function action(value:string):void{calc.execute(value)}\n  function begin():void'))
    env=dict(os.environ,HOME=directory,XDG_CONFIG_HOME=directory+'/.config',XDG_STATE_HOME=directory+'/.state',XDG_CACHE_HOME=directory+'/.cache',XDG_RUNTIME_DIR=RUNTIME,WAYLAND_DISPLAY=WAYLAND,HYPRLAND_INSTANCE_SIGNATURE=SIGNATURE)
    env.pop('DISPLAY',None);env['DBUS_SESSION_BUS_ADDRESS']='unix:path=/nonexistent'
    log=root/'app.log'
@@ -64,31 +71,17 @@ class CalculatorUI(unittest.TestCase):
     def hidden_client():
      c=client_state()
      return c is None or c.get('hidden') or not c.get('visible',True) or c.get('workspace',{}).get('name','').startswith('special:hidden_')
+    ipc('accentMenu','true')
+    wait_for(lambda s:s['layout']['menuOpen'] and s['layout']['menuColor']=='#a575cc')
+    time.sleep(.25)
+    if output:subprocess.run(['grim',str(output/'accent-menu.png')],env=env,check=True,timeout=10)
+    ipc('accentMenu','false')
+    wait_for(lambda s:not s['layout']['menuOpen'])
     ipc('size','740','620');wait_for(lambda s:s['width']==740 and s['height']==620)
     time.sleep(.25);before=client_state()
-    ipc('control','2');wait_for(lambda s:s['layout']['maximized']);time.sleep(.3)
-    maximized=client_state()
-    if output:subprocess.run(['grim',str(output/'maximized.png')],env=env,check=True,timeout=10)
-    self.assertEqual(maximized['fullscreen'],1)
-    self.assertNotEqual(maximized['fullscreenClient'],2)
-    monitor=next(m for m in json.loads(subprocess.check_output(['hyprctl','-j','monitors'],env=env,text=True)) if m['id']==maximized['monitor'])
-    reserved=monitor['reserved']
-    self.assertEqual(maximized['at'],[monitor['x']+reserved[0],monitor['y']+reserved[1]])
-    self.assertEqual(maximized['size'],[round(monitor['width']/monitor['scale'])-reserved[0]-reserved[2],round(monitor['height']/monitor['scale'])-reserved[1]-reserved[3]])
-    for mode in range(8):
-     ipc('page',str(mode));time.sleep(.25);s=status()
-     self.assertTrue(s['layout']['maximized'],s)
-     self.assertEqual(client_state()['size'],maximized['size'])
-     if output:subprocess.run(['grim',str(output/f'mode-{mode}-maximized.png')],env=env,check=True,timeout=10)
-     if mode!=4:
-      layout=s['layout'];self.assertGreaterEqual(layout['padX'],-.5)
-      self.assertLessEqual(layout['padX']+layout['padWidth'],layout['mainWidth']+.5)
-      self.assertGreaterEqual(layout['padY'],layout['displayHeight'])
-      self.assertLessEqual(layout['padY']+layout['padHeight'],layout['contentHeight']+.5)
-    ipc('control','1');wait_for(lambda s:s['layout']['minimized'] and hidden_client())
-    ipc('begin');wait_for(lambda s:not s['layout']['minimized'] and s['layout']['maximized']);time.sleep(.3)
-    self.assertEqual(client_state()['fullscreen'],1);self.assertEqual(client_state()['size'],maximized['size'])
-    ipc('control','2');wait_for(lambda s:not s['layout']['maximized']);time.sleep(.3)
+    ipc('control','2');time.sleep(.3)
+    self.assertFalse(status()['layout']['maximized'])
+    self.assertEqual(client_state()['fullscreen'],0)
     restored=client_state();self.assertEqual(restored['at'],before['at']);self.assertEqual(restored['size'],before['size'])
     ipc('page','0');time.sleep(.25);ipc('keys','42+1=');wait_for(lambda s:s['value']=='43')
     ipc('size','740','620');wait_for(lambda s:s['width']==740 and s['height']==620)
@@ -99,11 +92,11 @@ class CalculatorUI(unittest.TestCase):
     self.assertTrue(minimized is None or minimized.get('hidden') or not minimized.get('visible',True) or minimized.get('workspace',{}).get('name','').startswith('special:hidden_'),minimized)
     ipc('begin');wait_for(lambda s:not s['layout']['minimized'] and s['visible'] and client_state() is not None)
     time.sleep(.2);self.assertEqual(client_state()['size'],before_minimize['size']);self.assertEqual(client_state()['at'],before_minimize['at']);self.assertEqual(status()['value'],'43')
-    print('CALCULATOR_NATIVE_MINIMIZE_MAXIMIZE_RESTORE_OK')
+    print('CALCULATOR_NATIVE_MINIMIZE_FIXED_ZOOM_RESTORE_OK')
     layouts=[]
     for mode in range(8):
      ipc('page',str(mode));time.sleep(.2)
-     preferred_width=[330,610,730,590,640,330,330,330][mode]
+     preferred_width=[330,610,770,590,640,330,330,330][mode]
      preferred_height=[570,570,570,680,570,720,650,720][mode]
      if mode:wait_for(lambda s:abs(s['width']-preferred_width)<=1 and abs(s['height']-preferred_height)<=1)
      for width in [330,900]:

@@ -2,6 +2,8 @@ pragma Singleton
 import QtQuick
 import qs.services
 import qs.components.glass
+import "data/ApplicationIds.js" as ApplicationIds
+import "data/ApplicationMenus.js" as Applications
 import "DesktopFocus.js" as DesktopFocus
 import Quickshell
 import Quickshell.Io
@@ -71,12 +73,17 @@ Item {
         if (/^org\.quickintosh\.settings$/i.test(id)) return "settings"
         if (!id) return "fallback"
         if (/^(ardia|dev\.ardia\.Ardia)$/i.test(id)) return "ardia"
-        for (var i = 0; i < Categories.matchers.length; i++) {
-            var m = Categories.matchers[i]
-            var re = new RegExp(m.pattern, "i")
-            if (re.test(id)) return m.category
-        }
-        return "fallback"
+        return ApplicationIds.lookup(id)
+    }
+
+    // Each language change replaces the cache. Build only categories that
+    // actually reach the keyboard fallback, after native menu selection.
+    readonly property var menuCache: ({ catalog: I18n.catalog, entries: Object.create(null) })
+    function applicationMenus(category) {
+        const entries = menuCache.entries
+        if (!entries[category])
+            entries[category] = Applications.build(category, title => I18n.tr(title))
+        return entries[category]
     }
 
     function menusFor(cat) {
@@ -84,25 +91,13 @@ Item {
         case "settings": return SettingsMenus.menus
         case "calculator": return CalculatorMenus.menus
         case "ardia": return ArdiaMenus.menus
-        case "browser": return Browser.menus
-        case "vscode": return VsCode.menus
-        case "ide": return Ide.menus
         case "terminal": return Terminal.menus
         case "filemanager": return FinderMenus.menus
-        case "chat": return Chat.menus
-        case "office": return Office.menus
-        case "design": return Design.menus
-        case "media": return Media.menus
-        case "pdf": return Pdf.menus
-        case "zathura": return Zathura.menus
-        case "mail": return Mail.menus
-        case "texteditor": return TextEditor.menus
-        case "imageviewer": return ImageViewer.menus
         case "quickintoshWindow":
-            return Fallback.menus.concat([{label:I18n.tr("Window"),items:[
+            return applicationMenus("fallback").concat([{label:I18n.tr("Window"),items:[
                 {label:I18n.tr("Zoom"),windowAction:"maximize"}
             ]}])
-        default: return Fallback.menus
+        default: return applicationMenus(cat)
         }
     }
 }
