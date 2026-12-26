@@ -248,7 +248,7 @@ Scope {
    Rectangle {
     x:8;y:8;width:Math.max(0,window.sidebarWidth-16);height:parent.height-16
     visible:width>0;radius:22
-    color:Qt.alpha(app.light ? '#f5f6fa':'#17171b',parent.solid ? 1 : Math.max(.012,Theme.glassTintFor('*').a))
+    color:Qt.alpha(app.light ? '#f5f6fa':'#17171b',parent.solid ? 1 : Math.max(app.light ? .64 : .012,Theme.glassTintFor('*').a))
     border.width:1;border.color:app.light ? '#19000000':'#20ffffff'
    }
    border.width:1;border.color:app.light ? '#50000000':'#55ffffff'
@@ -306,18 +306,20 @@ Scope {
    Item {
     id:sidebar;visible:width>0;width:window.sidebarWidth;clip:true
     anchors{left:parent.left;top:titlebar.bottom;bottom:parent.bottom}
-    Text{visible:app.state.history.length===0;anchors.centerIn:parent;text:app.tr('No calculations yet');color:app.secondaryInk;font.family:'SF Pro Text';font.pixelSize:13}
+    // Keep secondary labels readable over dark wallpapers in light mode.
+    readonly property color historyInk:app.light ? '#d9161619' : app.secondaryInk
+    Text{visible:app.state.history.length===0;anchors.centerIn:parent;text:app.tr('No calculations yet');color:sidebar.historyInk;font.family:'SF Pro Text';font.pixelSize:13}
     ListView{
      id:history;anchors{fill:parent;margins:16;topMargin:4;bottomMargin:15}clip:true;spacing:0
      model:app.history
-     section.delegate:Text{required property string section;text:section;color:app.secondaryInk;font.family:'SF Pro Display';font.pixelSize:16;font.weight:Font.DemiBold;height:34;verticalAlignment:Text.AlignVCenter;leftPadding:12}
+     section.delegate:Text{required property string section;text:section;color:sidebar.historyInk;font.family:'SF Pro Display';font.pixelSize:16;font.weight:Font.DemiBold;height:34;verticalAlignment:Text.AlignVCenter;leftPadding:12}
      section.property:'group';section.criteria:ViewSection.FullString
      delegate:Item {
       required property var modelData;required property int index
       width:history.width;height:88
       Rectangle{anchors.fill:parent;radius:8;color:historyMouse.containsMouse ? '#12ffffff':'transparent'}
       Column{x:14;y:18;width:parent.width-28;spacing:6
-       Text{width:parent.width;text:modelData.expression.replace(/\*/g,'×').replace(/\//g,'÷');elide:Text.ElideLeft;color:app.secondaryInk;font.family:'SF Pro Display';font.pixelSize:17}
+       Text{width:parent.width;text:modelData.expression.replace(/\*/g,'×').replace(/\//g,'÷');elide:Text.ElideLeft;color:sidebar.historyInk;font.family:'SF Pro Display';font.pixelSize:17}
        Text{width:parent.width;text:app.formatted(modelData.result);elide:Text.ElideLeft;color:app.ink;font.family:'SF Pro Display';font.pixelSize:21}
       }
       Rectangle{anchors{left:parent.left;right:parent.right;bottom:parent.bottom}height:1;color:app.light ? '#15000000':'#18ffffff'}
