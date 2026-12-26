@@ -1,3 +1,5 @@
+#include "nautilus-view-info.h"
+#include "nautilus-files-view.h"
 /* Only the main browser gets the extra controls. The chooser keeps its
  * original header and the path widget retains Nautilus' drop targets. */
 static GtkWidget *
@@ -29,6 +31,38 @@ qi_edit_location (GSimpleAction *action, GVariant *parameter, NautilusToolbar *s
     nautilus_toolbar_open_location_entry (self, NULL);
 }
 
+/* Keep the live Nautilus sort, columns, captions and hidden-file menu.
+ * Its second mode switch duplicates the explicit grid/list actions. */
+static GtkWidget *
+qi_find_widget (GtkWidget *root, GType type)
+{
+    if (G_TYPE_CHECK_INSTANCE_TYPE (root, type)) return root;
+    for (GtkWidget *child = gtk_widget_get_first_child (root); child; child = gtk_widget_get_next_sibling (child)) {
+        GtkWidget *match = qi_find_widget (child, type);
+        if (match) return match;
+    }
+    return NULL;
+}
+
+static void
+qi_view_options (AdwHeaderBar *header, GtkWidget *views)
+{
+    GtkWidget *controls = qi_find_widget (GTK_WIDGET (header), NAUTILUS_TYPE_VIEW_CONTROLS);
+    if (!controls) return;
+    GtkWidget *split = adw_bin_get_child (ADW_BIN (controls));
+    GtkWidget *menu = qi_find_widget (split, GTK_TYPE_MENU_BUTTON);
+    if (!menu) return;
+    for (GtkWidget *child = gtk_widget_get_first_child (split); child; child = gtk_widget_get_next_sibling (child))
+        if (GTK_IS_BUTTON (child) || GTK_IS_SEPARATOR (child)) gtk_widget_set_visible (child, FALSE);
+    gtk_widget_add_css_class (split, "qi-view-options");
+    gtk_menu_button_set_child (GTK_MENU_BUTTON (menu), qi_picture ("dots", 17));
+    gtk_widget_set_tooltip_text (menu, _("View Options"));
+    g_object_ref (controls);
+    adw_header_bar_remove (header, controls);
+    gtk_box_append (GTK_BOX (views), controls);
+    g_object_unref (controls);
+}
+
 void qi_toolbar_install (NautilusToolbar *, AdwToolbarView *);
 void
 qi_toolbar_install (NautilusToolbar *self, AdwToolbarView *content)
@@ -52,7 +86,10 @@ qi_toolbar_install (NautilusToolbar *self, AdwToolbarView *content)
     adw_toolbar_view_add_bottom_bar (content, path);
     g_object_unref (path);
     GtkWidget *row = gtk_box_new (GTK_ORIENTATION_HORIZONTAL, 7);
-    gtk_widget_set_halign (row, GTK_ALIGN_CENTER);
+    gtk_widget_set_halign (row, GTK_ALIGN_END);
+    gtk_widget_set_hexpand (GTK_WIDGET (stack), TRUE);
+    gtk_widget_set_hexpand (gtk_widget_get_parent (GTK_WIDGET (stack)), TRUE);
+    gtk_widget_add_css_class (self->search_button, "qi-search-button");
     gtk_stack_set_hhomogeneous (stack, FALSE);
     gtk_stack_add_named (stack, row, "pathbar");
     toolbar_update_appearance (self);
@@ -73,9 +110,12 @@ qi_toolbar_install (NautilusToolbar *self, AdwToolbarView *content)
     qi_button (nav, "minus", _("Zoom Out"), "view.zoom-out");
     qi_button (nav, "plus", _("Zoom In"), "view.zoom-in");
     GtkWidget *views = qi_group (row);
-    qi_button (views, "grid", _("Grid View"), "view.qi-mode::grid");
-    qi_button (views, "list", _("List View"), "view.qi-mode::list");
+    GtkWidget *grid = qi_button (views, "grid", _("Grid View"), "view.qi-mode::grid");
+    GtkWidget *list = qi_button (views, "list", _("List View"), "view.qi-mode::list");
+    g_object_set_data (G_OBJECT (self), "qi-grid", grid);
+    g_object_set_data (G_OBJECT (self), "qi-list", list);
     qi_button (views, "image", _("Gallery"), "view.qi-mode::gallery");
+    qi_view_options (header, views);
     GtkWidget *actions = qi_group (row);
     qi_button (actions, "info", _("Properties"), "view.properties");
     qi_button (actions, "share", _("Share via Email"), "view.send-email");
@@ -107,6 +147,15 @@ qi_sync_toolbar (GtkRoot *root)
     NautilusToolbar *self = g_object_get_data (G_OBJECT (root), "qi-toolbar");
     if (!self || !self->window_slot) return;
     NautilusFilesView *view = nautilus_window_slot_get_current_view (self->window_slot);
+    GtkWidget *grid = g_object_get_data (G_OBJECT (self), "qi-grid");
+    GtkWidget *list = g_object_get_data (G_OBJECT (self), "qi-list");
+    if (grid && list && view) {
+        guint mode = nautilus_files_view_get_view_id (view);
+        gtk_widget_remove_css_class (grid, "qi-current");
+        gtk_widget_remove_css_class (list, "qi-current");
+        if (mode == NAUTILUS_VIEW_GRID_ID) gtk_widget_add_css_class (grid, "qi-current");
+        if (mode == NAUTILUS_VIEW_LIST_ID) gtk_widget_add_css_class (list, "qi-current");
+    }
     GtkWidget *caption = g_object_get_data (G_OBJECT (self), "qi-folder-name");
     if (caption) {
         gtk_label_set_text (GTK_LABEL (caption), nautilus_window_slot_get_title (self->window_slot));
@@ -116,6 +165,8 @@ qi_sync_toolbar (GtkRoot *root)
     gboolean gallery = bar && !g_strcmp0 (gtk_stack_get_visible_child_name (GTK_STACK (self->toolbar_switcher)), "pathbar");
     if (gallery || (caption && !gtk_widget_get_visible (caption)))
         gtk_widget_remove_css_class (GTK_WIDGET (root), "qi-underlay");
+    gtk_widget_set_visible (self->search_button_stack,
+                            g_strcmp0 (gtk_stack_get_visible_child_name (GTK_STACK (self->toolbar_switcher)), "location") != 0);
     gtk_widget_set_visible (GTK_WIDGET (self), !gallery);
     if (bar) gtk_widget_set_visible (bar, gallery);
     GtkStack *stack = g_object_get_data (G_OBJECT (root), "qi-places");

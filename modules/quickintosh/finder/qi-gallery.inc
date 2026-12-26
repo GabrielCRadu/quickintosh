@@ -209,6 +209,8 @@ qi_caption (NautilusFilesView *view)
     QiGallery *g = g_object_get_data (G_OBJECT (view), "qi-gallery");
     GListModel *model = G_LIST_MODEL (view->model);
     guint count = g_list_model_get_n_items (model);
+    gtk_widget_set_visible (g->subtitle, count > 0);
+    gtk_label_set_wrap (GTK_LABEL (g->title), count == 0);
     if (!count) {
         gtk_label_set_text (GTK_LABEL (g->subtitle), "");
         return;
@@ -339,7 +341,8 @@ static void
 qi_selection_tools (NautilusFilesView *view)
 {
     QiGallery *g = g_object_get_data (G_OBJECT (view), "qi-gallery");
-    if (!g) return;
+    /* Model changes may signal selection before the toolbar exists. */
+    if (!g || !g->bar) return;
     GtkWidget *rotate = g_object_get_data (G_OBJECT (g->bar), "rotate");
     GtkWidget *heart = g_object_get_data (G_OBJECT (g->bar), "heart");
     if (!rotate || !heart) return;
@@ -363,7 +366,10 @@ qi_mode (GSimpleAction *action, GVariant *parameter, gpointer data)
     qi_leave_gallery (view);
     if (nautilus_files_view_get_view_id (view) != id)
         gtk_widget_activate_action (GTK_WIDGET (view), "slot.files-view-mode", "u", id);
-    if (!g_str_equal (mode, "gallery") || nautilus_files_view_get_view_id (view) != NAUTILUS_VIEW_GRID_ID) return;
+    if (!g_str_equal (mode, "gallery") || nautilus_files_view_get_view_id (view) != NAUTILUS_VIEW_GRID_ID) {
+        qi_sync_toolbar (gtk_widget_get_root (GTK_WIDGET (view)));
+        return;
+    }
     QiGallery *g = g_new0 (QiGallery, 1);
     g->cancel = g_cancellable_new ();
     g->duplicates = g_hash_table_new_full (g_direct_hash, g_direct_equal, g_object_unref, NULL);
@@ -393,15 +399,18 @@ qi_mode (GSimpleAction *action, GVariant *parameter, gpointer data)
     gtk_widget_set_valign (g->bar, GTK_ALIGN_START);
     GtkWidget *heading = gtk_box_new (GTK_ORIENTATION_VERTICAL, 1);
     gtk_widget_set_hexpand (heading, TRUE);
-    gtk_widget_set_valign (heading, GTK_ALIGN_START);
+    gtk_widget_set_valign (heading, GTK_ALIGN_CENTER);
     gtk_widget_set_can_target (heading, FALSE);
     gtk_widget_add_css_class (heading, "qi-caption");
-    gtk_widget_set_margin_top (heading, 3);
+    gtk_widget_set_size_request (heading, 100, -1);
     GtkWidget *title = gtk_label_new (qi_label ("Photo Library", "Fototeca", "Fototeca"));
     g->title = title;
     gtk_label_set_xalign (GTK_LABEL (title), 0);
     gtk_label_set_ellipsize (GTK_LABEL (title), PANGO_ELLIPSIZE_END);
-    gtk_label_set_max_width_chars (GTK_LABEL (title), 17);
+    gtk_label_set_max_width_chars (GTK_LABEL (title), 26);
+    gtk_label_set_lines (GTK_LABEL (title), 2);
+    gtk_label_set_wrap (GTK_LABEL (title), TRUE);
+    gtk_label_set_wrap_mode (GTK_LABEL (title), PANGO_WRAP_WORD_CHAR);
     gtk_widget_add_css_class (title, "heading");
     g->subtitle = gtk_label_new (NULL);
     gtk_label_set_xalign (GTK_LABEL (g->subtitle), 0);

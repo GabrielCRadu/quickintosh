@@ -540,3 +540,86 @@ window.nautilus-window.qi-underlay .content-pane > toolbarview > .top-bar {
   background-color: alpha(@view_bg_color,.58);
   backdrop-filter: blur(12px);
 }
+
+/* One set of view controls in the browser, with the native live options menu. */
+window.nautilus-window .content-pane headerbar .qi-capsule,
+window.nautilus-window .content-pane headerbar .quickintosh-location,
+window.nautilus-window .content-pane headerbar .quickintosh-location:focus-within,
+window.nautilus-window .content-pane headerbar .qi-search-button,
+window.nautilus-window .content-pane headerbar .nautilus-query-editor {
+  background: alpha(mix(@window_bg_color, @view_bg_color, .75), .88);
+  border: none;
+  border-radius: 20px;
+  box-shadow: inset 0 0 0 1px alpha(@window_fg_color,.12), 0 2px 7px alpha(black,.14);
+  padding: 2px 3px;
+  min-height: 32px;
+}
+window.nautilus-window .content-pane headerbar .quickintosh-location:focus-within {
+  box-shadow: inset 0 0 0 1px alpha(@accent_color,.65), 0 2px 7px alpha(black,.14);
+}
+window.nautilus-window .content-pane headerbar .qi-capsule .qi-view-options,
+window.nautilus-window .content-pane headerbar .qi-view-options > menubutton,
+window.nautilus-window .content-pane headerbar .quickintosh-location > button {
+  background: transparent;
+  border: none;
+  box-shadow: none;
+  min-width: 0;
+  min-height: 0;
+  padding: 0;
+  margin: 0;
+}
+window.nautilus-window .content-pane headerbar .qi-capsule > button,
+window.nautilus-window .content-pane headerbar .qi-view-options > menubutton > button,
+window.nautilus-window .content-pane headerbar .quickintosh-location > button {
+  min-width: 32px;
+  min-height: 32px;
+  padding: 0;
+  border-radius: 18px;
+  margin: 0;
+}
+window.nautilus-window .content-pane headerbar .qi-capsule > button.qi-current {
+  background: alpha(@window_fg_color,.19);
+}
+window.nautilus-window .content-pane headerbar .qi-view-options > menubutton > button:checked,
+window.nautilus-window .content-pane headerbar .quickintosh-location > button:hover {
+  background: alpha(@window_fg_color,.13);
+}
+window.nautilus-window.qi-pointer-focus .content-pane headerbar button:focus,
+window.nautilus-window.qi-pointer-focus .qi-gallery-row button:focus,
+window.nautilus-window.qi-pointer-focus popover button:focus,
+window.nautilus-window.qi-pointer-focus popover row:focus {
+  outline: none;
+  box-shadow: none;
+}
+window.nautilus-window.qi-pointer-focus popover.menu modelbutton:focus:not(:hover):not(:checked),
+window.nautilus-window.qi-pointer-focus popover.menu button:focus:not(:hover):not(:checked) {
+  background: transparent;
+}
+window.nautilus-window .qi-gallery-row.qi-compact .qi-caption .heading {
+  font-size: 13px;
+}
+window.nautilus-window scrollbar.qi-scrollbar {
+  opacity: 0;
+  transition: opacity 190ms ease-out;
+}
+window.nautilus-window scrollbar.qi-scrollbar.qi-scrolling,
+window.nautilus-window scrollbar.qi-scrollbar:hover,
+window.nautilus-window scrollbar.qi-scrollbar:active,
+window.nautilus-window scrollbar.qi-scrollbar:focus-within {
+  opacity: 1;
+  transition-duration: 60ms;
+}
+window.nautilus-window .content-pane headerbar .qi-search-button {
+  min-width: 32px;
+  min-height: 32px;
+  padding: 2px;
+}
+window.nautilus-window .content-pane headerbar .qi-search-button:hover,
+window.nautilus-window .content-pane headerbar .qi-search-button:checked {
+  background: alpha(@window_fg_color,.14);
+}
+window.nautilus-window .content-pane headerbar .quickintosh-location entry selection,
+window.nautilus-window .content-pane headerbar .nautilus-query-editor selection {
+  background-color: alpha(@accent_color,.38);
+  color: @window_fg_color;
+}

@@ -49,10 +49,23 @@ def main():
     (out/'tree.txt.command').write_text(action);time.sleep(1);end=time.monotonic()+10
     while not done((out/'tree.txt').read_text()) and time.monotonic()<end:time.sleep(.1)
     (out/('tree-'+action+'.txt')).write_text((out/'tree.txt').read_text());subprocess.run(['grim',str(out/(action+'.png'))],env=e,check=True)
+   def check_browser(text,index):
+    buttons=bounds(text,'GtkButton','action=view.qi-mode')
+    assert len(buttons)==3 and bounds(text,'GtkButton','.qi-current')==[buttons[index]],buttons
+    options=bounds(text,'AdwSplitButton','.qi-view-options')
+    assert len(options)==1 and options[0][2]<=38,options
+    assert not any(b[2]>20 for b in bounds(text,'GtkButton','action=slot.files-view-mode-toggle'))
+    assert '.qi-scrollbar' in text
    if a.home:
     def photos(text):return len(bounds(text,'QiLens'))==5
     command('initial',photos)
     assert photos((out/'tree-initial.txt').read_text()),'Home did not start in Photos'
+    command('section-4')
+    empty=(out/'tree-section-4.txt').read_text()
+    caption=bounds(empty,'GtkBox','.qi-caption')[0]
+    history=bounds(empty,'NautilusHistoryControls')[0]
+    assert abs(caption[1]+caption[3]/2-history[1]-history[3]/2)<2,(caption,history)
+    assert 'visible=0 .dim-label .caption' in empty
     command('search-gallery',lambda text:bool(bounds(text,'NautilusToolbar')))
     search=(out/'tree-search-gallery.txt').read_text()
     assert bounds(search,'NautilusToolbar') and '.qi-photos' in search
@@ -105,6 +118,11 @@ def main():
     ctl('eval','hl.dispatch(hl.dsp.window.fullscreen_state({internal=1,client=0,action="set",layout_aware=false,window='+sel+'}))');time.sleep(1);check_frame('maximized')
     (out/'corner-metrics.json').write_text(json.dumps(cornerChecks,indent=2))
    (out/'metrics.json').write_text(json.dumps(dict(sidebar=pane,zoomOut=left,zoomIn=right,gap=gap,iconSizes=[size(before),size(plus),size(minus)]),indent=2))
+   check_browser(before,0)
+   command('list')
+   check_browser((out/'tree-list.txt').read_text(),1)
+   command('grid')
+   check_browser((out/'tree-grid.txt').read_text(),0)
    command('gallery',lambda text:len(bounds(text,'QiLens'))==5)
    gallery=(out/'tree-gallery.txt').read_text()
    assert len(bounds(gallery,'QiLens'))==5, 'gallery should have five groups'
@@ -113,7 +131,7 @@ def main():
    assert 'action=toolbar.edit-location' in current and not (int(current.split('state=')[-1]) & 8),current
    command('edit-location',lambda text:bool(bounds(text,'NautilusToolbar')))
    assert bounds((out/'tree-edit-location.txt').read_text(),'NautilusToolbar'), 'location entry did not open'
-   log=(out/'finder.log').read_text();assert 'Theme parser error' not in log and 'Gtk-CRITICAL' not in log,log
+   log=(out/'finder.log').read_text();assert 'Theme parser error' not in log and 'Gtk-CRITICAL' not in log and 'GLib-GObject-CRITICAL' not in log,log
    print(f'PASS actual GTK: sidebar 8px gutter, equal square zoom buttons with {gap:g}px gap; real image allocations {size(before):g}→{size(plus):g}→{size(minus):g}; captured native drop-active state',flush=True)
   finally:
    for p in [app,keyboard,bus]:

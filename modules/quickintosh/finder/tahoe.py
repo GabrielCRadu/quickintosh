@@ -167,6 +167,30 @@ before('toolbar', '    gtk_stack_set_visible_child (GTK_STACK (self->history_con
         gtk_label_set_text (g_object_get_data (G_OBJECT (self), "qi-folder-name"),
                             nautilus_window_slot_get_title (self->window_slot));''')
 before('list-base', 'static void\nnautilus_list_base_init (NautilusListBase *self)', '''
+static gboolean
+qi_end_scroll (gpointer data)
+{
+    GtkWidget *bar = GTK_WIDGET (data);
+    g_object_steal_data (G_OBJECT (bar), "qi-scroll-timeout");
+    gtk_widget_remove_css_class (bar, "qi-scrolling");
+    return G_SOURCE_REMOVE;
+}
+
+static void
+qi_clear_scroll (gpointer data)
+{
+    g_source_remove (GPOINTER_TO_UINT (data));
+}
+
+static void
+qi_show_scroll (GtkAdjustment *a, GtkWidget *bar)
+{
+    if (!gtk_widget_get_mapped (bar)) return;
+    gtk_widget_add_css_class (bar, "qi-scrolling");
+    guint timeout = g_timeout_add (780, qi_end_scroll, bar);
+    g_object_set_data_full (G_OBJECT (bar), "qi-scroll-timeout", GUINT_TO_POINTER (timeout), qi_clear_scroll);
+}
+
 static void
 qi_scroll_changed (GtkAdjustment *a, GtkWidget *base)
 {
@@ -194,9 +218,17 @@ qi_scroll_mapped (GtkWidget *base, GtkAdjustment *a)
 }''')
 replace('list-base', '    priv->scrolled_window = gtk_scrolled_window_new ();',
         '''    priv->scrolled_window = gtk_scrolled_window_new ();
-    GtkAdjustment *vertical = gtk_scrolled_window_get_vadjustment (GTK_SCROLLED_WINDOW (priv->scrolled_window));
+    GtkScrolledWindow *scroll = GTK_SCROLLED_WINDOW (priv->scrolled_window);
+    gtk_scrolled_window_set_overlay_scrolling (scroll, TRUE);
+    GtkAdjustment *vertical = gtk_scrolled_window_get_vadjustment (scroll);
+    GtkWidget *bar = gtk_scrolled_window_get_vscrollbar (scroll);
+    gtk_widget_add_css_class (bar, "qi-scrollbar");
+    g_signal_connect_object (vertical, "value-changed", G_CALLBACK (qi_show_scroll), bar, 0);
     g_signal_connect_object (vertical, "value-changed", G_CALLBACK (qi_scroll_changed), self, 0);
     g_signal_connect_object (self, "map", G_CALLBACK (qi_scroll_mapped), vertical, 0);''')
+before('toolbar', '        g_signal_connect_swapped (self->window_slot, "notify::search-visible",',
+       '''        g_signal_connect_swapped (self->window_slot, "notify::icon-name",
+                                  G_CALLBACK (toolbar_update_appearance), self);''')
 before('toolbar', '        g_signal_connect_swapped (self->window_slot, "notify::search-visible",',
        '''        g_signal_connect_swapped (self->window_slot, "notify::title",
                                   G_CALLBACK (toolbar_update_appearance), self);''')
