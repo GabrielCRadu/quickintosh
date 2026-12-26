@@ -2,139 +2,100 @@ import QtQuick
 import qs.services
 import qs.ui.widgets
 
-WidgetBase {
-    id: root
-    fullBleed: true
-
-    readonly property bool isSmall: root.size === "s"
-    readonly property bool isMedium: root.size === "m"
-    readonly property bool isLarge: root.size === "l"
-    readonly property bool dark: root.look ? !root.look.light : true
-    readonly property string fam: "SF Pro Text"
-
-    readonly property real k: Math.max(.01, Math.min(root.width / (root.isSmall ? 202 : 446), root.height / (root.isLarge ? 446 : 202)))
-    readonly property real wr: root.width / root.k
-    readonly property real hr: root.height / root.k
-    readonly property real mx: 23
-
-    function fa(a) { return root.dark ? Qt.rgba(1, 1, 1, a) : Qt.rgba(0, 0, 0, a) }
-    readonly property color fg: root.fa(root.dark ? 0.90 : 0.86)
-    readonly property color fg2: root.fa(root.dark ? 0.52 : 0.50)
-    readonly property color fgBtn: root.fa(root.dark ? 0.78 : 0.72)
-    readonly property color trackCol: root.fa(root.dark ? 0.16 : 0.10)
-
-    readonly property bool working: PomodoroState.phase === "work"
-    readonly property color phaseColor: root.working ? "#ff453a" : "#30d158"
-    readonly property string phaseText: root.working ? I18n.tr("Focus") : I18n.tr("Break")
-    readonly property real phaseMs: PomodoroState._phaseDurationMs(PomodoroState.phase)
-    readonly property real elapsed: root.phaseMs > 0 ? Math.max(0, Math.min(1, 1 - PomodoroState.remainingMs / root.phaseMs)) : 0
-    readonly property string cycleText: I18n.tr("Cycle %1 of %2").replace("%1", (PomodoroState.cyclesCompleted % PomodoroState.cyclesBeforeLongBreak) + 1).replace("%2", PomodoroState.cyclesBeforeLongBreak)
-    readonly property string remainingText: TimerState.formatRemaining(PomodoroState.remainingMs)
-
-    readonly property real ringSize: root.isSmall ? 112 : (root.isMedium ? 136 : 250)
-    readonly property real ringX: root.isSmall ? (root.wr - root.ringSize) / 2 : (root.isMedium ? root.mx : (root.wr - root.ringSize) / 2)
-    readonly property real ringY: root.isSmall ? 16 : (root.isMedium ? (root.hr - root.ringSize) / 2 : 36)
+MeterBase {
+    id: focusCard
+    readonly property bool work: PomodoroState.phase === "work"
+    readonly property color accent: work ? "#ff453a" : "#30d158"
+    readonly property real duration: PomodoroState._phaseDurationMs(PomodoroState.phase)
+    readonly property real diameter: compact ? 112 : wide ? 136 : 250
+    readonly property real ringLeft: wide ? inset : (span - diameter) / 2
+    readonly property real ringTop: wide ? (depth - diameter) / 2 : compact ? 16 : 36
+    readonly property real midpoint: ringTop + diameter / 2
+    readonly property real side: ringLeft + diameter + 26
+    readonly property real button: tall ? 64 : 46
+    readonly property real origin: wide ? side : span / 2 - (compact ? 52 : 112)
 
     ExtraARing {
-        x: root.ringX * root.k
-        y: root.ringY * root.k
-        width: root.ringSize * root.k
+        x: focusCard.ringLeft * focusCard.unit
+        y: focusCard.ringTop * focusCard.unit
+        width: focusCard.diameter * focusCard.unit
         height: width
-        percent: root.elapsed * 100
-        tint: root.phaseColor
-        trackColor: root.trackCol
-        lineWidth: (root.isLarge ? 10 : 7) * root.k
+        lineWidth: focusCard.unit * (focusCard.tall ? 10 : 7)
+        tint: focusCard.accent
+        trackColor: focusCard.track
         showValue: false
-        fam: root.fam
+        percent: focusCard.duration > 0
+            ? 100 * Math.min(1, Math.max(0, 1 - PomodoroState.remainingMs / focusCard.duration)) : 0
     }
 
-    Text {
-        x: (root.ringX + root.ringSize * 0.12) * root.k
-        y: (root.ringY + root.ringSize * 0.5 - (root.isLarge ? 54 : (root.isMedium ? 36 : 30))) * root.k
-        width: root.ringSize * 0.76 * root.k
-        height: (root.isLarge ? 28 : 20) * root.k
+    component Center: MeterText {
+        required property real padding
+        card: focusCard
         horizontalAlignment: Text.AlignHCenter
-        verticalAlignment: Text.AlignVCenter
-        text: root.phaseText
-        elide: Text.ElideRight
-        color: root.phaseColor
-        font.family:root.widgetData?.widgetFont || root.fam
-        font.pixelSize: (root.isLarge ? 21 : 14) * root.k
-        font.weight: Font.DemiBold
-        renderType: Text.CurveRendering
+        x: (focusCard.ringLeft + focusCard.diameter * padding) * card.unit
+        width: focusCard.diameter * (1 - padding * 2) * card.unit
     }
-
-    Text {
-        x: (root.ringX + root.ringSize * 0.1) * root.k
-        y: (root.ringY + root.ringSize * 0.5 - (root.isLarge ? 24 : (root.isMedium ? 14 : 10))) * root.k
-        width: root.ringSize * 0.8 * root.k
-        height: (root.isLarge ? 66 : (root.isMedium ? 40 : 34)) * root.k
-        horizontalAlignment: Text.AlignHCenter
-        verticalAlignment: Text.AlignVCenter
-        text: root.remainingText
-        elide: Text.ElideRight
-        color: root.fg
-        font.family:root.widgetData?.widgetFont || root.fam
-        font.pixelSize: (root.isLarge ? 58 : (root.isMedium ? 34 : 28)) * root.k
+    Center {
+        padding: .12
+        y: (focusCard.midpoint - (focusCard.tall ? 54 : focusCard.wide ? 36 : 30)) * focusCard.unit
+        height: (focusCard.tall ? 28 : 20) * focusCard.unit
+        text: focusCard.work ? I18n.tr("Focus") : I18n.tr("Break")
+        points: focusCard.tall ? 21 : 14
+        color: focusCard.accent
+    }
+    Center {
+        padding: .10
+        y: (focusCard.midpoint - (focusCard.tall ? 24 : focusCard.wide ? 14 : 10)) * focusCard.unit
+        height: (focusCard.tall ? 66 : focusCard.wide ? 40 : 34) * focusCard.unit
+        text: TimerState.formatRemaining(PomodoroState.remainingMs)
         font.weight: Font.Light
-        renderType: Text.CurveRendering
+        points: focusCard.tall ? 58 : focusCard.wide ? 34 : 28
+    }
+    MeterText {
+        card: focusCard
+        visible: !card.compact
+        x: (card.wide ? focusCard.side : card.inset) * card.unit
+        width: (card.wide ? card.span - card.inset - focusCard.side : card.inner) * card.unit
+        y: card.unit * (card.wide ? 30 : 308)
+        height: 24 * card.unit
+        horizontalAlignment: card.wide ? Text.AlignLeft : Text.AlignHCenter
+        subtle: true
+        text: {
+            const count = PomodoroState.cyclesBeforeLongBreak
+            return I18n.tr("Cycle %1 of %2").replace("%1", 1 + PomodoroState.cyclesCompleted % count).replace("%2", count)
+        }
     }
 
-    Text {
-        visible: !root.isSmall
-        x: (root.isMedium ? root.ringX + root.ringSize + 26 : root.mx) * root.k
-        y: (root.isMedium ? 30 : 308) * root.k
-        width: (root.isMedium ? root.wr - root.mx - (root.ringX + root.ringSize + 26) : root.wr - 2 * root.mx) * root.k
-        height: 24 * root.k
-        horizontalAlignment: root.isMedium ? Text.AlignLeft : Text.AlignHCenter
-        verticalAlignment: Text.AlignVCenter
-        text: root.cycleText
-        elide: Text.ElideRight
-        color: root.fg2
-        font.family:root.widgetData?.widgetFont || root.fam
-        font.pixelSize: 16 * root.k
-        font.weight: Font.Medium
-        renderType: Text.CurveRendering
-    }
-
-    ExtraABtn {
-        id: playBtn
-        x: (root.isSmall ? root.wr / 2 - 52 : (root.isMedium ? root.ringX + root.ringSize + 26 : root.wr / 2 - 112)) * root.k
-        y: (root.isSmall ? 142 : (root.isMedium ? 100 : 350)) * root.k
-        width: (root.isLarge ? 64 : 46) * root.k
+    component Action: ExtraABtn {
+        required property int slotIndex
+        x: (focusCard.origin + slotIndex * (focusCard.button + 16)) * focusCard.unit
+        y: (focusCard.compact ? 142 : focusCard.wide ? 100 : 350) * focusCard.unit
+        width: focusCard.button * focusCard.unit
         height: width
-        fillColor: Qt.rgba(root.phaseColor.r, root.phaseColor.g, root.phaseColor.b, root.dark ? 0.30 : 0.22)
-        col: root.phaseColor
+        fillColor: focusCard.actionFill
+        col: focusCard.actionColor
+        gw: (focusCard.tall ? 28 : 20) * focusCard.unit
+        gh: gw
+    }
+    Action {
+        slotIndex: 0
+        col: focusCard.accent
+        fillColor: Qt.rgba(col.r, col.g, col.b, focusCard.night ? .30 : .22)
         glyph: PomodoroState.running ? "pause" : "play"
-        gw: (root.isLarge ? 26 : 19) * root.k
-        gh: (root.isLarge ? 30 : 22) * root.k
+        gw: focusCard.unit * (focusCard.tall ? 26 : 19)
+        gh: focusCard.unit * (focusCard.tall ? 30 : 22)
         onClicked: PomodoroState.running ? PomodoroState.pause() : PomodoroState.start()
     }
-
-    ExtraABtn {
-        visible: !root.isSmall
-        x: playBtn.x + playBtn.width + 16 * root.k
-        y: playBtn.y + (playBtn.height - height) / 2
-        width: (root.isLarge ? 64 : 46) * root.k
-        height: width
-        fillColor: root.fa(root.dark ? 0.12 : 0.08)
-        col: root.fgBtn
+    Action {
+        slotIndex: 1
+        visible: !focusCard.compact
         glyph: "next"
-        gw: (root.isLarge ? 28 : 20) * root.k
-        gh: (root.isLarge ? 24 : 18) * root.k
+        gh: focusCard.unit * (focusCard.tall ? 24 : 18)
         onClicked: PomodoroState.skip()
     }
-
-    ExtraABtn {
-        x: (root.isSmall ? playBtn.x / root.k + 46 + 16 : playBtn.x / root.k + (root.isLarge ? 64 + 16 + 64 + 16 : 46 + 16 + 46 + 16)) * root.k
-        y: playBtn.y + (playBtn.height - height) / 2
-        width: (root.isLarge ? 64 : 46) * root.k
-        height: width
-        fillColor: root.fa(root.dark ? 0.12 : 0.08)
-        col: root.fgBtn
+    Action {
+        slotIndex: focusCard.compact ? 1 : 2
         xglyph: "reset"
-        gw: (root.isLarge ? 28 : 20) * root.k
-        gh: gw
         onClicked: PomodoroState.reset()
     }
 }

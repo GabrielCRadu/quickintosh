@@ -616,3 +616,27 @@ O teste visual injeta sinais de áudio, luminosidade e energia no pacote, usa um
 A triagem dos 309 arquivos do Lickintosh e 128 do MacShell não apontou arquivos em `ui/osd` nesta versão. Em todo o repositório, a soma das contagens de trios de linhas normalizadas em comum caiu de 13.638 para 7.171 contra o Lickintosh e de 1.520 para 68 contra o MacShell, comparando `296e68c7` com esta etapa. A redução conjunta de 52,24% mede apenas esse indicador de semelhança. Uma mesma sequência pode aparecer nas duas comparações. O resultado não determina autoria, obrigatoriedade dos créditos ou prazo.
 
 A compilação Arch foi concluída retomando a mesma derivação Nix após uma interrupção. Os 44 shaders permaneceram idênticos. A instalação limpa, a atualização e a reversão passaram em diretórios isolados. A primeira execução da suíte não localizou o material do Bluetooth no arquivo antigo e pulou dois testes sem a variável de caminho da shell compilada. O teste agora segue a seleção da superfície compartilhada e confere a cor nessa superfície. A reexecução com o caminho configurado passou nos seis casos selecionados, totalizando 216 testes distintos aprovados entre as execuções.
+
+## Widgets de bateria, volume e foco em 6eee03a7
+
+A comparação parte do pacote Arch de `6eee03a7de571990676480fcf6c9ba17bdfd75a3`. Os seis arquivos e o manifesto da cena `MeterReview` foram preservados antes das mudanças.
+
+| Referência | SHA-256 |
+| --- | --- |
+| `BatteryWidget.qml` | `24c08f25d179583225b85da03b1aeb1085491cc41b8741c8857ecd3fe4f354ac` |
+| `VolumeWidget.qml` | `b121826f8840b32bd7b8854d16d8ca209f7b72ff0225e7078e6b5656c31c359e` |
+| `FocusWidget.qml` | `c091786eb695bfb7ff3c5e83bfc8eb0b6f8d8bcb313450dd9c43ef02eb75f038` |
+| `ExtraABtn.qml` | `73c8eb9a92f3afb1ddc3d033824c5493fbb603bea7b1a3ae126fa61e991c664e` |
+| `ExtraARing.qml` | `634b9aa8dedbb8e9745c79741c2339e7c7d1c242f2883fb63da5c4e3b713d544` |
+| `ExtraASlider.qml` | `3ba7a4c0d961ffb56fb30466b7ddbad485c72256678dfef2bf3559eb0bb52972` |
+| Manifesto das 360 capturas | `61d709a0dfde59d1344039110984d7997a0becead8b49d61a8ee212bc19ed2f9` |
+
+Os três widgets usam as mesmas regras de escala, tipografia e contraste. No volume, três rótulos atendem aos três tamanhos. O monitor mantém as quatro barras do tamanho médio ao receber leituras. Um protótipo também mantinha as superfícies circulares do tamanho grande, mas deixou diferenças nas bordas fracionárias. A versão final renova os quatro círculos em conjunto. O contador de assinaturas distingue o monitoramento de recursos da leitura da lista de processos.
+
+A cena usa dados locais para o áudio, a bateria, os recursos do computador e os ciclos de trabalho. O QtTest pressiona o botão de mudo, move e arrasta o controle de volume, inicia o foco, pula para a pausa e reinicia o temporizador. A cena cobre carga baixa, alimentação externa, ausência de bateria, nomes longos, lista de processos vazia, saída de áudio desconectada e volume acima de 100%. O teste de funcionamento mede 120 atualizações síncronas por lote e verifica os limites de volume e o registro de assinaturas ao redimensionar, ocultar, exibir e gerar uma prévia. A medição não inclui o tempo de apresentação da GPU.
+
+Os 360 arquivos PNG do pacote compilado têm os mesmos hashes da referência nos temas claro e escuro, em 100%, 125%, 150% e 200% de escala, nos pontos 0%, 25%, 50%, 75% e 100% de cada intervalo. Após uma interrupção no último tema, a escala de 200% foi recapturada por inteiro. O teste usa tamanhos de 158×158, 338×158 e 338×338 para cada widget. Os dispositivos são simulados e a janela fica em um compositor privado.
+
+Passaram 234 testes, a compilação Arch, a instalação limpa, a atualização e a reversão em diretórios temporários. Os 44 shaders permaneceram idênticos. Em execuções consecutivas dos dois pacotes, a mediana de seis lotes após aquecimento passou de 896,5 ms para 696 ms por 120 atualizações.
+
+A triagem não apontou os seis arquivos reescritos nem os dois novos componentes nas comparações com os 309 fontes do Lickintosh e os 128 do MacShell. No repositório, restaram 6.753 e 68 trios normalizados em comum, respectivamente. A comparação inclui declarações usuais de Qt e material de fontes comuns. O desenho dos ícones em `ExtraAGlyph.qml` continua em revisão.

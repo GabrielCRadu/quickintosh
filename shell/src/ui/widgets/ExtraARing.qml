@@ -1,87 +1,80 @@
-import qs.services as RenderPolicy
 import QtQuick
 import qs.services
 
 Item {
-    id: root
-
-    property real percent: 0
+    id: dial
     property color tint: "#30d158"
-    property color trackColor: Qt.rgba(1, 1, 1, 0.16)
-    property color inkColor: "white"
+    property color trackColor: Qt.rgba(1, 1, 1, .16)
     property real lineWidth: 5
+    property real percent: 0
+
+    property string fam: "SF Pro Text"
+    property real valueSize: 14
+    property string valueText: ""
+    property color inkColor: "white"
+    property bool showValue: true
+    property bool charging: false
     property string glyph: ""
     property real glyphSize: 22
-    property bool charging: false
-    property bool showValue: true
-    property string valueText: ""
-    property real valueSize: 14
-    property string fam: "SF Pro Text"
-
-    property real shown: root.percent
-    Behavior on shown { NumberAnimation { duration:RenderPolicy.ShellMotion.duration(500); easing.type: Easing.OutCubic } }
-
-    onShownChanged: canvas.requestPaint()
-    onTintChanged: canvas.requestPaint()
-    onTrackColorChanged: canvas.requestPaint()
-    onWidthChanged: canvas.requestPaint()
-    onHeightChanged: canvas.requestPaint()
-    onLineWidthChanged: canvas.requestPaint()
+    readonly property bool symbolic: glyph.length > 0
 
     Canvas {
-        id: canvas
+        id: plot
         anchors.fill: parent
+        property real reading: dial.percent
+        readonly property color stroke: dial.tint
+        readonly property color base: dial.trackColor
+        readonly property real thickness: dial.lineWidth
+        Behavior on reading {
+            NumberAnimation { easing.type: Easing.OutCubic; duration: ShellMotion.duration(500) }
+        }
+        onReadingChanged: requestPaint()
+        onStrokeChanged: requestPaint()
+        onBaseChanged: requestPaint()
+        onThicknessChanged: requestPaint()
+        onCanvasSizeChanged: requestPaint()
+
+        function trace(context, radius, color, start, sweep) {
+            context.beginPath()
+            context.strokeStyle = color
+            context.arc(width / 2, height / 2, radius, start, start + sweep)
+            context.stroke()
+        }
         onPaint: {
-            var c = getContext("2d")
-            c.reset()
-            var r = Math.min(width, height) / 2 - root.lineWidth / 2
-            var cx = width / 2
-            var cy = height / 2
-            c.lineWidth = root.lineWidth
-            c.lineCap = "round"
-            c.strokeStyle = root.trackColor
-            c.beginPath()
-            c.arc(cx, cy, r, 0, Math.PI * 2)
-            c.stroke()
-            var f = Math.max(0, Math.min(1, root.shown / 100))
-            if (f <= 0) return
-            c.strokeStyle = root.tint
-            c.beginPath()
-            c.arc(cx, cy, r, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * f)
-            c.stroke()
+            const painter = getContext("2d")
+            painter.reset()
+            const radius = (Math.min(width, height) - thickness) / 2
+            if (radius <= 0) return
+            painter.lineCap = "round"
+            painter.lineWidth = thickness
+            const turn = 2 * Math.PI
+            trace(painter, radius, base, 0, turn)
+            if (reading > 0) trace(painter, radius, stroke, -turn / 4, turn * Math.min(1, reading / 100))
         }
     }
 
     ExtraAGlyph {
-        visible: root.glyph !== ""
-        anchors.centerIn: parent
-        anchors.verticalCenterOffset: root.charging ? -root.glyphSize * 0.18 : 0
-        width: root.glyphSize
-        height: root.glyphSize
-        kind: root.glyph
-        color: root.inkColor
+        kind: dial.glyph
+        color: dial.inkColor
+        visible: dial.symbolic
+        width: dial.glyphSize
+        height: width
+        anchors { centerIn: parent; verticalCenterOffset: dial.charging ? -.18 * width : 0 }
     }
-
     Text {
-        visible: root.glyph !== "" && root.charging
-        anchors.horizontalCenter: parent.horizontalCenter
-        anchors.verticalCenter: parent.verticalCenter
-        anchors.verticalCenterOffset: root.glyphSize * 0.6
         text: I18n.tr("⚡")
-        color: root.tint
-        font.family: root.fam
-        font.pixelSize: root.glyphSize * 0.46
+        visible: dial.symbolic && dial.charging
+        anchors { centerIn: parent; verticalCenterOffset: .6 * dial.glyphSize }
+        font { family: dial.fam; pixelSize: .46 * dial.glyphSize }
+        color: dial.tint
         renderType: TextRendering.at(Window.window?.devicePixelRatio ?? Screen.devicePixelRatio)
     }
-
     Text {
-        visible: root.glyph === "" && root.showValue
+        text: dial.valueText || Math.round(dial.percent) + "%"
+        visible: dial.showValue && !dial.symbolic
         anchors.centerIn: parent
-        text: root.valueText !== "" ? root.valueText : Math.round(root.percent) + "%"
-        color: root.inkColor
-        font.family: root.fam
-        font.pixelSize: root.valueSize
-        font.weight: Font.DemiBold
+        color: dial.inkColor
+        font { family: dial.fam; pixelSize: dial.valueSize; weight: Font.DemiBold }
         renderType: TextRendering.at(Window.window?.devicePixelRatio ?? Screen.devicePixelRatio)
     }
 }

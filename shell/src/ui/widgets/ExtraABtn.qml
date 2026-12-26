@@ -1,68 +1,66 @@
-import qs.services as RenderPolicy
 import QtQuick
+import qs.services
 import qs.components
 
 Item {
-    id: b
-
+    id: action
+    signal clicked()
+    property bool enabledBtn: true
+    property color fillColor: Qt.rgba(1, 1, 1, .12)
+    property color col: "white"
+    property string icon: ""
     property string glyph: ""
     property string xglyph: ""
-    property real level: 2
-    property bool flag: false
-    property string icon: ""
-    property color col: "white"
-    property color fillColor: Qt.rgba(1, 1, 1, 0.12)
     property real gw: 20
     property real gh: 20
-    property bool enabledBtn: true
-    signal clicked()
+    property bool flag: false
+    property real level: 2
 
-    scale: ma.pressed ? 0.86 : 1.0
-    opacity: b.enabledBtn ? (ma.pressed ? 0.6 : 1) : 0.4
-    Behavior on scale { NumberAnimation { duration:RenderPolicy.ShellMotion.duration(180); easing.type: Easing.OutBack } }
+    opacity: !enabledBtn ? .4 : input.pressed ? .6 : 1
+    scale: input.pressed ? .86 : 1
+    Behavior on scale {
+        NumberAnimation { easing.type: Easing.OutBack; duration: ShellMotion.duration(180) }
+    }
 
     Rectangle {
-        anchors.centerIn: parent
-        width: Math.min(b.width, b.height)
-        height: width
+        color: action.fillColor
         radius: width / 2
-        color: b.fillColor
-        Behavior on color { ColorAnimation { duration:RenderPolicy.ShellMotion.duration(200) } }
-    }
-
-    PlayerGlyph {
-        visible: b.glyph !== ""
+        width: Math.min(action.height, action.width)
+        height: width
         anchors.centerIn: parent
-        width: b.gw
-        height: b.gh
-        kind: b.glyph
-        col: b.col
+        Behavior on color { ColorAnimation { duration: ShellMotion.duration(200) } }
     }
-
-    ExtraAGlyph {
-        visible: b.xglyph !== ""
+    Item {
+        width: action.gw
+        height: action.gh
         anchors.centerIn: parent
-        width: b.gw
-        height: b.gh
-        kind: b.xglyph
-        level: b.level
-        flag: b.flag
-        color: b.col
+        PlayerGlyph {
+            kind: action.glyph
+            col: action.col
+            anchors.fill: parent
+            visible: kind.length > 0
+        }
+        ExtraAGlyph {
+            kind: action.xglyph
+            color: action.col
+            level: action.level
+            flag: action.flag
+            anchors.fill: parent
+            visible: kind.length > 0
+        }
     }
-
     CFVI {
-        visible: b.icon !== ""
+        size: Math.round(action.gw)
+        color: action.col
+        icon: action.icon
+        visible: action.icon.length > 0
         anchors.centerIn: parent
-        size: Math.round(b.gw)
-        icon: b.icon
-        color: b.col
     }
-
     MouseArea {
-        id: ma
-        anchors.fill: parent
-        enabled: b.enabledBtn
+        id: input
         cursorShape: Qt.PointingHandCursor
-        onClicked: b.clicked()
+        enabled: action.enabledBtn
+        onClicked: action.clicked()
+        anchors.fill: parent
     }
 }

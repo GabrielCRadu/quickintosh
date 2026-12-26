@@ -48,3 +48,5 @@ WeatherAtmosphere WeatherAtmosphere.qml
 ZoneDial ZoneDial.qml
 AlbumPalette AlbumPalette.qml
 MediaProgress MediaProgress.qml
+MeterBase MeterBase.qml
+MeterText MeterText.qml

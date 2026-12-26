@@ -1,350 +1,257 @@
-import qs.services as RenderPolicy
 import QtQuick
-import QtQuick.Layouts
 import Quickshell.Services.UPower
 import qs.services
 import qs.ui.widgets
 
-WidgetBase {
-    id: root
-    fullBleed: true
-
-    QtObject{
-        id:resourceWatch
-        readonly property bool active:root.visible && (!!root.Window.window?.visible && root.Window.window.contentItem.opacity>0) && !root.isSnapshot && true
-        property bool held:false
-        function sync(){if(active===held)return;held=active;ResourcesState.watch(held)}
-        onActiveChanged:sync()
-        Component.onCompleted:sync()
-        Component.onDestruction:if(held)ResourcesState.watch(false)
+MeterBase {
+    id: monitor
+    readonly property var pack: UPower.displayDevice
+    readonly property bool installed: !!pack?.isLaptopBattery
+    readonly property bool powered: !UPower.onBattery || pack?.state === 1
+    readonly property real charge: installed ? pack.percentage * 100 : 100
+    readonly property color batteryColor: charge <= 15 ? "#ff453a" : charge <= 30 ? "#ff9f0a" : "#30d158"
+    readonly property string status: !installed ? I18n.tr("Plugged in")
+        : powered ? I18n.tr("Charging") : I18n.tr("On battery")
+    readonly property string estimate: {
+        if (!installed) return ""
+        const seconds = powered ? pack.timeToFull : pack.timeToEmpty
+        if (!(seconds > 0)) return ""
+        const minutes = Math.round(seconds / 60)
+        const prefix = minutes < 60 ? "" : Math.floor(minutes / 60) + "h "
+        return prefix + minutes % 60 + "m"
     }
 
-    readonly property bool isSmall: root.size === "s"
-    readonly property bool isMedium: root.size === "m"
-    readonly property bool isLarge: root.size === "l" && root.visible && (!!root.Window.window?.visible && root.Window.window.contentItem.opacity>0) && !root.isSnapshot
-    readonly property bool dark: root.look ? !root.look.light : true
-    readonly property string fam: "SF Pro Text"
-
-    readonly property real k: Math.max(.01, Math.min(root.width / (root.isSmall ? 202 : 446), root.height / (root.isLarge ? 446 : 202)))
-    readonly property real wr: root.width / root.k
-    readonly property real hr: root.height / root.k
-    readonly property real mx: 23
-
-    function fa(a) { return root.dark ? Qt.rgba(1, 1, 1, a) : Qt.rgba(0, 0, 0, a) }
-    readonly property color fg: root.fa(root.dark ? 0.90 : 0.86)
-    readonly property color fg2: root.fa(root.dark ? 0.52 : 0.50)
-    readonly property color trackCol: root.fa(root.dark ? 0.16 : 0.10)
-    readonly property color lineCol: root.fa(root.dark ? 0.16 : 0.12)
-
-    readonly property bool present: UPower.displayDevice.isLaptopBattery
-    readonly property real fraction: root.present ? UPower.displayDevice.percentage : 1
-    readonly property bool charging: UPower.onBattery ? UPower.displayDevice.state === 1 : true
-    readonly property color level: root.fraction <= 0.15 ? "#ff453a" : (root.fraction <= 0.3 ? "#ff9f0a" : "#30d158")
-    readonly property string stateText: !root.present ? I18n.tr("Plugged in") : (root.charging ? I18n.tr("Charging") : I18n.tr("On battery"))
-    readonly property real timeSeconds: root.charging ? UPower.displayDevice.timeToFull : UPower.displayDevice.timeToEmpty
-    readonly property string timeText: root.present && root.timeSeconds > 0 ? root.duration(root.timeSeconds) : "—"
-    readonly property real freeGb: Math.max(0, ResourcesState.memoryTotalGb - ResourcesState.memoryUsedGb)
-    readonly property real diskFreeGb: Math.max(0, ResourcesState.storageTotalGb - ResourcesState.storageUsedGb)
-    readonly property bool wantsTop: root.size === "l" && root.visible && (!!root.Window.window?.visible && root.Window.window.contentItem.opacity>0) && !root.isSnapshot
-    property bool registered: false
-
-    function duration(seconds) {
-        var minutes = Math.round(seconds / 60)
-        var hours = Math.floor(minutes / 60)
-        return hours > 0 ? hours + "h " + (minutes % 60) + "m" : minutes + "m"
+    // One subscription per visible widget, with process sampling only for the large view.
+    readonly property bool live: visible && !isSnapshot && !!Window.window?.visible
+        && Window.window.contentItem.opacity > 0
+    readonly property int demand: live ? (tall ? 2 : 1) : 0
+    property int held: 0
+    function subscribe(next) {
+        if (next === held) return
+        if (!held || !next) ResourcesState.watch(next > 0)
+        if (next === 2 || held === 2) ResourcesState.topMemoryWatchers += next === 2 ? 1 : -1
+        held = next
     }
+    Component.onCompleted: subscribe(demand)
+    onDemandChanged: subscribe(demand)
+    Component.onDestruction: subscribe(0)
 
-    function memory(mb) {
-        return mb >= 1024 ? (mb / 1024).toFixed(2) + " GB" : mb.toFixed(1) + " MB"
+    function usage(metric) {
+        switch (metric) {
+        case "cpu": return ResourcesState.cpuPercent
+        case "ram": return ResourcesState.memoryPercent
+        case "disk": return ResourcesState.storagePercent
+        default: return charge
+        }
     }
-
-    function sync() {
-        if (root.wantsTop && !root.registered) {
-            ResourcesState.topMemoryWatchers++
-            root.registered = true
-        } else if (!root.wantsTop && root.registered) {
-            ResourcesState.topMemoryWatchers--
-            root.registered = false
+    function tone(metric) {
+        switch (metric) {
+        case "cpu": return "#64d2ff"
+        case "ram": return "#30d158"
+        case "disk": return "#ff9f0a"
+        default: return batteryColor
         }
     }
 
-    onWantsTopChanged: root.sync()
-    Component.onCompleted: root.sync()
-    Component.onDestruction: {
-        if (root.registered) ResourcesState.topMemoryWatchers--
+    component Caption: MeterText {
+        card: monitor
+        horizontalAlignment: Text.AlignHCenter
     }
-
-    readonly property var rows: [
-        { name: I18n.tr("Battery"), pct: root.fraction * 100, tint: root.level, bolt: root.present && root.charging },
-        { name: I18n.tr("Memory"), pct: ResourcesState.memoryPercent, tint: "#30d158", bolt: false },
-        { name: "CPU", pct: ResourcesState.cpuPercent, tint: "#64d2ff", bolt: false },
-        { name: I18n.tr("Storage"), pct: ResourcesState.storagePercent, tint: "#ff9f0a", bolt: false }
-    ]
-
-    readonly property var rings: [
-        { cap: I18n.tr("BAT"), pct: root.fraction * 100, tint: root.level },
-        { cap: I18n.tr("CPU"), pct: ResourcesState.cpuPercent, tint: "#64d2ff" },
-        { cap: I18n.tr("RAM"), pct: ResourcesState.memoryPercent, tint: "#30d158" },
-        { cap: I18n.tr("DISK"), pct: ResourcesState.storagePercent, tint: "#ff9f0a" }
-    ]
-
-    ExtraARing {
-        visible: root.isSmall
-        x: (root.wr - 84) / 2 * root.k
-        y: 24 * root.k
-        width: 84 * root.k
+    component Dial: ExtraARing {
+        inkColor: monitor.textColor
+        lineWidth: 6 * monitor.unit
+        trackColor: monitor.track
         height: width
-        percent: root.fraction * 100
-        tint: root.level
-        trackColor: root.trackCol
-        inkColor: root.fg
-        lineWidth: 6 * root.k
-        glyph: root.present ? "laptop" : "device"
-        glyphSize: 32 * root.k
-        charging: root.present && root.charging
-        fam: root.fam
     }
-
-    Text {
-        visible: root.isSmall
-        x: root.mx * root.k
-        y: 124 * root.k
-        width: (root.wr - 2 * root.mx) * root.k
-        height: 28 * root.k
-        horizontalAlignment: Text.AlignHCenter
-        verticalAlignment: Text.AlignVCenter
-        text: Math.round(root.fraction * 100) + "%"
-        elide: Text.ElideRight
-        color: root.fg
-        font.family:root.widgetData?.widgetFont || root.fam
-        font.pixelSize: 24 * root.k
-        font.weight: Font.DemiBold
-        renderType: Text.CurveRendering
+    Dial {
+        visible: monitor.compact
+        x: (monitor.span - 84) * .5 * monitor.unit
+        y: 24 * monitor.unit
+        width: 84 * monitor.unit
+        glyphSize: 32 * monitor.unit
+        glyph: monitor.installed ? "laptop" : "device"
+        tint: monitor.batteryColor
+        charging: monitor.installed && monitor.powered
+        percent: monitor.charge
     }
-
-    Text {
-        visible: root.isSmall
-        x: root.mx * root.k
-        y: 154 * root.k
-        width: (root.wr - 2 * root.mx) * root.k
-        height: 22 * root.k
-        horizontalAlignment: Text.AlignHCenter
-        verticalAlignment: Text.AlignVCenter
-        text: root.timeText !== "—" ? root.stateText + " · " + root.timeText : root.stateText
-        elide: Text.ElideRight
-        color: root.fg2
-        font.family:root.widgetData?.widgetFont || root.fam
-        font.pixelSize: 16 * root.k
-        font.weight: Font.Medium
-        renderType: Text.CurveRendering
+    Caption {
+        visible: monitor.compact
+        text: Math.round(monitor.charge) + "%"
+        y: monitor.unit * 124
+        height: monitor.unit * 28
+        points: 24
+    }
+    Caption {
+        visible: monitor.compact
+        text: monitor.status + (monitor.estimate ? " · " + monitor.estimate : "")
+        y: monitor.unit * 154
+        height: monitor.unit * 22
+        subtle: true
     }
 
     Column {
-        visible: root.isMedium
-        x: root.mx * root.k
-        y: 21 * root.k
-        width: (root.wr - 2 * root.mx) * root.k
-        spacing: 12 * root.k
-
+        x: monitor.inset * monitor.unit
+        y: 21 * monitor.unit
+        width: monitor.inner * monitor.unit
+        spacing: 12 * monitor.unit
         Repeater {
-            model: root.isMedium ? root.rows : []
-
-            delegate: Item {
-                id: row
-                required property var modelData
+            model: monitor.wide ? ["battery", "ram", "cpu", "disk"] : []
+            Item {
+                id: bar
+                required property string modelData
+                readonly property real amount: monitor.usage(modelData)
                 width: parent.width
-                height: 31 * root.k
-
-                Text {
+                height: 31 * monitor.unit
+                MeterText {
+                    card: monitor
+                    x: 0
                     anchors.verticalCenter: parent.verticalCenter
-                    width: 104 * root.k
-                    text: row.modelData.name
-                    elide: Text.ElideRight
-                    color: root.fg
-                    font.family:root.widgetData?.widgetFont || root.fam
-                    font.pixelSize: 16 * root.k
-                    font.weight: Font.DemiBold
-                    renderType: Text.CurveRendering
-                }
-
-                Rectangle {
-                    x: 120 * root.k
-                    anchors.verticalCenter: parent.verticalCenter
-                    width: Math.max(0, parent.width - 120 * root.k - 70 * root.k)
-                    height: 8.5 * root.k
-                    radius: height / 2
-                    color: root.trackCol
-
-                    Rectangle {
-                        width: parent.width * Math.max(0, Math.min(1, row.modelData.pct / 100))
-                        height: parent.height
-                        radius: height / 2
-                        color: row.modelData.tint
-                        Behavior on width { NumberAnimation { duration:RenderPolicy.ShellMotion.duration(500); easing.type: Easing.OutCubic } }
+                    width: card.unit * 104
+                    text: {
+                        switch (bar.modelData) {
+                        case "ram": return I18n.tr("Memory")
+                        case "cpu": return "CPU"
+                        case "disk": return I18n.tr("Storage")
+                        default: return I18n.tr("Battery")
+                        }
                     }
                 }
-
-                Text {
-                    anchors.right: parent.right
-                    anchors.verticalCenter: parent.verticalCenter
-                    width: 62 * root.k
-                    horizontalAlignment: Text.AlignRight
-                    text: (row.modelData.bolt ? "\u26A1" : "") + Math.round(row.modelData.pct) + "%"
-                    elide: Text.ElideRight
-                    color: root.fg
-                    font.family:root.widgetData?.widgetFont || root.fam
-                    font.pixelSize: 16 * root.k
-                    font.weight: Font.DemiBold
-                    renderType: Text.CurveRendering
-                }
-            }
-        }
-    }
-
-    Text {
-        visible: root.isLarge
-        x: root.mx * root.k
-        y: 21 * root.k
-        width: (root.wr - 2 * root.mx) * root.k
-        height: 30 * root.k
-        verticalAlignment: Text.AlignVCenter
-        text: I18n.tr("System Monitor")
-        elide: Text.ElideRight
-        color: root.fg
-        font.family:root.widgetData?.widgetFont || root.fam
-        font.pixelSize: 22 * root.k
-        font.weight: Font.DemiBold
-        renderType: Text.CurveRendering
-    }
-
-    Row {
-        visible: root.isLarge
-        x: root.mx * root.k
-        y: 62 * root.k
-        width: (root.wr - 2 * root.mx) * root.k
-        height: 108 * root.k
-
-        Repeater {
-            model: root.isLarge ? root.rings : []
-
-            delegate: Item {
-                id: ringCell
-                required property var modelData
-                width: parent.width / 4
-                height: parent.height
-
-                ExtraARing {
-                    x: (parent.width - width) / 2
-                    width: 80 * root.k
-                    height: width
-                    percent: ringCell.modelData.pct
-                    tint: ringCell.modelData.tint
-                    trackColor: root.trackCol
-                    inkColor: root.fg
-                    lineWidth: 6 * root.k
-                    valueSize: 19 * root.k
-                    fam: root.fam
-                }
-
-                Text {
-                    y: 84 * root.k
-                    width: parent.width
-                    height: 20 * root.k
-                    horizontalAlignment: Text.AlignHCenter
-                    verticalAlignment: Text.AlignVCenter
-                    text: ringCell.modelData.cap
-                    elide: Text.ElideRight
-                    color: root.fg2
-                    font.family:root.widgetData?.widgetFont || root.fam
-                    font.pixelSize: 15 * root.k
-                    font.weight: Font.Medium
-                    renderType: Text.CurveRendering
-                }
-            }
-        }
-    }
-
-    Text {
-        visible: root.isLarge
-        x: root.mx * root.k
-        y: 182 * root.k
-        width: (root.wr - 2 * root.mx) * root.k
-        height: 24 * root.k
-        verticalAlignment: Text.AlignVCenter
-        text: I18n.tr("Top Memory Users")
-        elide: Text.ElideRight
-        color: root.fg
-        font.family:root.widgetData?.widgetFont || root.fam
-        font.pixelSize: 17 * root.k
-        font.weight: Font.DemiBold
-        renderType: Text.CurveRendering
-    }
-
-    Column {
-        visible: root.isLarge
-        x: root.mx * root.k
-        y: 212 * root.k
-        width: (root.wr - 2 * root.mx) * root.k
-
-        Repeater {
-            model: root.isLarge ? ResourcesState.topMemory.slice(0, 5) : []
-
-            delegate: Item {
-                id: mem
-                required property var modelData
-                required property int index
-                width: parent.width
-                height: 34 * root.k
-
                 Rectangle {
-                    visible: mem.index > 0
-                    width: parent.width
-                    height: 1
-                    color: root.lineCol
-                }
-
-                Text {
-                    anchors.left: parent.left
-                    anchors.right: usage.left
-                    anchors.rightMargin: 10 * root.k
+                    id: rail
+                    height: monitor.unit * 8.5
+                    width: Math.max(0, bar.width - x - 70 * monitor.unit)
+                    x: monitor.unit * 120
                     anchors.verticalCenter: parent.verticalCenter
-                    text: mem.modelData.name
-                    elide: Text.ElideRight
-                    color: root.fg
-                    font.family:root.widgetData?.widgetFont || root.fam
-                    font.pixelSize: 16 * root.k
-                    font.weight: Font.Medium
-                    renderType: Text.CurveRendering
+                    color: monitor.track
+                    radius: height / 2
+                    Rectangle {
+                        height: rail.height
+                        radius: rail.radius
+                        color: monitor.tone(bar.modelData)
+                        property real extent: rail.width
+                        width: extent * Math.min(1, Math.max(0, bar.amount / 100))
+                        Behavior on extent {
+                            NumberAnimation { easing.type: Easing.OutCubic; duration: ShellMotion.duration(500) }
+                        }
+                    }
                 }
-
-                Text {
-                    id: usage
-                    anchors.right: parent.right
-                    anchors.verticalCenter: parent.verticalCenter
-                    text: root.memory(mem.modelData.mb)
-                    color: root.fg2
-                    font.family:root.widgetData?.widgetFont || root.fam
-                    font.pixelSize: 16 * root.k
-                    font.weight: Font.Medium
-                    renderType: Text.CurveRendering
+                MeterText {
+                    card: monitor
+                    anchors { verticalCenter: parent.verticalCenter; right: parent.right }
+                    width: card.unit * 62
+                    horizontalAlignment: Text.AlignRight
+                    text: (bar.modelData === "battery" && monitor.installed && monitor.powered ? "\u26A1" : "")
+                        + Math.round(bar.amount) + "%"
                 }
             }
         }
     }
 
-    Text {
-        visible: root.isLarge
-        x: root.mx * root.k
-        y: (root.hr - 23 - 22) * root.k
-        width: (root.wr - 2 * root.mx) * root.k
-        height: 22 * root.k
-        verticalAlignment: Text.AlignVCenter
-        text: root.stateText + " · " + root.timeText
-        elide: Text.ElideRight
-        color: root.fg2
-        font.family:root.widgetData?.widgetFont || root.fam
-        font.pixelSize: 16 * root.k
-        font.weight: Font.Medium
-        renderType: Text.CurveRendering
+    Item {
+        id: detail
+        visible: monitor.demand === 2
+        anchors.fill: parent
+        MeterText {
+            card: monitor
+            text: I18n.tr("System Monitor")
+            y: card.unit * 21
+            height: card.unit * 30
+            points: 22
+        }
+        Row {
+            x: monitor.inset * monitor.unit
+            y: monitor.unit * 62
+            width: monitor.inner * monitor.unit
+            height: monitor.unit * 108
+            Repeater {
+                // Refresh the four canvas textures together when a reading changes.
+                model: detail.visible ? ["battery", "cpu", "ram", "disk"].map(key => ({
+                    key: key, reading: monitor.usage(key), tint: monitor.tone(key)
+                })) : []
+                Item {
+                    id: metric
+                    required property var modelData
+                    width: parent.width / 4
+                    height: parent.height
+                    Dial {
+                        x: (metric.width - width) / 2
+                        width: monitor.unit * 80
+                        valueSize: monitor.unit * 19
+                        percent: metric.modelData.reading
+                        tint: metric.modelData.tint
+                    }
+                    Caption {
+                        x: 0
+                        width: metric.width
+                        y: monitor.unit * 84
+                        height: monitor.unit * 20
+                        points: 15
+                        subtle: true
+                        text: {
+                            switch (metric.modelData.key) {
+                            case "cpu": return I18n.tr("CPU")
+                            case "ram": return I18n.tr("RAM")
+                            case "disk": return I18n.tr("DISK")
+                            default: return I18n.tr("BAT")
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        MeterText {
+            card: monitor
+            text: I18n.tr("Top Memory Users")
+            y: card.unit * 182
+            height: card.unit * 24
+            points: 17
+        }
+        Column {
+            x: monitor.inset * monitor.unit
+            y: monitor.unit * 212
+            width: monitor.inner * monitor.unit
+            Repeater {
+                model: detail.visible ? ResourcesState.topMemory.slice(0, 5) : []
+                Item {
+                    id: process
+                    required property int index
+                    required property var modelData
+                    height: monitor.unit * 34
+                    width: parent.width
+                    Rectangle {
+                        visible: process.index !== 0
+                        color: monitor.ink(.16, .12)
+                        height: 1
+                        width: process.width
+                    }
+                    MeterText {
+                        card: monitor
+                        x: 0
+                        width: used.x - 10 * card.unit
+                        anchors.verticalCenter: parent.verticalCenter
+                        font.weight: Font.Medium
+                        text: process.modelData.name
+                    }
+                    MeterText {
+                        id: used
+                        card: monitor
+                        anchors { right: parent.right; verticalCenter: parent.verticalCenter }
+                        width: implicitWidth
+                        subtle: true
+                        text: {
+                            const amount = process.modelData.mb
+                            return amount < 1024 ? amount.toFixed(1) + " MB" : (amount / 1024).toFixed(2) + " GB"
+                        }
+                    }
+                }
+            }
+        }
+        MeterText {
+            card: monitor
+            subtle: true
+            height: card.unit * 22
+            y: (card.depth - 45) * card.unit
+            text: monitor.status + " · " + (monitor.estimate || "—")
+        }
     }
 }

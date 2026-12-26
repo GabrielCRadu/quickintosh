@@ -96,8 +96,10 @@ No scanner daemon is required.
 
 ## Navigation credits
 
-The grouping, compact proportions, 66×36 capsule and grouped navigation are adapted
-from the System Settings design in `Quickintosh/MacDock.qml` by Rickky, reviewed at
-commit `a4144b3db29f9c075545524efc268e6f66e77ba5` and used under the
-[MIT licence](../THIRD_PARTY_LICENSES/Rickky-MIT.txt). Routes, history, artwork,
-accessibility preferences and settings backends are Quickintosh's own.
+The grouped back and forward buttons were adapted from Rickky's
+[System Settings navigation in MacShell/MacDock.qml](https://github.com/0-ss/MacShell/blob/a4144b3db29f9c075545524efc268e6f66e77ba5/MacShell/MacDock.qml#L1339-L1345)
+under the [MIT licence](../THIRD_PARTY_LICENSES/Rickky-MIT.txt).
+The original capsule measured 66×36. Quickintosh's
+[history control](../shell/src/settingsapp/SettingsNavigation.qml) uses a preferred
+size of 74×36. Quickintosh provides the routes, history, artwork, accessibility
+preferences and settings backends.
