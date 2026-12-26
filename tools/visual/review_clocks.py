@@ -31,6 +31,8 @@ MENU_STEPS = (0, 25, 50, 75, 'browser', 'chat', 'design', 'fallback', 'ide', 'im
 
 SCENES = {
     'ForecastSymbolsReview': tuple(range(0, 101, 25)),
+    'InstallerWindowReview': ('install', *(f'switch-{t}' for t in range(0, 101, 25)), 'update', 'doctor',
+                              'tools', 'uninstall', 'about', 'back', 'forward', 'filter', 'empty', 'branch'),
     'RimReview': tuple(range(0, 101, 25)),
     'LockGlassReview': tuple(range(0, 101, 25)),
     'CueReview': tuple(f'{mode}-{t}' for mode in ('open', 'advance', 'side', 'plain') for t in range(0, 101, 25)),
@@ -78,7 +80,7 @@ def capture(source, output, scale, plugins, scene, steps):
         subprocess.run(['ffmpeg', '-nostdin', '-loglevel', 'error', '-f', 'lavfi', '-i',
                         'color=c=0x2080ee:s=320x180:r=24:d=2', '-an', '-c:v', 'mpeg4',
                         str(output / 'preview clip.mp4')], check=True, timeout=10)
-    for theme in (('light', 'dark') if scene in ('ForecastSymbolsReview', 'RimReview', 'DateWidgetsReview', 'PlayerWidgetReview', 'TrackHeaderReview', 'CachedCueReview', 'CueReview', 'LockGlassReview', 'MediaBackdropReview', 'PlacementReview', 'WeatherReview', 'MediaButtonsReview', 'WidgetSymbolsReview', 'PlaybackReview', 'AlbumReview', 'TransportReview', 'GlassReview', 'DashboardReview', 'ChatReview', 'InstallerReview', 'BackdropReview', 'MenuReview', 'EditorReview', 'TitleReview', 'GlowReview') else ('both',)):
+    for theme in (('light', 'dark') if scene in ('InstallerWindowReview', 'ForecastSymbolsReview', 'RimReview', 'DateWidgetsReview', 'PlayerWidgetReview', 'TrackHeaderReview', 'CachedCueReview', 'CueReview', 'LockGlassReview', 'MediaBackdropReview', 'PlacementReview', 'WeatherReview', 'MediaButtonsReview', 'WidgetSymbolsReview', 'PlaybackReview', 'AlbumReview', 'TransportReview', 'GlassReview', 'DashboardReview', 'ChatReview', 'InstallerReview', 'BackdropReview', 'MenuReview', 'EditorReview', 'TitleReview', 'GlowReview') else ('both',)):
         render(source, output, scale, plugins, scene, theme)
     check_frames(output, scale, scene, steps)
 
@@ -197,6 +199,16 @@ Singleton {
                 album_fixture(source, app, scene == 'CachedCueReview')
             elif scene == 'ChatReview' and item.name == 'ui':
                 chat_fixture(source, app)
+            elif scene == 'InstallerWindowReview' and item.name == 'services':
+                origin, target = fixture_directory(source, app, ('services', 'InstallerState.qml'))
+                state = (origin / 'InstallerState.qml').read_text()
+                if state.count('function runPlan() {') != 1:
+                    raise ValueError('Installer plan fixture no longer matches the service')
+                state = state.replace('function runPlan() {', '''function runPlan() {
+        plan = {supported: true, repo: ["jq", "curl"], have: ["quickshell"], skipped: ["grim|test"]}
+    }
+    function unusedPlan() {''')
+                (target / 'InstallerState.qml').write_text(state)
             elif scene == 'InstallerReview' and item.name == 'services':
                 services = app / item.name
                 services.mkdir()
@@ -209,10 +221,22 @@ Singleton {
         fixture = 'MenuReview' if scene == 'EditorReview' else scene
         if scene in ('TrackHeaderReview', 'CachedCueReview', 'CueReview', 'MediaBackdropReview', 'PlacementReview', 'PlaybackReview'):
             fixture = 'AlbumReview'
-        (app / 'shell.qml').write_bytes(Path(__file__).with_name(fixture + '.qml').read_bytes())
+        if scene == 'InstallerWindowReview':
+            (app / 'InstallerWindowReview.qml').write_bytes(Path(__file__).with_name(fixture + '.qml').read_bytes())
+            (app / 'qmldir').unlink()
+            (app / 'qmldir').write_text((source / 'qmldir').read_text() + '\nInstallerWindowReview InstallerWindowReview.qml\n')
+            window = (source / 'installer.qml').read_text().rstrip()
+            (app / 'shell.qml').write_text(window[:-1] + '''
+    InstallerWindowReview { host: root; card: _windowCard; query: _searchField }
+}''')
+        else:
+            (app / 'shell.qml').write_bytes(Path(__file__).with_name(fixture + '.qml').read_bytes())
         extra = dict(REVIEW_SCENE=scene, REVIEW_THEME=theme, QT_SCALE_FACTOR=str(scale / 100), REVIEW_PATH=str(output),
                      QML_IMPORT_PATH=os.pathsep.join([str(plugins), os.getenv('QML_IMPORT_PATH', '')]),
                      QT_HASH_SEED='0', QSG_RENDER_LOOP='basic', QSG_RHI_BACKEND='opengl', QSG_INFO='1')
+        if scene == 'InstallerWindowReview':
+            extra['QUICKINTOSH_SETUP'] = '/repo/setup.fish'
+            extra.update(XDG_DATA_HOME='/tmp/review-data', XDG_STATE_HOME='/tmp/review-state')
         if os.getenv('QUICKINTOSH_TEST_DRM'):
             extra.update(WLR_RENDERER='gles2', WLR_RENDER_DRM_DEVICE=os.environ['QUICKINTOSH_TEST_DRM'],
                          LIBGL_ALWAYS_SOFTWARE='0')
@@ -266,6 +290,8 @@ def check_frames(output, scale, scene, steps):
                 w = 840
             if scene == 'DateWidgetsReview':
                 w, h = 740, 560
+            if scene == 'InstallerWindowReview':
+                w, h = 900, 620
             if image.size != (w * scale // 100, h * scale // 100):
                 raise ValueError(f'Wrong dimensions: {frame} {image.size}')
     if scene == 'BackdropReview':
@@ -413,6 +439,12 @@ def check_frames(output, scale, scene, steps):
                     raise ValueError('Empty chat panel')
             if len({(output / f'{theme}-{step}.png').read_bytes() for step in steps}) != 5:
                 raise ValueError('Stalled chat panel')
+        return
+    if scene == 'InstallerWindowReview':
+        for theme in ('light', 'dark'):
+            states = [(output / f'{theme}-{step}.png').read_bytes() for step in steps]
+            if len(set(states[1:6])) != 5 or len(set(states[10:11] + states[13:15])) != 3:
+                raise ValueError(f'Missing navigation transition or search in {theme}')
         return
     if scene == 'InstallerReview':
         for theme in ('light', 'dark'):

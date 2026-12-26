@@ -403,3 +403,22 @@ Use `python tools/reviews/source_overlap.py ARVORE.json --revision HEAD` com a �
 A triagem compara trios consecutivos de linhas após descartar linhas curtas, importações e algumas formas de comentário, normalizar os nomes dos projetos e remover espaços. Ela lista arquivos com três ou mais trios distintos em comum com um mesmo arquivo externo. A revisão anterior à troca dos ícones tinha 176 candidatos em relação aos 293 fontes de `6e8f51b8` e 24 em relação aos 105 fontes de `a4144b3d`. A troca removeu um candidato de cada lista. Há padrões genéricos entre os resultados, especialmente nas declarações de shaders. A ausência de trios também não exclui adaptação.
 
 Entre os resultados extensos estão a página de Wi-Fi, o tema, o instalador e as ilustrações de mídia. O inventário de arquivos inteiros não basta para dispensar os avisos desses componentes.
+
+## Janela do instalador em relação a 14797735
+
+A cena `InstallerWindowReview.qml` carrega a janela do pacote com um plano simulado. Em cada combinação de tema claro ou escuro e escala, são 16 capturas das sete páginas, da pesquisa com e sem resultados, da navegação pelo histórico e do destaque a 0, 25, 50, 75 e 100% de 100 ms.
+
+O manifesto inicial tem SHA-256 `83dbf2ed076265765c92990c41464e296b5207e05e3887a7ca7ca3f514726923`. Duas páginas exibiam caminhos temporários aleatórios. Para comparar os pacotes com o mesmo texto, repetimos a captura da versão original com caminhos XDG fixos e preservamos o manifesto `131897cad558e7dbb7198876b592351cf4c2e6811380a8c18d71cf6f8800a969`. Na repetição do original, 122 de 128 quadros ficaram idênticos. Os seis restantes variaram em até três níveis por canal no tema claro a 100%.
+
+| Escala | Quadros idênticos | Menor fração de pixels idênticos | Maior diferença por canal |
+| --- | ---: | ---: | ---: |
+| 100% | 26/32 | 99,98369% | 1 |
+| 125% | 0/32 | 99,92912% | 21 |
+| 150% | 0/32 | 99,98041% | 2 |
+| 200% | 32/32 | 100% | 0 |
+
+A comparação estrita falhou em 70 quadros. A 125%, as diferenças nas bordas dos caracteres excedem a variação observada na repetição. A média absoluta por canal ficou abaixo de 0,002 nível por quadro. O teste mantém o critério de igualdade exata.
+
+Passaram os 220 testes do pacote, `node tests/test_install_report.cjs` e a verificação de sintaxe do lançador com `sh -n`. A instalação limpa, a atualização e a restauração isoladas do pacote passaram com 44 shaders idênticos. O fluxo legado da janela depende de um `setup.fish` externo ausente no pacote e no repositório. O teste do serviço simula Fish, Git e a detecção do agente polkit. Ele verifica os argumentos, a concorrência e os códigos de saída sem executar uma instalação privilegiada.
+
+No tema escuro a 150%, alternamos a página a cada dez capturas e invertemos a ordem dos pacotes na segunda série. Descartamos os primeiros 50 intervalos de cada execução. Nos 600 intervalos por pacote entre retornos de `grabToImage`, a mediana permaneceu em 21 ms, a média passou de 23,17 para 23,06 ms e o percentil 95 subiu de 43 para 45 ms. A captura inclui leitura pela CPU e não permite descartar uma regressão nos quadros mais lentos.

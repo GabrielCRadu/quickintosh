@@ -1,471 +1,329 @@
 //@ pragma AppId org.quickintosh.Installer
 pragma ComponentBehavior: Bound
-
-import qs.services as RenderPolicy
 import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
-import QtQuick.Window
 import Quickshell
-import qs.components.glass
 import qs.components
 import qs.services
-import qs.ui.installer.widgets
 import qs.ui.installer.pages
 
 FloatingWindow {
     id: root
-
-    visible: true
     title: I18n.tr("Installateur Quickintosh")
-    implicitWidth: 900
-    implicitHeight: 620
-    minimumSize: Qt.size(600, 360)
     color: "transparent"
+    minimumSize: Qt.size(600, 360)
+    implicitHeight: 620
+    implicitWidth: 900
+    visible: true
 
+    // Each route owns its translated title, artwork and lazy page factory.
+    component Route: QtObject {
+        required property string key
+        required property string name
+        required property string icon
+        required property Component page
+        readonly property bool matches: name.toLowerCase().includes(root.filter)
+    }
+    readonly property list<Route> routes: [
+        Route {
+            key: "InstallPage"
+            name: I18n.tr("Installation")
+            icon: "settings/launchpad.svg"
+            page: Component { InstallPage {} }
+        },
+        Route {
+            key: "DependenciesPage"
+            name: I18n.tr("Dépendances")
+            icon: "settings/widgets.svg"
+            page: Component { DependenciesPage {} }
+        },
+        Route {
+            key: "UpdatesPage"
+            name: I18n.tr("Mises à jour")
+            icon: "settings/update.svg"
+            page: Component { UpdatesPage {} }
+        },
+        Route {
+            key: "DoctorPage"
+            name: I18n.tr("Diagnostic")
+            icon: "settings/accessibility.svg"
+            page: Component { DoctorPage {} }
+        },
+        Route {
+            key: "ToolsPage"
+            name: I18n.tr("Outils")
+            icon: "settings/general.svg"
+            page: Component { ToolsPage {} }
+        },
+        Route {
+            key: "UninstallPage"
+            name: I18n.tr("Désinstaller")
+            icon: "settings/dock.svg"
+            page: Component { UninstallPage {} }
+        },
+        Route {
+            key: "AboutPage"
+            name: I18n.tr("À propos")
+            icon: "settings/dialogs.svg"
+            page: Component { AboutPage {} }
+        }
+    ]
+    readonly property string filter: _searchField.text.toLowerCase()
+    property int currentIndex: 0
+    readonly property Route currentItem: routes[currentIndex]
+    property var previous: []
+    property var upcoming: []
+    readonly property bool canGoBack: previous.length > 0
+    readonly property bool canGoForward: upcoming.length > 0
+
+    function lookup(key) {
+        return routes.findIndex(route => route.key === key)
+    }
+    function navigateTo(index) {
+        if (!Number.isInteger(index) || !routes[index] || currentIndex === index) return
+        previous = previous.concat(currentIndex)
+        upcoming = []
+        currentIndex = index
+    }
+    function navigateBack() {
+        if (!canGoBack) return
+        upcoming = upcoming.concat(currentIndex)
+        currentIndex = previous[previous.length - 1]
+        previous = previous.slice(0, -1)
+    }
+    function navigateForward() {
+        if (!canGoForward) return
+        previous = previous.concat(currentIndex)
+        currentIndex = upcoming[upcoming.length - 1]
+        upcoming = upcoming.slice(0, -1)
+    }
+    Connections {
+        target: InstallerState
+        function onPageRequested(page) { root.navigateTo(root.lookup(page)) }
+    }
     Connections {
         target: Quickshell
         function onReloadCompleted() { Quickshell.watchFiles = false }
     }
-    Connections {
-        target: InstallerState
-        function onPageRequested(page) {
-            for (var i = 0; i < root.flatItems.length; i++)
-                if (root.flatItems[i].component === page) { root.navigateTo(i); return }
-        }
-    }
     Component.onCompleted: {
-        Quickshell.watchFiles = false
         Theme.applyToCompositor = false
+        Quickshell.watchFiles = false
+        const initial = lookup(Quickshell.env("QUICKINTOSH_INSTALLER_PAGE"))
+        if (initial >= 0) currentIndex = initial
         InstallerState.runPlan()
-        var wanted = Quickshell.env("QUICKINTOSH_INSTALLER_PAGE")
-        if (wanted) {
-            for (var i = 0; i < root.flatItems.length; i++) {
-                if (root.flatItems[i].component === wanted) {
-                    root.currentIndex = i
-                    root._navHistory = [i]
-                    break
-                }
+    }
+
+    component MoveArea: Item {
+        anchors.fill: parent
+        DragHandler {
+            target: null
+            onActiveChanged: if (active) root.startSystemMove()
+        }
+        TapHandler { onDoubleTapped: controls.toggleMaximize() }
+    }
+    component Shadow: Rectangle {
+        required property Rectangle panel
+        anchors.fill: panel
+        radius: panel.radius - anchors.margins
+        color: Theme.shadow
+    }
+    component HistoryButton: Item {
+        id: button
+        required property bool back
+        width: parent.width / 2 - (back ? 0 : 1)
+        height: parent.height
+        readonly property bool available: back ? root.canGoBack : root.canGoForward
+        CFVI {
+            size: 14
+            gray: !button.available
+            icon: button.back ? "chevron-left-bold.svg" : "chevron-right-bold.svg"
+            anchors.centerIn: parent
+        }
+        MouseArea {
+            anchors.fill: parent
+            enabled: button.available
+            cursorShape: enabled ? Qt.PointingHandCursor : Qt.ArrowCursor
+            onClicked: button.back ? root.navigateBack() : root.navigateForward()
+        }
+    }
+    component Destination: Rectangle {
+        id: entry
+        required property int modelData
+        readonly property Route route: root.routes[modelData]
+        readonly property bool chosen: route === root.currentItem
+        visible: route.matches
+        implicitHeight: 36
+        Layout.fillWidth: true
+        radius: 8
+        color: chosen ? Theme.accent : hit.containsMouse ? Theme.fillHover : "transparent"
+        Behavior on color { ColorAnimation { duration: ShellMotion.duration(100) } }
+        Item {
+            x: 8; width: 24; height: 24
+            anchors.verticalCenter: parent.verticalCenter
+            CFVI {
+                icon: entry.route.icon
+                colorized: false
+                size: 22
+                anchors.centerIn: parent
             }
         }
-    }
-
-    readonly property var sections: [
-        {
-            title: I18n.tr(""),
-            items: [
-                { name: I18n.tr("Installation"),  icon: "settings/launchpad.svg", component: "InstallPage",      implemented: true },
-                { name: I18n.tr("Dépendances"),   icon: "settings/widgets.svg",   component: "DependenciesPage", implemented: true }
-            ]
-        },
-        {
-            title: I18n.tr("Maintenance"),
-            items: [
-                { name: I18n.tr("Mises à jour"),  icon: "settings/update.svg",    component: "UpdatesPage",      implemented: true },
-                { name: I18n.tr("Diagnostic"),    icon: "settings/accessibility.svg", component: "DoctorPage",   implemented: true },
-                { name: I18n.tr("Outils"),        icon: "settings/general.svg",   component: "ToolsPage",        implemented: true },
-                { name: I18n.tr("Désinstaller"),  icon: "settings/dock.svg",      component: "UninstallPage",    implemented: true }
-            ]
-        },
-        {
-            title: I18n.tr(""),
-            items: [
-                { name: I18n.tr("À propos"),      icon: "settings/dialogs.svg",   component: "AboutPage",        implemented: true }
-            ]
+        CFText {
+            anchors.verticalCenter: parent.verticalCenter
+            x: 40
+            width: parent.width - x - 8
+            font.pixelSize: 14
+            text: entry.route.name
+            elide: Text.ElideRight
+            color: entry.chosen ? Theme.onAccent : Theme.textPrimary
         }
-    ]
-
-    readonly property var flatItems: {
-        var out = []
-        for (var g = 0; g < sections.length; g++) {
-            for (var i = 0; i < sections[g].items.length; i++) {
-                out.push(sections[g].items[i])
-            }
+        MouseArea {
+            id: hit
+            hoverEnabled: true
+            cursorShape: Qt.PointingHandCursor
+            anchors.fill: entry
+            onClicked: root.navigateTo(entry.modelData)
         }
-        return out
+    }
+    component Section: ColumnLayout {
+        id: group
+        required property var members
+        property string heading: ""
+        visible: members.some(i => root.routes[i].matches)
+        Layout.fillWidth: true
+        spacing: 2
+        CFText {
+            visible: group.heading.length > 0
+            text: group.heading
+            gray: true
+            font { pixelSize: 11; weight: Font.Bold }
+            Layout.leftMargin: 10
+            Layout.bottomMargin: 4
+        }
+        Repeater { model: group.members; delegate: Destination {} }
     }
 
-    property int currentIndex: 0
-    readonly property var currentItem: flatItems.length > 0 ? flatItems[currentIndex] : null
-
-    property var _navHistory: [0]
-    property int _navPos: 0
-    readonly property bool canGoBack: _navPos > 0
-
-    readonly property bool canGoForward: _navPos < _navHistory.length - 1
-
-    function navigateTo(index) {
-        if (index === root.currentIndex) return
-        var hist = root._navHistory.slice(0, root._navPos + 1)
-        hist.push(index)
-        root._navHistory = hist
-        root._navPos = hist.length - 1
-        root.currentIndex = index
-    }
-
-    function navigateBack() {
-        if (!root.canGoBack) return
-        root._navPos -= 1
-        root.currentIndex = root._navHistory[root._navPos]
-    }
-
-    function navigateForward() {
-        if (!root.canGoForward) return
-        root._navPos += 1
-        root.currentIndex = root._navHistory[root._navPos]
-    }
-
+    Shortcut { sequence: "F11"; autoRepeat: false; onActivated: controls.toggleMaximize() }
     Rectangle {
         id: _windowCard
-        anchors.fill: parent
         color: Theme.window
+        anchors.fill: parent
         clip: true
-
-        RowLayout {
-            anchors.fill: parent
-            spacing: 0
-
+        Shadow { panel: sidebar; anchors.margins: -6 }
+        Rectangle {
+            id: sidebar
+            x: 12; y: 12
+            height: parent.height - 24
+            width: 240
+            radius: 18
+            border { width: 1; color: Theme.panelRim }
+            clip: true
+            color: Theme.panel
             Item {
-                Layout.preferredWidth: 240 + 12
-                Layout.fillHeight: true
-                Layout.topMargin: 12
-                Layout.bottomMargin: 12
-                Layout.leftMargin: 12
-
-                Rectangle {
-                    id: _sidebarShadow
-                    anchors.fill: _sidebarRoot
-                    anchors.margins: -6
-                    radius: _sidebarRoot.radius + 6
-                    color: Theme.shadow
-                }
-
-                Rectangle {
-                    id: _sidebarRoot
-                    width: 240
-                    anchors.left: parent.left
-                    anchors.top: parent.top
-                    anchors.bottom: parent.bottom
-                    radius: 18
-                    color: Theme.panel
-                    border.color: Theme.panelRim
-                    border.width: 1
-                    clip: true
-
-                property string searchQuery: ""
-
-                ColumnLayout {
-                    anchors.fill: parent
-                    spacing: 0
-
-                    Item {
-                        Layout.fillWidth:true;Layout.preferredHeight:24;Layout.topMargin:16;Layout.leftMargin:16
-                        Shortcut{sequence:"F11";autoRepeat:false;onActivated:installerControls.toggleMaximize()}
-                        Item {
-                            anchors.fill:parent
-                            TapHandler{onDoubleTapped:installerControls.toggleMaximize()}
-                            DragHandler{target:null;onActiveChanged:if(active)root.startSystemMove()}
-                        }
-                        WindowControls{id:installerControls;window:root;anchors.left:parent.left;anchors.verticalCenter:parent.verticalCenter;onCloseRequested:Qt.quit()}
-                    }
-
-                    Item {
-                        Layout.fillWidth: true
-                        Layout.preferredHeight: 34
-                        Layout.margins: 12
-                        Layout.topMargin: 16
-
-                        Rectangle {
-                            anchors.fill: parent
-                            radius: height / 2
-                            color: Theme.fillSubtle
-
-                            RowLayout {
-                                anchors.fill: parent
-                                anchors.leftMargin: 10
-                                anchors.rightMargin: 10
-                                spacing: 6
-
-                                CFVI {
-                                    icon: "search.svg"
-                                    size: 13
-                                    gray: true
-                                }
-
-                                TextInput {
-                                    id: _searchField
-                                    Layout.fillWidth: true
-                                    color: Theme.textPrimary
-                                    font.pixelSize: 13
-                                    clip: true
-                                    selectByMouse: true
-                                    onTextChanged: _sidebarRoot.searchQuery = text
-
-                                    CFText {
-                                        anchors.verticalCenter: parent.verticalCenter
-                                        text: I18n.tr("Rechercher")
-                                        font.pixelSize: 13
-                                        gray: true
-                                        visible: _searchField.text.length === 0
-                                    }
-                                }
-                            }
-                        }
-                    }
-
-                    ScrollView {
-                        id: _sidebarScroll
-                        Layout.fillWidth: true
-                        Layout.fillHeight: true
-                        Layout.topMargin: 4
-                        clip: true
-                        ScrollBar.horizontal.policy: ScrollBar.AlwaysOff
-                        ScrollBar.vertical.policy: ScrollBar.AlwaysOff
-
-                        ColumnLayout {
-                            width: _sidebarScroll.width - 24
-                            x: 12
-                            spacing: 4
-
-                            Repeater {
-                                model: root.sections
-
-                                ColumnLayout {
-                                    id: _group
-                                    required property var modelData
-                                    required property int index
-                                    Layout.fillWidth: true
-                                    Layout.topMargin: _group.index > 0 ? 16 : 0
-                                    spacing: 2
-
-                                    readonly property bool _hasVisibleItems: {
-                                        var q = _sidebarRoot.searchQuery.toLowerCase()
-                                        if (q.length === 0) return true
-                                        for (var i = 0; i < _group.modelData.items.length; i++) {
-                                            if (_group.modelData.items[i].name.toLowerCase().indexOf(q) !== -1) return true
-                                        }
-                                        return false
-                                    }
-                                    visible: _hasVisibleItems
-
-                                    CFText {
-                                        text: _group.modelData.title
-                                        font.pixelSize: 11
-                                        font.weight: Font.Bold
-                                        gray: true
-                                        visible: _group.modelData.title.length > 0
-                                        Layout.leftMargin: 10
-                                        Layout.bottomMargin: 4
-                                    }
-
-                                    Repeater {
-                                        model: _group.modelData.items
-
-                                        Rectangle {
-                                            id: _row
-                                            required property var modelData
-                                            required property int index
-
-                                            readonly property int _flatIndex: {
-                                                var count = 0
-                                                for (var g = 0; g < root.sections.length; g++) {
-                                                    if (g === _group.index) return count + _row.index
-                                                    count += root.sections[g].items.length
-                                                }
-                                                return count
-                                            }
-                                            readonly property bool _selected: root.currentIndex === _row._flatIndex
-                                            readonly property bool _matchesSearch: {
-                                                var q = _sidebarRoot.searchQuery.toLowerCase()
-                                                return q.length === 0 || _row.modelData.name.toLowerCase().indexOf(q) !== -1
-                                            }
-
-                                            Layout.fillWidth: true
-                                            height: _matchesSearch ? 36 : 0
-                                            visible: _matchesSearch
-                                            radius: 8
-                                            color: _row._selected ? Theme.accent : (_mouse.containsMouse ? Theme.fillHover : "transparent")
-                                            Behavior on color { ColorAnimation { duration:RenderPolicy.ShellMotion.duration(100) } }
-
-                                            RowLayout {
-                                                anchors.fill: parent
-                                                anchors.leftMargin: 8
-                                                anchors.rightMargin: 8
-                                                spacing: 8
-                                                visible: _row.height > 0
-
-                                                Item {
-                                                    Layout.preferredWidth: 24
-                                                    Layout.preferredHeight: 24
-
-                                                    CFVI {
-                                                        anchors.centerIn: parent
-                                                        icon: _row.modelData.icon
-                                                        size: 22
-                                                        colorized: false
-                                                    }
-                                                }
-
-                                                CFText {
-                                                    text: _row.modelData.name
-                                                    font.pixelSize: 14
-                                                    color: _row._selected ? Theme.onAccent : Theme.textPrimary
-                                                    Layout.fillWidth: true
-                                                    elide: Text.ElideRight
-                                                }
-                                            }
-
-                                            MouseArea {
-                                                id: _mouse
-                                                anchors.fill: parent
-                                                hoverEnabled: true
-                                                cursorShape: Qt.PointingHandCursor
-                                                onClicked: root.navigateTo(_row._flatIndex)
-                                            }
-                                        }
-                                    }
-                                }
-                            }
-                        }
-                    }
-                }
+                x: 16; y: 16
+                width: parent.width - x
+                height: 24
+                MoveArea {}
+                WindowControls {
+                    id: controls
+                    window: root
+                    anchors.verticalCenter: parent.verticalCenter
+                    onCloseRequested: Qt.quit()
                 }
             }
-
-            Item {
-                Layout.fillWidth: true
-                Layout.fillHeight: true
-
-                Item {
-                    anchors.fill: parent
-                    anchors.margins: 20
-                    anchors.topMargin: 20
-
-                    RowLayout {
-                        id: _pageHeader
-                        anchors.left: parent.left
-                        anchors.right: parent.right
-                        spacing: 12
-
-                        Item {
-                            width: 76
-                            height: 32
-
-                            Rectangle {
-                                anchors.fill: _navBg
-                                anchors.margins: -4
-                                radius: _navBg.radius + 4
-                                color: Theme.shadow
-                            }
-
-                            Rectangle {
-                                id: _navBg
-                                anchors.fill: parent
-                                radius: 16
-                                color: Theme.fillControl
-                                border.color: Theme.controlRim
-                                border.width: 1
-
-                            Row {
-                                anchors.fill: parent
-                                spacing: 0
-
-                                Item {
-                                    width: parent.width / 2
-                                    height: parent.height
-
-                                    CFVI {
-                                        anchors.centerIn: parent
-                                        icon: "chevron-left-bold.svg"
-                                        size: 14
-                                        gray: !root.canGoBack
-                                    }
-
-                                    MouseArea {
-                                        anchors.fill: parent
-                                        enabled: root.canGoBack
-                                        cursorShape: root.canGoBack ? Qt.PointingHandCursor : Qt.ArrowCursor
-                                        onClicked: root.navigateBack()
-                                    }
-                                }
-
-                                Rectangle {
-                                    width: 1
-                                    height: 18
-                                    anchors.verticalCenter: parent.verticalCenter
-                                    color: Theme.separator
-                                }
-
-                                Item {
-                                    width: parent.width / 2 - 1
-                                    height: parent.height
-
-                                    CFVI {
-                                        anchors.centerIn: parent
-                                        icon: "chevron-right-bold.svg"
-                                        size: 14
-                                        gray: !root.canGoForward
-                                    }
-
-                                    MouseArea {
-                                        anchors.fill: parent
-                                        enabled: root.canGoForward
-                                        cursorShape: root.canGoForward ? Qt.PointingHandCursor : Qt.ArrowCursor
-                                        onClicked: root.navigateForward()
-                                    }
-                                }
-                            }
-                            }
-                        }
-
+            Rectangle {
+                id: searchBox
+                x: 12; y: 56
+                width: parent.width - 2 * x
+                height: 34
+                color: Theme.fillSubtle
+                radius: 17
+                RowLayout {
+                    x: 10
+                    width: parent.width - 2 * x
+                    height: parent.height
+                    spacing: 6
+                    CFVI { size: 13; gray: true; icon: "search.svg" }
+                    TextInput {
+                        id: _searchField
+                        Layout.fillWidth: true
+                        selectByMouse: true
+                        clip: true
+                        font.pixelSize: 13
+                        color: Theme.textPrimary
                         CFText {
-                            text: root.currentItem ? root.currentItem.name : ""
-                        Item {
-                            anchors.fill:parent
-                            TapHandler{onDoubleTapped:installerControls.toggleMaximize()}
-                            DragHandler{target:null;onActiveChanged:if(active)root.startSystemMove()}
-                        }
-                            font.pixelSize: 22
-                            font.weight: Font.Bold
-                            color: Theme.textPrimary
-                            Layout.fillWidth: true
-                            elide: Text.ElideRight
+                            visible: !_searchField.length
+                            text: I18n.tr("Rechercher")
+                            gray: true
+                            font.pixelSize: 13
+                            anchors.verticalCenter: parent.verticalCenter
                         }
                     }
-
-                    Loader {
-                        anchors.top: _pageHeader.bottom
-                        anchors.topMargin: 16
-                        anchors.left: parent.left
-                        anchors.right: parent.right
-                        anchors.bottom: parent.bottom
-
-                        sourceComponent: {
-                            if (!root.currentItem) return _placeholderComp
-                            if (!root.currentItem.implemented) return _placeholderComp
-                            switch (root.currentItem.component) {
-                                case "InstallPage":      return _installComp
-                                case "DependenciesPage": return _depsComp
-                                case "UpdatesPage":      return _updatesComp
-                                case "DoctorPage":       return _doctorComp
-                                case "ToolsPage":        return _toolsComp
-                                case "UninstallPage":    return _uninstallComp
-                                case "AboutPage":        return _aboutComp
-                                default:                 return _placeholderComp
-                            }
-                        }
-                    }
+                }
+            }
+            ScrollView {
+                id: scroll
+                anchors.top: searchBox.bottom
+                anchors.topMargin: 16
+                anchors.bottom: parent.bottom
+                width: parent.width
+                clip: true
+                ScrollBar.horizontal.policy: ScrollBar.AlwaysOff
+                ScrollBar.vertical.policy: ScrollBar.AlwaysOff
+                ColumnLayout {
+                    x: 12
+                    width: scroll.width - 2 * x
+                    spacing: 4
+                    Section { members: [0, 1] }
+                    Section { members: [2, 3, 4, 5]; heading: I18n.tr("Maintenance"); Layout.topMargin: 16 }
+                    Section { members: [6]; Layout.topMargin: 16 }
                 }
             }
         }
+        Item {
+            x: sidebar.width + 44; y: 20
+            width: parent.width - x - 20
+            height: parent.height - 2 * y
+            RowLayout {
+                id: titleBar
+                width: parent.width
+                spacing: 12
+                Item {
+                    implicitWidth: 76; implicitHeight: 32
+                    Shadow { panel: history; anchors.margins: -4 }
+                    Rectangle {
+                        id: history
+                        anchors.fill: parent
+                        radius: 16
+                        color: Theme.fillControl
+                        border { width: 1; color: Theme.controlRim }
+                        Row {
+                            anchors.fill: parent
+                            HistoryButton { back: true }
+                            Rectangle {
+                                width: 1; height: 18
+                                color: Theme.separator
+                                anchors.verticalCenter: parent.verticalCenter
+                            }
+                            HistoryButton { back: false }
+                        }
+                    }
+                }
+                CFText {
+                    Layout.fillWidth: true
+                    color: Theme.textPrimary
+                    elide: Text.ElideRight
+                    font { pixelSize: 22; weight: Font.Bold }
+                    text: root.currentItem.name
+                    MoveArea {}
+                }
+            }
+            Loader {
+                y: titleBar.height + 16
+                width: parent.width
+                height: parent.height - y
+                sourceComponent: root.currentItem.page
+            }
+        }
     }
-
-    Component { id: _placeholderComp; Item {} }
-    Component { id: _installComp;   InstallPage {} }
-    Component { id: _depsComp;      DependenciesPage {} }
-    Component { id: _updatesComp;   UpdatesPage {} }
-    Component { id: _doctorComp;    DoctorPage {} }
-    Component { id: _toolsComp;     ToolsPage {} }
-    Component { id: _uninstallComp; UninstallPage {} }
-    Component { id: _aboutComp;     AboutPage {} }
 }
