@@ -597,3 +597,22 @@ Na comparação com o Lickintosh, os blocos de 78 e 99 linhas normalizadas deram
 Os 128 quadros do pacote compilado foram idênticos pixel a pixel nos temas claro e escuro, em escalas de 100%, 125%, 150% e 200%. A barra de progresso foi amostrada a 0%, 25%, 50%, 75% e 100% do ciclo de 1.100 ms. Foram preservadas as 27 chaves literais de tradução dos dois arquivos.
 
 Em seis lotes isolados de 36 mudanças de mês após aquecimento, a mediana passou de 322,5 ms para 130 ms. O teste mede a atualização síncrona dos componentes, sem esperar pela GPU. Passaram os 260 testes selecionados, a compilação Arch, a instalação limpa, a atualização e a reversão em diretórios temporários. Os 44 shaders permaneceram idênticos.
+
+## Indicadores de volume, brilho e bateria em f4876a69
+
+A referência é o pacote de `f4876a697aaedda98cb8c406b3ae34791dce68d7`. O conjunto completo da cena `OsdReview` foi preservado antes da troca e reproduzido em uma segunda execução do pacote original.
+
+| Referência | SHA-256 |
+| --- | --- |
+| `OSD.qml` | `bbbac16c34282574ce60dca841066d73a8b9f15eafd760db346024967e31ba5a` |
+| `BatteryOSD.qml` | `2c86404c9930afc532b909adb9a8f9cc6a65de1ba45ed83878a876c1be59cfaa` |
+| `BTBatteryPopup.qml` | `144138e4bf9a99b70ed506dad7c306084aff74d67c1e81a3ee7a2637d39c86cf` |
+| Manifesto dos 440 quadros | `5f773e6048b325c3c18096766c370ea5e9f710ce66cd0fda8534046113d3d970` |
+
+Os três indicadores compartilham uma janela com animações de entrada e saída. O medidor de carga atende à bateria do notebook e aos dispositivos Bluetooth, preservando as diferenças de cor, ícone e texto. A leitura de iluminação do teclado mantém o mecanismo introduzido pelo Quickintosh em `38e3dcbb`. A seleção da bateria agora acompanha a lista do UPower. Sem bateria, o teste contou uma consulta em 2.350 ms, contra 11 na referência. A reabertura antes do fim da saída cancela o descarregamento anterior.
+
+O teste visual injeta sinais de áudio, luminosidade e energia no pacote, usa uma área de captura sem escala adicional e adia a liberação da janela de bateria em 1 ms para registrar o último quadro transparente. Os 440 quadros finais coincidiram pixel a pixel com a referência, nos temas claro e escuro e a 100%, 125%, 150% e 200%. A cena cobre abertura, ajustes, mudo, iluminação da tela e do teclado, bateria baixa e crítica, carregamento, carga completa, Bluetooth com e sem porcentagem, fones e fechamento. As animações foram amostradas em 0%, 25%, 50%, 75% e 100% de cada intervalo ensaiado. O compositor privado não comprova o desfoque nativo do Hyprland nem a integração com dispositivos físicos.
+
+A triagem dos 309 arquivos do Lickintosh e 128 do MacShell não apontou arquivos em `ui/osd` nesta versão. Em todo o repositório, a soma das contagens de trios de linhas normalizadas em comum caiu de 13.638 para 7.171 contra o Lickintosh e de 1.520 para 68 contra o MacShell, comparando `296e68c7` com esta etapa. A redução conjunta de 52,24% mede apenas esse indicador de semelhança. Uma mesma sequência pode aparecer nas duas comparações. O resultado não determina autoria, obrigatoriedade dos créditos ou prazo.
+
+A compilação Arch foi concluída retomando a mesma derivação Nix após uma interrupção. Os 44 shaders permaneceram idênticos. A instalação limpa, a atualização e a reversão passaram em diretórios isolados. A primeira execução da suíte não localizou o material do Bluetooth no arquivo antigo e pulou dois testes sem a variável de caminho da shell compilada. O teste agora segue a seleção da superfície compartilhada e confere a cor nessa superfície. A reexecução com o caminho configurado passou nos seis casos selecionados, totalizando 216 testes distintos aprovados entre as execuções.

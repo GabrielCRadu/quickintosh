@@ -40,6 +40,8 @@ SCENES = {
     'RimReview': tuple(range(0, 101, 25)),
     'LockGlassReview': tuple(range(0, 101, 25)),
     'CueReview': tuple(f'{mode}-{t}' for mode in ('open', 'advance', 'side', 'plain') for t in range(0, 101, 25)),
+    'OsdReview': tuple(f'{mode}-{t}' for mode in ('volume', 'louder', 'mute', 'display', 'keyboard', 'hide', 'low', 'dismiss', 'bt', 'close')
+                       for t in range(0, 101, 25)) + ('critical', 'charge', 'full', 'empty', 'earbuds'),
     'CalendarAndDepsReview': ('intro', 'busy', 'error', 'groups', 'unsupported', 'ready', 'current',
                               'cancelled', 'failed', 'remaining', 'done', *(f'run-{t}' for t in range(0, 101, 25))),
     'DateWidgetsReview': tuple(f'{mode}-{t}' for mode in ('tick', 'midnight', 'events') for t in range(0, 101, 25)),
@@ -86,7 +88,7 @@ def capture(source, output, scale, plugins, scene, steps):
         subprocess.run(['ffmpeg', '-nostdin', '-loglevel', 'error', '-f', 'lavfi', '-i',
                         'color=c=0x2080ee:s=320x180:r=24:d=2', '-an', '-c:v', 'mpeg4',
                         str(output / 'preview clip.mp4')], check=True, timeout=10)
-    for theme in (('light', 'dark') if scene in ('CalendarAndDepsReview', 'ThemeReview', 'WifiDialogsReview', 'WifiReview', 'InstallerWindowReview', 'ForecastSymbolsReview', 'RimReview', 'DateWidgetsReview', 'PlayerWidgetReview', 'TrackHeaderReview', 'CachedCueReview', 'CueReview', 'LockGlassReview', 'MediaBackdropReview', 'PlacementReview', 'WeatherReview', 'MediaButtonsReview', 'WidgetSymbolsReview', 'PlaybackReview', 'AlbumReview', 'TransportReview', 'GlassReview', 'DashboardReview', 'ChatReview', 'InstallerReview', 'BackdropReview', 'MenuReview', 'EditorReview', 'TitleReview', 'GlowReview') else ('both',)):
+    for theme in (('light', 'dark') if scene in ('OsdReview', 'CalendarAndDepsReview', 'ThemeReview', 'WifiDialogsReview', 'WifiReview', 'InstallerWindowReview', 'ForecastSymbolsReview', 'RimReview', 'DateWidgetsReview', 'PlayerWidgetReview', 'TrackHeaderReview', 'CachedCueReview', 'CueReview', 'LockGlassReview', 'MediaBackdropReview', 'PlacementReview', 'WeatherReview', 'MediaButtonsReview', 'WidgetSymbolsReview', 'PlaybackReview', 'AlbumReview', 'TransportReview', 'GlassReview', 'DashboardReview', 'ChatReview', 'InstallerReview', 'BackdropReview', 'MenuReview', 'EditorReview', 'TitleReview', 'GlowReview') else ('both',)):
         render(source, output, scale, plugins, scene, theme)
     check_frames(output, scale, scene, steps)
 
@@ -161,6 +163,9 @@ def render(source, output, scale, plugins, scene, theme):
             if scene == 'DashboardReview' and item.name == 'services':
                 from dashboard_fixture import prepare
                 prepare(source, app)
+            elif scene == 'OsdReview' and item.name == 'ui':
+                from osd_fixture import prepare
+                prepare(*fixture_directory(source, app, ('ui', 'osd', 'OSD.qml')))
             elif scene == 'CalendarAndDepsReview' and item.name == 'ui':
                 name = 'CalendarExpanded.qml'
                 origin, target = fixture_directory(source, app, ('ui', 'topbar', 'notch', 'dashboard', name))
@@ -300,6 +305,9 @@ def check_frames(output, scale, scene, steps):
                     if abs((red - background) / (ink - background) - expected) > .02:
                         raise ValueError(f'Incorrect edge opacity in {frame} at {y}: {red}')
             w, h = (800, 680) if scene in ('InstallerReview', 'CalendarAndDepsReview') else (480, 560)
+            if scene == "OsdReview":
+                levels = frame.stem.split('-')[1] in ('volume', 'louder', 'mute', 'display', 'keyboard', 'hide')
+                w, h = (372, 112) if levels else (324, 108)
             if scene == "WifiDialogsReview":
                 w, h = 600, 720
             if scene == "WifiReview":
@@ -316,6 +324,15 @@ def check_frames(output, scale, scene, steps):
                 w, h = 900, 620
             if image.size != (w * scale // 100, h * scale // 100):
                 raise ValueError(f'Wrong dimensions: {frame} {image.size}')
+    if scene == 'OsdReview':
+        for theme in ('light', 'dark'):
+            for mode in ('volume', 'louder', 'mute', 'display', 'keyboard', 'hide', 'low', 'dismiss', 'bt', 'close'):
+                frames = {(output / f'{theme}-{mode}-{t}.png').read_bytes() for t in range(0, 101, 25)}
+                if len(frames) < 3:
+                    raise ValueError(f'Stalled indicator {theme} {mode}')
+            if len({(output / f'{theme}-{key}.png').read_bytes() for key in ('critical', 'charge', 'full', 'empty', 'earbuds')}) != 5:
+                raise ValueError('Missing battery or Bluetooth state')
+        return
     if scene == 'BackdropReview':
         for theme in ('light', 'dark'):
             for step in steps:

@@ -23,6 +23,12 @@ class MenuMaterial(unittest.TestCase):
    for name in names:
     path=source/folder/(name+'.qml')
     with self.subTest(path=path):
+     if name == 'osd/BTBatteryPopup':
+      self.assertIn('sourceComponent: IndicatorPanel {',path.read_text())
+      self.assertIn('device: true',path.read_text())
+      path=path.with_name('IndicatorPanel.qml')
+      self.assertIn('sourceComponent: window.device ? menu : glass',path.read_text())
+      self.assertRegex(path.read_text(),r'id: menu\s+Rectangle \{[^}]*color: MenuBarMetrics\.menuFill')
      self.assertRegex(path.read_text(),r'MenuBarMetrics\.(menuFill|submenuFill|darkPopupFill)')
   stack=(source/'tahoedock/DockStack.qml').read_text()
   self.assertNotIn('TahoeGlass{',stack)

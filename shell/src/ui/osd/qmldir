@@ -1,3 +1,6 @@
 BTBatteryPopup BTBatteryPopup.qml
 BatteryOSD BatteryOSD.qml
 OSD OSD.qml
+IndicatorPanel IndicatorPanel.qml
+ChargeReadout ChargeReadout.qml
+LevelReadout LevelReadout.qml
