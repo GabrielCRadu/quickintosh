@@ -8,6 +8,7 @@ ShellRoot {
     id: review
     readonly property string theme: Quickshell.env("REVIEW_THEME")
     readonly property var times: [0, 163, 275, 325, 488, 550, 650, 825, 1100]
+    readonly property bool cues: Quickshell.env("REVIEW_SCENE") === "CueReview"
     readonly property bool scenery: Quickshell.env("REVIEW_SCENE") === "MediaBackdropReview"
     readonly property bool placement: Quickshell.env("REVIEW_SCENE") === "PlacementReview"
     readonly property bool playback: Quickshell.env("REVIEW_SCENE") === "PlaybackReview"
@@ -36,7 +37,7 @@ ShellRoot {
         property bool isPlaying: false
     }
     PanelWindow {
-        implicitWidth: 480
+        implicitWidth: review.cues ? 840 : 480
         implicitHeight: 560
         anchors { top: true; left: true }
         Item {
@@ -174,7 +175,40 @@ ShellRoot {
             else { sample = -2; driver.step(500) }
         })) Qt.exit(3)
     }
+    function captionStep() {
+        const times = phase === 1 ? [0, 125, 250, 375, 500] : [0, 163, 325, 488, 650]
+        if (sample < 0) {
+            if (panel.coverNew.status !== Image.Ready) { driver.step(100); return }
+            if (phase === 0 && sample === -2) {
+                panel.lyrLines = ["A01", "B02", "C03", "D04", "", "F06", "G07", "H08", "I09", "J10"]
+                    .map((text, index) => ({t: index * 4, text: text}))
+                panel.lyrStatus = "synced"
+                sample = -1
+                driver.step(900)
+                return
+            }
+            if (phase === 0) panel.showText = true
+            if (phase === 1) panel.timeline.record(8)
+            if (phase === 2) artwork(true, false)
+            if (phase === 3) {
+                panel.lyrStatus = "plain"
+                artwork(false, false)
+            }
+            sample = 0
+            driver.step(0)
+            return
+        }
+        if (panel.lyrCur !== [0, 2, 2, -1][phase]) { Qt.exit(13); return }
+        const file = theme + "-" + ["open", "advance", "side", "plain"][phase] + "-" + sample * 25 + ".png"
+        if (!scene.grabToImage(result => {
+            if (!result.saveToFile(Quickshell.env("REVIEW_PATH") + "/" + file)) { Qt.exit(2); return }
+            if (++sample < 5) driver.step(times[sample] - times[sample - 1])
+            else if (++phase === 4) Qt.quit()
+            else { sample = -2; driver.step(900) }
+        })) Qt.exit(3)
+    }
     function advance() {
+        if (cues) { captionStep(); return }
         if (scenery) { backdropStep(); return }
         if (placement) { placeStep(); return }
         if (playback) { playStep(); return }
@@ -208,5 +242,5 @@ ShellRoot {
         })) Qt.exit(3)
     }
     ReviewTime { id: driver; onReady: review.advance() }
-    Component.onCompleted: driver.step(playback || placement || scenery ? 1600 : 500)
+    Component.onCompleted: driver.step(playback || placement || scenery || cues ? 1600 : 500)
 }

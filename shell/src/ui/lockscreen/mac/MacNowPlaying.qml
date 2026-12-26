@@ -1,4 +1,4 @@
-import qs.services as RenderPolicy
+import "../../../island-shelf/LyricsTiming.js" as Timing
 import QtQuick
 import QtQuick.Effects
 import Quickshell
@@ -77,9 +77,6 @@ Item {
     readonly property real sideGap: 32 * u
     readonly property real sideLyrW: Math.min(560 * u, width - media.width - sideGap - 96 * u)
     readonly property real lyricsH: Math.min(height * 0.42, 440 * u)
-    readonly property bool lyricsBelow: media.atTop
-    function clamp01(value) { return Math.max(0, Math.min(1, value)) }
-
     MediaPlacement {
         id: media
         primary: ls.isPrimary
@@ -264,7 +261,10 @@ Item {
         player: ls.player
     }
     readonly property string canvasVideo: artworkClip.path
-    onTrackKeyChanged: lyrFetchDelay.restart()
+    onTrackKeyChanged: {
+        lyrRetry.stop()
+        lyrFetchDelay.restart()
+    }
 
     property var lyrLines: []
     property string lyrStatus: "idle"
@@ -316,31 +316,16 @@ Item {
         id: lyrProc
         stdout: StdioCollector {
             onStreamFinished: {
-                var o = {};
-                try { o = JSON.parse(text || "{}"); } catch (e) { o = {}; }
-                var out = [], i, m;
-                if (o.synced) {
-                    var ls2 = o.synced.split("\n");
-                    for (i = 0; i < ls2.length; i++) {
-                        var line = ls2[i], tags = [], re = /\[(\d+):(\d+(?:\.\d+)?)\]/g;
-                        while ((m = re.exec(line)) !== null) tags.push(parseInt(m[1]) * 60 + parseFloat(m[2]));
-                        var txt = line.replace(/\[[^\]]*\]/g, "").trim();
-                        if (/^(制作人|作词|作曲|编曲|混音|母带|制作|和声|吉他|贝斯|鼓|录音|监制|出品|发行|OP|SP|Producer|Lyricist|Composer|Lyrics|Composed|Written)\s*[:：]/i.test(txt)) continue;
-                        for (var j = 0; j < tags.length; j++) out.push({ t: tags[j], text: txt });
-                    }
-                    out.sort(function (a, b) { return a.t - b.t; });
-                    ls.lyrLines = out; ls.lyrStatus = out.length > 0 ? "synced" : "none";
-                } else if (o.plain) {
-                    var pl = o.plain.split("\n");
-                    for (i = 0; i < pl.length; i++) out.push({ t: -1, text: pl[i].trim() });
-                    ls.lyrLines = out; ls.lyrStatus = "plain";
-                } else if (o.retry) {
-                    if (ls.lyrTries < 4) { ls.lyrTries++; ls.lyrStatus = "loading"; lyrRetry.restart(); }
-                    else { ls.lyrLines = []; ls.lyrStatus = "offline"; }
-                } else if (o.instrumental) {
-                    ls.lyrLines = []; ls.lyrStatus = "instrumental";
+                const result = Timing.lockCaptions(text)
+                ls.lyrLines = result.lines
+                if (result.status !== "retry") {
+                    ls.lyrStatus = result.status
+                } else if (ls.lyrTries >= 4) {
+                    ls.lyrStatus = "offline"
                 } else {
-                    ls.lyrLines = []; ls.lyrStatus = "none";
+                    ++ls.lyrTries
+                    ls.lyrStatus = "loading"
+                    lyrRetry.restart()
                 }
             }
         }
@@ -348,131 +333,34 @@ Item {
 
     readonly property int lyrCur: lyrStatus === "synced" ? scrub.cueIndex(lyrLines) : -1
 
-    Item {
-        id: lyr
-        visible: ls.lyrT > 0.01 && media.visible
-        clip: true
+    CueSheet {
+        unit: ls.u
+        family: ls.fam
+        lines: ls.lyrLines
+        selected: ls.lyrCur
+        status: ls.lyrStatus
+        seekable: !!media.pl?.canSeek
+        onJump: seconds => scrub.seek(seconds)
+
+        readonly property real margin: 24 * unit
+        readonly property real afterPanel: media.y + media.height + margin
+        readonly property real span: Math.min(ls.width - 80 * unit, 620 * unit)
+        readonly property real available: ls.login.y - margin - afterPanel
+        readonly property rect stacked: Qt.rect((ls.width - span) / 2,
+            media.atTop ? afterPanel : media.y - ls.lyricsH - margin, span,
+            media.atTop ? Math.max(140 * unit, Math.min(available, ls.lyricsH)) : ls.lyricsH)
+        readonly property rect beside: Qt.rect(media.x + media.width + ls.sideGap,
+            media.y - media.width - margin, ls.sideLyrW, media.width + margin + media.height)
+
+        function interpolate(start, end) { return start + (end - start) * ls.sideT }
+        x: interpolate(stacked.x, beside.x)
+        y: interpolate(stacked.y, beside.y)
+        width: interpolate(stacked.width, beside.width)
+        height: interpolate(stacked.height, beside.height)
+        visible: media.visible && ls.lyrT > 0.01
+        opacity: media.opacity * Math.min(1, Math.max(0, ls.lyrT))
         z: media.z + 1
-        readonly property real wTop: Math.min(ls.width - 80 * ls.u, 620 * ls.u)
-        readonly property real hSide: media.width + 24 * ls.u + media.height
-        readonly property real belowY: media.y + media.height + 24 * ls.u
-        readonly property real belowH: Math.max(140 * ls.u, Math.min(ls.lyricsH, (login.y - 24 * ls.u) - belowY))
-        readonly property real soloH: ls.lyricsBelow ? belowH : ls.lyricsH
-        readonly property real soloY: ls.lyricsBelow ? belowY : media.y - ls.lyricsH - 24 * ls.u
-        readonly property real sideY: media.y - media.width - 24 * ls.u
-        width: wTop + (ls.sideLyrW - wTop) * ls.sideT
-        height: soloH + (hSide - soloH) * ls.sideT
-        x: (ls.width - wTop) / 2 + ((media.x + media.width + ls.sideGap) - (ls.width - wTop) / 2) * ls.sideT
-        y: soloY + (sideY - soloY) * ls.sideT
-        opacity: ls.clamp01(ls.lyrT) * media.opacity
-        scale: 0.94 + 0.06 * ls.lyrT
-        transformOrigin: (ls.artMode && ls.lyricsMode) ? Item.Left : (ls.lyricsBelow ? Item.Top : Item.Bottom)
-
-        property real manual: 0
-        Timer { id: manualReset; interval: 3500; onTriggered: if (ls.lyrStatus === "synced") lyr.manual = 0 }
-        WheelHandler {
-            onWheel: ev => { lyr.manual = Math.max(-200 * ls.u, lyr.manual - ev.angleDelta.y * 0.6); manualReset.restart() }
-        }
-        Behavior on manual { NumberAnimation { duration: 260; easing.type: Easing.OutQuint } }
-
-        readonly property real target: {
-            var it = ls.lyrCur >= 0 ? lyrRep.itemAt(ls.lyrCur) : null;
-            var base = it ? it.y - height * 0.30 : -height * 0.30;
-            return base + manual;
-        }
-
-        Item {
-            id: lyrView
-            anchors.fill: parent
-            clip: true
-            layer.enabled: true
-            layer.effect: ShaderEffect {
-                fragmentShader: Qt.resolvedUrl("fade.frag.qsb")
-                property real fadeTop: 0.24
-                property real fadeBottom: 0.30
-            }
-            Column {
-                id: lyrCol
-                width: parent.width
-                spacing: 20 * ls.u
-                Repeater {
-                    id: lyrRep
-                    model: ls.lyrLines
-                    delegate: Item {
-                        id: ln
-                        required property var modelData
-                        required property int index
-                        readonly property int rel: ls.lyrCur < 0 ? 0 : index - ls.lyrCur
-                        readonly property bool cur: ls.lyrStatus === "synced" && index === ls.lyrCur
-                        readonly property bool gap: (modelData.text || "") === ""
-                        width: lyrCol.width
-                        height: gap ? 34 * ls.u : lt.implicitHeight
-                        transform: Translate {
-                            id: lnTr
-                            y: -lyr.target
-                            Behavior on y { NumberAnimation { duration: 500 + Math.max(0, Math.min(8, ln.rel)) * 20; easing.type: Easing.OutQuint } }
-                        }
-                        opacity: ls.lyrStatus !== "synced" ? 0.9 : (cur ? 1 : (Math.abs(rel) === 1 ? 0.42 : 0.26))
-                        Behavior on opacity { NumberAnimation { duration: 380 } }
-                        Text {
-                            id: lt
-                            visible: !ln.gap
-                            width: parent.width
-                            text: ln.modelData.text
-                            wrapMode: Text.WordWrap
-                            color: "white"
-                            font.family: ls.fam; font.pixelSize: 31 * ls.u; font.weight: Font.Bold
-                            lineHeight: 1.08
-                            transformOrigin: Item.Left
-                            scale: ln.cur || ls.lyrStatus !== "synced" ? 1 : 0.965
-                            Behavior on scale { NumberAnimation { duration: 420; easing.type: Easing.OutQuint } }
-                            layer.enabled: ls.lyrStatus === "synced" && !ln.cur && Math.abs(ln.rel) <= 6
-                            layer.effect: MultiEffect { blurEnabled: true; blurMax: 16; blur: Math.min(0.55, 0.14 * Math.abs(ln.rel)) }
-                        }
-                        Row {
-                            visible: ln.gap
-                            anchors.verticalCenter: parent.verticalCenter
-                            spacing: 9 * ls.u
-                            Repeater {
-                                model: 3
-                                delegate: Rectangle {
-                                    required property int index
-                                    width: 11 * ls.u; height: width; radius: width / 2
-                                    color: "white"
-                                    opacity: ln.cur ? 0.95 : 0.35
-                                    SequentialAnimation on scale {
- paused:running && !RenderPolicy.RenderingState.ambientAnimations
-
-                                        running: ln.cur; loops: Animation.Infinite
-                                        PauseAnimation { duration: index * 160 }
-                                        NumberAnimation { from: 0.7; to: 1.15; duration: 520; easing.type: Easing.InOutSine }
-                                        NumberAnimation { from: 1.15; to: 0.7; duration: 520; easing.type: Easing.InOutSine }
-                                    }
-                                }
-                            }
-                        }
-                        readonly property real shownY: y + lnTr.y
-                        readonly property bool inBand: shownY + height > lyr.height * 0.20 && shownY < lyr.height * 0.74
-                        TapHandler {
-                            enabled: ln.inBand && ls.lyrStatus === "synced" && media.pl && media.pl.canSeek
-                            onTapped: {
-                                scrub.seek(ln.modelData.t)
-                                lyr.manual = 0
-                            }
-                        }
-                        HoverHandler { enabled: ln.inBand && ls.lyrStatus === "synced"; cursorShape: Qt.PointingHandCursor }
-                    }
-                }
-            }
-        }
-        MorphText {
-            anchors.centerIn: parent
-            horizontalAlignment: Text.AlignHCenter
-            visible: ls.lyrStatus === "loading" || ls.lyrStatus === "none" || ls.lyrStatus === "instrumental" || ls.lyrStatus === "offline"
-            text: ls.lyrStatus === "loading" ? I18n.tr("Loading lyrics…") : (ls.lyrStatus === "instrumental" ? I18n.tr("Instrumental")
-                  : (ls.lyrStatus === "offline" ? "Lyrics are unavailable right now" : "No lyrics for this song"))
-            color: Qt.rgba(1, 1, 1, 0.55)
-            font.family: ls.fam; font.pixelSize: 20 * ls.u; font.weight: Font.DemiBold
-        }
+        transformOrigin: ls.artMode && ls.lyricsMode ? Item.Left : media.atTop ? Item.Top : Item.Bottom
+        scale: 0.94 + ls.lyrT * 0.06
     }
 }

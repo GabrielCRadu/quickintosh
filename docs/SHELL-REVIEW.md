@@ -291,3 +291,13 @@ O componente `MediaBackdrop` mantém a textura do vidro separada do conteúdo vi
 Os 120 quadros do fundo e os 72 da transição de capas coincidiram pixel a pixel. Passaram 195 testes, a instalação limpa, a atualização e a restauração isoladas. Os 44 shaders compilados permaneceram idênticos. O vídeo de teste foi decodificado por software após a falha da inicialização VA-API nos dois pacotes.
 
 Com a foto local e a animação em tempo real, o teste alternou abertura e fechamento a cada 50 capturas a 150% no tema escuro. Cada execução descartou 50 capturas de aquecimento e mediu 150 intervalos entre retornos de `grabToImage` sem salvar PNGs. Em 300 amostras por pacote, a mediana permaneceu em 16 ms e o percentil 95 em 19 ms. A média passou de 16,06 para 16,05 ms. Esse ensaio não mede a decodificação do vídeo.
+
+## Texto sincronizado do painel de mídia
+
+A cena `CueReview` usa dez etiquetas fictícias, incluindo uma pausa, sem consultar provedores externos. O manifesto SHA-256 da referência em `748275f0` é `d8c19aae52b007e9a8d411213f2d158ec3aee1980587c445714a3cd59e0c4fb1`. As capturas mostram a abertura do painel, o avanço para outra linha, a disposição lateral com a capa e o retorno ao texto simples. Cada sequência registra 0%, 25%, 50%, 75% e 100% nos temas claro e escuro, a 100%, 125%, 150% e 200%. O avanço usa 500 ms e as mudanças de disposição usam 650 ms.
+
+O componente `CueSheet` concentra o destaque, o desfoque das linhas próximas, as pausas e a navegação. Só as linhas vazias carregam a animação de pausa. O leitor de horários em `LyricsTiming.js` agora atende também à tela de bloqueio, preservando ali as marcações internas literais e os intervalos sem texto. Os testes cobrem horários repetidos, estados de resposta e filtragem de metadados. O ensaio de interação em janela isolada verifica os cliques, o bloqueio da navegação sem permissão para avançar, a rolagem manual e o retorno automático.
+
+Os 160 quadros do pacote coincidiram pixel a pixel com a referência. Passaram 203 testes em conjunto e o teste separado de interação com `CueSheet`. A instalação limpa, a atualização e a restauração isoladas passaram e os 44 shaders compilados permaneceram idênticos.
+
+No ensaio com 80 linhas sintéticas, o relógio de reprodução mudou a cada 25 capturas, alternando entre 0, 25, 50 e 75 segundos. O teste mediu o intervalo entre retornos de `grabToImage` no tema escuro a 150%, descartando 50 capturas iniciais por execução. Em 300 amostras por pacote, a mediana passou de 20 para 17 ms e o percentil 95 de 35 para 33 ms. A medição inclui a leitura dos pixels e se limita a essa cena.

@@ -4,13 +4,17 @@ function seconds(minutes, value) {
     return Number(minutes) * 60 + Number(value);
 }
 
-function parseLrc(value) {
+function parseLrc(value, lineOnly) {
     var result = [];
     String(value || '').split(/\r?\n/).forEach(function(row) {
         var stamps = [], match, pattern = /\[(\d+):(\d+(?:\.\d+)?)\]/g;
         while ((match = pattern.exec(row)) !== null) stamps.push(seconds(match[1], match[2]));
         if (!stamps.length) return;
         var body = row.replace(/\[[^\]]*\]/g, '').trim();
+        if (lineOnly) {
+            stamps.forEach(function(t) { result.push({t: t, text: body}); });
+            return;
+        }
         var words = [], previous = null, cursor = 0;
         pattern = /<(\d+):(\d+(?:\.\d+)?)>/g;
         while ((match = pattern.exec(body)) !== null) {
@@ -46,4 +50,22 @@ function markup(line, position) {
     return line.words.map(function(word) {
         return '<span style="color:' + (Number(position) + 0.02 >= word.t ? '#ffffff' : '#88888e') + '">' + escaped(word.text) + '</span>';
     }).join('');
+}
+
+// The lock screen follows whole rows, including empty intervals, and keeps
+// the literal text of inline tags. Only role labels at the start are hidden.
+function lockCaptions(raw) {
+    var payload;
+    try { payload = JSON.parse(raw); } catch (_) { payload = null; }
+    if (!payload) return {status: "none", lines: []};
+    if (typeof payload.synced === "string" && payload.synced.length) {
+        var roles = /^(?:producer|lyricist|composer|lyrics|composed|written|op|sp|制作人|作词|作曲|编曲|混音|母带|制作|和声|吉他|贝斯|鼓|录音|监制|出品|发行)\s*[:：]/i;
+        var cues = parseLrc(payload.synced, true).filter(function(row) { return !roles.test(row.text); });
+        return {status: cues.length ? "synced" : "none", lines: cues};
+    }
+    if (typeof payload.plain === "string" && payload.plain.length) {
+        var rows = payload.plain.split("\n").map(function(body) { return {t: -1, text: body.trim()}; });
+        return {status: "plain", lines: rows};
+    }
+    return {status: payload.retry ? "retry" : payload.instrumental ? "instrumental" : "none", lines: []};
 }

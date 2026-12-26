@@ -32,4 +32,20 @@ class LyricsTimingTests(unittest.TestCase):
   self.assertEqual(self.parse('[ar:Fixture]\nUntimed line\n'),[])
   self.assertEqual(self.evaluate('markup({text:"<literal>"},123)'),'&lt;literal&gt;')
 
+ def test_lock_screen_keeps_empty_intervals_and_literal_inline_tags(self):
+  raw = {'synced': '[00:04][00:01]<00:01.5>A\r\n[00:02]\n[00:02]B\n[00:03]Producer: X\n[00:05]作曲：Y'}
+  result = self.evaluate('lockCaptions(' + json.dumps(json.dumps(raw)) + ')')
+  self.assertEqual(result, {'status': 'synced', 'lines': [
+   {'t': 1, 'text': '<00:01.5>A'}, {'t': 2, 'text': ''},
+   {'t': 2, 'text': 'B'}, {'t': 4, 'text': '<00:01.5>A'}]})
+
+ def test_lock_screen_response_states(self):
+  for raw, status in [('null', 'none'), ('{', 'none'), ('{"retry":true}', 'retry'),
+                      ('{"synced":"[ar:X]"}', 'none'), ('{"instrumental":true}', 'instrumental')]:
+   with self.subTest(raw=raw):
+    self.assertEqual(self.evaluate('lockCaptions(' + json.dumps(raw) + ')'), {'status': status, 'lines': []})
+  raw = json.dumps({'plain': ' A \r\n\n B '})
+  self.assertEqual(self.evaluate('lockCaptions(' + json.dumps(raw) + ')'),
+                   {'status': 'plain', 'lines': [{'t': -1, 'text': t} for t in ['A', '', 'B']]})
+
 if __name__=='__main__':unittest.main()
