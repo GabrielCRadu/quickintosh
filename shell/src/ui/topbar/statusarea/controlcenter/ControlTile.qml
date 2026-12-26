@@ -30,6 +30,7 @@ BoxGlass {
     property bool available: true
     property int travel: ShellMotion.spatial()
     enabled: !ControlCatalog.isLeaving(widgetId) && (!covered || !!panel?.busy || editing)
+    property bool shadePanel: true
     property bool hoverFx: true
     property bool isPressed: false
     property real zoom: 1
@@ -96,7 +97,7 @@ BoxGlass {
     Rectangle {
         anchors.fill: parent
         radius: tile.radius
-        visible: !!tile.panel?.busy
+        visible: tile.shadePanel && !!tile.panel?.busy
         color: Qt.alpha(Theme.isLight ? "#f7f7fa" : "#202025", Theme.plainSurfaces ? 1 : 0.68)
         border.width: 1
         border.color: Qt.alpha(Theme.ink(tile, false), 0.14)

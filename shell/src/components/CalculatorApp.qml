@@ -206,7 +206,9 @@ Scope {
   visible:app.opened
   title:'Quickintosh Calculator'
   color:'transparent'
-  readonly property int sidebarWidth:app.historyShown ? Math.min(280,Math.max(0,width-330)):0
+  property real historyExtent:app.historyShown ? 280:0
+  Behavior on historyExtent {NumberAnimation{duration:app.motion ? 200:0;easing.type:Easing.OutCubic}}
+  readonly property int sidebarWidth:Math.min(Math.round(historyExtent),Math.max(0,width-330))
   readonly property int mainWidth:app.state.mode==='notes' ? 640:app.state.mode==='scientific' ? 770:app.state.mode==='programmer' ? 590:330
   readonly property int preferredWidth:mainWidth+(app.historyShown ? 280:0)
   readonly property int preferredHeight:app.state.mode==='notes' ? 570:app.state.mode==='programmer' ? 680:app.converting ? 720:app.state.rpn ? 650:570
@@ -234,17 +236,19 @@ Scope {
     else if(event.key===Qt.Key_H){app.historyShown=!app.historyShown;event.accepted=true}
    }
 
-   color:window.sidebarWidth > 0 ? "transparent" : Theme.plainSurfaces ? (app.light ? '#e8e8eb':'#292b31'):(app.light ? '#85e8e8ed':'#50232730')
+   // Only the history column exposes the compositor's glass material.
+   readonly property color bodyColor:app.light ? '#f6f6f8':'#222225'
+   readonly property bool solid:Theme.plainSurfaces || SettingsPreferences.accessibility.increaseContrast || SettingsPreferences.accessibility.reduceTransparency
+   color:window.sidebarWidth===0 || solid ? bodyColor:'transparent'
    Rectangle {
     anchors.fill:parent;anchors.leftMargin:window.sidebarWidth
     visible:window.sidebarWidth>0
-    radius:19;color:app.light ? '#f6f6f8':'#222225'
+    radius:19;topLeftRadius:0;bottomLeftRadius:0;color:parent.bodyColor
    }
    Rectangle {
     x:8;y:8;width:Math.max(0,window.sidebarWidth-16);height:parent.height-16
     visible:width>0;radius:22
-    color:Qt.alpha(app.light ? '#f5f6fa':'#242429',Theme.plainSurfaces || SettingsPreferences.accessibility.increaseContrast || SettingsPreferences.accessibility.reduceTransparency ? 1 :
-         (app.light ? .78 : .72) + (app.light ? .20 : .24) * (ShellConfig.options.appearance.glassElements?.['*']?.tintAlpha ?? (app.light ? ShellConfig.options.appearance.glassTintLight : ShellConfig.options.appearance.glassTintDark)))
+    color:Qt.alpha(app.light ? '#f5f6fa':'#17171b',parent.solid ? 1 : Math.max(.012,Theme.glassTintFor('*').a))
     border.width:1;border.color:app.light ? '#19000000':'#20ffffff'
    }
    border.width:1;border.color:app.light ? '#50000000':'#55ffffff'
@@ -287,15 +291,24 @@ Scope {
      showMaximize:true;allowZoom:false
      onCloseRequested:app.opened=false
     }
+    SmallButton {
+     id:clearHistory
+     visible:window.sidebarWidth>=186
+     anchors.left:windowControls.right;anchors.leftMargin:16;anchors.verticalCenter:parent.verticalCenter
+     label:'';iconSource:app.symbols+'delete_outline.png'
+     enabled:app.state.history.length>0
+     Accessible.name:app.tr('Clear history')
+     onClicked:clearHistoryDialog.open()
+    }
     ToolbarButton{anchors.left:parent.left;anchors.leftMargin:Math.max(94,window.sidebarWidth-52);artwork:'layout';fallback:'view_sidebar';Accessible.name:app.tr('Show History');onClicked:app.historyShown=!app.historyShown}
     ToolbarButton{anchors.right:parent.right;anchors.rightMargin:12;artwork:'calculator';fallback:'calculate';Accessible.name:app.tr('Calculator');onClicked:modeMenu.open()}
    }
    Item {
-    id:sidebar;visible:width>0;width:window.sidebarWidth;Behavior on width{NumberAnimation{duration:app.motion ? 200:0;easing.type:Easing.OutCubic}}
+    id:sidebar;visible:width>0;width:window.sidebarWidth;clip:true
     anchors{left:parent.left;top:titlebar.bottom;bottom:parent.bottom}
     Text{visible:app.state.history.length===0;anchors.centerIn:parent;text:app.tr('No calculations yet');color:app.secondaryInk;font.family:'SF Pro Text';font.pixelSize:13}
     ListView{
-     id:history;anchors{fill:parent;margins:16;topMargin:35;bottomMargin:15}clip:true;spacing:0
+     id:history;anchors{fill:parent;margins:16;topMargin:4;bottomMargin:15}clip:true;spacing:0
      model:app.history
      section.delegate:Text{required property string section;text:section;color:app.secondaryInk;font.family:'SF Pro Display';font.pixelSize:16;font.weight:Font.DemiBold;height:34;verticalAlignment:Text.AlignVCenter;leftPadding:12}
      section.property:'group';section.criteria:ViewSection.FullString
@@ -312,8 +325,6 @@ Scope {
      }
      ScrollIndicator.vertical:ScrollIndicator{}
     }
-    SmallButton{x:12;y:0;label:app.tr('History');enabled:false}
-    SmallButton{anchors.right:parent.right;anchors.rightMargin:10;y:0;label:'';iconSource:Quickshell.shellDir+'/assets/organizer/delete_outline.png';enabled:app.state.history.length>0;Accessible.name:app.tr('Clear history');onClicked:clearHistoryDialog.open()}
    }
    Flickable {
     id:main;anchors{left:sidebar.right;right:parent.right;top:titlebar.bottom;bottom:parent.bottom}

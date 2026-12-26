@@ -1,7 +1,6 @@
 import qs.startup as Startup
 import qs as PadUI
 import QtQuick
-import QtQuick.Controls as Controls
 import Quickshell
 import Quickshell.Wayland
 import Quickshell.Io
@@ -1098,8 +1097,6 @@ Scope {
                             }
                             PressArea {
                                 hoverEnabled: true
-                                Controls.ToolTip.visible: containsMouse && !night.available
-                                Controls.ToolTip.text: I18n.tr("Night Shift") + " · " + I18n.tr("Unavailable")
                                 onActivated: NightShift.toggle()
                             }
                         }
@@ -1148,15 +1145,11 @@ Scope {
                         ClockTile {
                             panel: timerPanel
                             id: timerTile
+                            shadePanel: Theme.plainSurfaces || SettingsPreferences.accessibility.reduceTransparency || SettingsPreferences.accessibility.increaseContrast
                             Accessible.name: I18n.tr("Timer")
                             Accessible.role: Accessible.Button
                             Accessible.onPressAction: timerPanel.opened = true
-                            Controls.ToolTip.visible: timerHover.hovered && !timerPanel.busy
-                            Controls.ToolTip.delay: 350
-                            Controls.ToolTip.text: TimerState.firing ? I18n.tr("Done") : TimerState.totalMs > 0
-                                ? TimerState.formatRemaining(TimerState.remainingMs) : I18n.tr("Timer")
                             face: [
-                                HoverHandler { id: timerHover },
                                 Fading {
                                     anchors.fill: parent
                                     shown: !timerPanel.busy
