@@ -1,42 +1,33 @@
+pragma ComponentBehavior: Bound
 import QtQuick
+import QtQuick.Controls.impl as Controls
 
-Canvas {
-    id: g
+Item {
+    id: mark
     required property string kind
-    property color color: "#FF9F0A"
-    width: 16; height: 16
-    antialiasing: true
-    onKindChanged: requestPaint()
-    onColorChanged: requestPaint()
-    onWidthChanged: requestPaint()
-    onHeightChanged: requestPaint()
-    onPaint: {
-        var c = getContext("2d");
-        c.reset();
-        var s = Math.min(width, height) / 20;
-        c.scale(s, s);
-        c.fillStyle = color; c.strokeStyle = color;
-        c.lineCap = "round"; c.lineJoin = "round";
-        var PI = Math.PI;
-        function cut(fn) { c.save(); c.globalCompositeOperation = "destination-out"; c.strokeStyle = "black"; c.fillStyle = "black"; fn(); c.restore(); }
-        if (kind === "stopwatch") {
-            c.beginPath(); c.roundedRect(7.6, 0.8, 4.8, 2.2, 0.9, 0.9); c.fill();
-            c.lineWidth = 1.9; c.beginPath(); c.moveTo(10, 2.6); c.lineTo(10, 4.4); c.stroke();
-            c.save(); c.translate(16.4, 5.4); c.rotate(PI / 4); c.beginPath(); c.roundedRect(-1.2, -0.9, 2.4, 1.8, 0.6, 0.6); c.fill(); c.restore();
-            c.beginPath(); c.arc(10, 11.6, 7.6, 0, PI * 2); c.fill();
-            cut(function () { c.lineWidth = 1.7; c.beginPath(); c.moveTo(10, 11.6); c.lineTo(10, 6.6); c.stroke(); c.beginPath(); c.arc(10, 11.6, 1.3, 0, PI * 2); c.fill(); });
-        } else if (kind === "quote") {
-            c.beginPath(); c.arc(5.2, 12.2, 3.6, 0, PI * 2); c.fill();
-            c.beginPath(); c.arc(14.6, 12.2, 3.6, 0, PI * 2); c.fill();
-            c.lineWidth = 2.2;
-            c.beginPath(); c.moveTo(8.8, 12.2); c.quadraticCurveTo(8.8, 5.2, 4.4, 4.4); c.stroke();
-            c.beginPath(); c.moveTo(18.2, 12.2); c.quadraticCurveTo(18.2, 5.2, 13.8, 4.4); c.stroke();
-        } else if (kind === "timer") {
-            c.lineWidth = 1.9;
-            c.beginPath(); c.arc(10, 10.5, 7.6, -PI / 2 + 0.38, -PI / 2 + PI * 2 - 0.02); c.stroke();
-            c.beginPath(); c.moveTo(10, 2.9); c.lineTo(10, 5.6); c.stroke();
-            c.beginPath(); c.moveTo(10, 10.5); c.lineTo(6.6, 6.9); c.stroke();
-            c.beginPath(); c.arc(10, 10.5, 1.3, 0, PI * 2); c.fill();
+    property color color: "#ff9f0a"
+    implicitWidth: 16
+    implicitHeight: 16
+    readonly property real side: Math.min(width, height)
+    readonly property bool quotation: kind === "quote"
+    readonly property string file: {
+        switch (kind) {
+        case "timer": return "av_timer"
+        case "stopwatch": return "timer"
+        case "quote": return "format_quote"
+        default: return ""
         }
+    }
+
+    Controls.IconImage {
+        visible: mark.file.length > 0
+        anchors.centerIn: parent
+        width: mark.side * (mark.quotation ? 1.29 : mark.kind === "timer" ? 1.14 : 1.04)
+        height: width
+        sourceSize: Qt.size(96, 96)
+        source: mark.file ? Qt.resolvedUrl("../../assets/icons/widgets/" + mark.file + ".png") : ""
+        color: mark.color
+        mipmap: true
+        mirrorVertically: mark.quotation
     }
 }

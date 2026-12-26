@@ -457,3 +457,22 @@ Passaram os 220 testes, a instalação limpa, a atualização e a restauração 
 Em 14 fragmentos GLSL, os três trios que coincidem com os 15 arquivos externos mais próximos se resumem às declarações de coordenadas de textura, saída de cor, bloco de uniformes, matriz e opacidade do Qt. A triagem continua incluindo esses resultados. Em `TimerPanel.qml` as coincidências são declarações do delegado e âncoras. Em `ExtraAGlyph.qml` são notificações de redesenho e em `Glass.qml`, propriedades da interface e parâmetros iniciais. Esses dados, por si só, não determinam a origem do restante dos arquivos.
 
 Ainda requerem análise o painel de mídia e o gradiente da tela de bloqueio, os ícones de relógio e as adaptações documentadas da navegação dos Ajustes. A troca dos botões do widget não dispensa os avisos de terceiros.
+
+## Relógios, citações e botão de letras em relação a def78a58
+
+O cronômetro e o temporizador usam respectivamente os PNGs `image/timer` e `av/av_timer`. O widget de citação mostra `editor/format_quote` invertido verticalmente. O botão de letras combina as aspas com `communication/chat_bubble_outline`. Os quatro arquivos de [Material Design Icons](https://github.com/google/material-design-icons/tree/10ecc14790612ca8fd164e3f4ffe9c16fc50d5b7/png) seguem o caminho `png/{categoria}/{nome}/materialiconsround/48dp/2x/round_{nome}_black_48dp.png`. A distribuição inclui a licença Apache 2.0. As aspas ficaram mais quadradas e o temporizador ganhou marcadores.
+
+O painel mantém o último reprodutor durante a saída. A área clicável das letras preserva a margem de quatro pixels lógicos e ganhou um nome e estado acessíveis. Após a última captura, a cena aciona o botão duas vezes e verifica os modos da capa e da letra. Ao desconectar o reprodutor simulado, verifica também o início da saída do painel e a referência da faixa.
+
+As duas cenas cobrem temas claro e escuro e escalas de 100%, 125%, 150% e 200%. O verificador `python tools/visual/check_caption_icons.py CENA REFERENCIA CANDIDATO` confere os hashes, as dimensões e todos os pixels fora das regiões dos ícones.
+
+| Cena | SHA-256 do manifesto de referência | Quadros idênticos fora dos ícones | Máxima fração alterada no quadro inteiro |
+| --- | --- | ---: | ---: |
+| `symbols` · três tamanhos e cinco opacidades | `766e3439e1a08b986a21fddc3197be790253c150894d01f8256487b83ace267b` | 35/40 | 0,62314% |
+| `caption` · abertura, avanço, painel lateral e texto simples | `6b0893b3ef325a7077edd67a84a49d2a37b25dee3d8b6bf561db32e029f3bca2` | 160/160 | 0,04273% |
+
+A comparação integral detectou os novos PNGs em todos os 200 quadros. Fora dos nove ícones dos widgets, a comparação estrita falhou somente no tema escuro a 150%, com diferença máxima de um nível por canal em uma coluna do ícone de fones. Os 160 quadros das letras incluem 0, 25, 50, 75 e 100% de cada transição. Nenhum pixel fora do botão mudou.
+
+Passaram os 220 testes e as operações de instalação limpa, atualização e restauração em diretórios temporários. Os 44 shaders compilados permaneceram idênticos.
+
+No tema escuro a 150%, a cena avançou a letra a cada 25 capturas. Medimos 600 intervalos entre retornos de `grabToImage` por pacote, descartando 50 por execução e invertendo a ordem na segunda série. A mediana caiu de 21 para 20 ms e a média de 23,56 para 21,01 ms. O percentil 95 subiu de 34 para 36 ms. A variação entre execuções não permite excluir uma regressão nos quadros mais lentos.

@@ -178,6 +178,25 @@ ShellRoot {
             else { sample = -2; driver.step(500) }
         })) Qt.exit(3)
     }
+    function checkCaptionButton() {
+        const timeline = panel.timeline
+        const card = timeline.parent
+        function click() {
+            pointer.mouseClick(card, card.width - 32 * panel.u,
+                               timeline.y + timeline.height + 23 * panel.u)
+        }
+        // The last capture has text open and the album closed.
+        click()
+        if (panel.showText || panel.showArtwork) { Qt.exit(16); return }
+        click()
+        if (!panel.lyricsMode || !panel.artMode) { Qt.exit(17); return }
+        panel.player = null
+        if (panel.showText || panel.showArtwork || card.presented || timeline.player !== fixture) {
+            Qt.exit(18)
+            return
+        }
+        Qt.quit()
+    }
     function captionStep() {
         const times = phase === 1 ? [0, 125, 250, 375, 500] : [0, 163, 325, 488, 650]
         if (sample < 0) {
@@ -211,7 +230,7 @@ ShellRoot {
         if (!scene.grabToImage(result => {
             if (!result.saveToFile(Quickshell.env("REVIEW_PATH") + "/" + file)) { Qt.exit(2); return }
             if (++sample < 5) driver.step(times[sample] - times[sample - 1])
-            else if (++phase === 4) Qt.quit()
+            else if (++phase === 4) checkCaptionButton()
             else { sample = -2; driver.step(900) }
         })) Qt.exit(3)
     }

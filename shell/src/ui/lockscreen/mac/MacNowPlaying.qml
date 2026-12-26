@@ -1,4 +1,5 @@
 import QtQuick
+import QtQuick.Controls.impl as Controls
 import Quickshell
 import Quickshell.Services.Mpris
 import qs.services
@@ -33,9 +34,9 @@ Item {
     }
 
     property string rejectedCover:""
-    readonly property string requestedCover:MprisState.artworkFor(media.pl)
+    readonly property string requestedCover:MprisState.artworkFor(ls.displayPlayer)
     onRequestedCoverChanged:rejectedCover=""
-    readonly property string coverUrl:requestedCover===rejectedCover ? MprisState.applicationArtFor(media.pl):requestedCover
+    readonly property string coverUrl:requestedCover===rejectedCover ? MprisState.applicationArtFor(ls.displayPlayer):requestedCover
     AlbumTransition {
         id: covers
         url: ls.coverUrl
@@ -54,6 +55,20 @@ Item {
         return available.find(entry => entry.isPlaying) || available.find(entry => entry.trackTitle) || null
     }
     readonly property bool hasMedia: !!player?.trackTitle
+    // Keep the previous track during the exit animation when MPRIS disappears.
+    property var displayPlayer: null
+    Binding on displayPlayer {
+        when: !!ls.player
+        value: ls.player
+        restoreMode: Binding.RestoreNone
+    }
+
+    function toggleCaptions() {
+        showText = !showText
+        showArtwork = showText
+        if (lyricsMode && ["idle", "none"].includes(lyrStatus)) captions.request()
+    }
+
     readonly property bool canExpand: hasMedia && isPrimary && !leaving
     readonly property bool artMode: canExpand && showArtwork
     readonly property bool lyricsMode: canExpand && showText
@@ -91,22 +106,26 @@ Item {
         upper: 0.075 * ls.height + ls.clock.height + 22 * unit + Math.max(coverSpace, textSpace)
         lower: ls.login.y - height - 26 * unit
 
-        property var pl: null
-        Connections { target: ls; function onPlayerChanged() { if (ls.player) media.pl = ls.player; } }
-        Component.onCompleted: pl = ls.player
-
         Glass {
-            anchors.fill: parent
-            src: backdrop.texture; frame: ls
-            cornerR: 28 * ls.u; thickness: 26; tint: 0.48; shadowAmt: 0.55
+            frame: ls
+            src: backdrop.texture
+            anchors.fill: media
+            tint: 0.48
+            shadowAmt: 0.55
+            thickness: 26
+            cornerR: media.unit * 28
         }
-        HoverHandler { id: mediaHover }
+
+        HoverHandler { id: hover }
         Rectangle {
-            anchors.horizontalCenter: parent.horizontalCenter
-            y: 6 * ls.u
-            width: 34 * ls.u; height: 4 * ls.u; radius: height / 2
+            readonly property real restingOpacity: hover.hovered ? 0.35 : 0
+            opacity: media.dragging ? 0.7 : restingOpacity
+            width: media.unit * 34
+            height: media.unit * 4
+            anchors.horizontalCenter: media.horizontalCenter
+            y: media.unit * 6
+            radius: height / 2
             color: "white"
-            opacity: media.dragging ? 0.7 : (mediaHover.hovered ? 0.35 : 0)
             Behavior on opacity { NumberAnimation { duration: 220 } }
         }
 
@@ -114,7 +133,7 @@ Item {
             id: header
             card: media
             album: covers
-            player: media.pl
+            player: ls.displayPlayer
             family: ls.fam
             unit: media.unit
             centered: ls.artMode
@@ -127,7 +146,7 @@ Item {
             id: scrub
             unit: ls.u
             family: ls.fam
-            player: media.pl
+            player: ls.displayPlayer
             tracking: ls.lyricsMode || ls.lyrT > 0.01
             x: header.edge
             width: media.width - 2 * header.edge
@@ -135,59 +154,63 @@ Item {
             height: 16 * ls.u
         }
 
-        Item {
-            id: lyrBtn
-            x: media.width - 16 * ls.u - width
-            y: scrub.y + scrub.height + 6 * ls.u
-            width: 32 * ls.u; height: 34 * ls.u
-            readonly property bool active: ls.showText
-            opacity: ls.lyrStatus === "none" || ls.lyrStatus === "instrumental" ? 0.4 : 1
-            Rectangle {
-                anchors.centerIn: parent
-                width: 30 * ls.u; height: width; radius: 9 * ls.u
-                color: lyrBtn.active ? Qt.rgba(1, 1, 1, 0.92) : Qt.rgba(1, 1, 1, lyrMa.containsMouse ? 0.14 : 0)
-                scale: lyrMa.pressed ? 0.88 : 1
-                Behavior on color { ColorAnimation { duration: 220 } }
-                Behavior on scale { NumberAnimation { duration: 240; easing.type: Easing.OutQuint } }
-                Canvas {
-                    id: quoteIcon
-                    anchors.centerIn: parent
-                    width: 18 * ls.u; height: width
-                    property color ink: lyrBtn.active ? "#1c1c1e" : "white"
-                    onInkChanged: requestPaint()
-                    onWidthChanged: requestPaint()
-                    onPaint: {
-                        var c = getContext("2d"); c.reset();
-                        var s = width / 18; c.scale(s, s);
-                        c.fillStyle = ink; c.strokeStyle = ink; c.lineWidth = 1.5; c.lineJoin = "round";
-                        c.beginPath();
-                        c.moveTo(4.5, 2.5); c.lineTo(13.5, 2.5); c.arcTo(16, 2.5, 16, 5, 2.5); c.lineTo(16, 10.5); c.arcTo(16, 13, 13.5, 13, 2.5);
-                        c.lineTo(8, 13); c.lineTo(4.6, 15.8); c.lineTo(4.6, 13); c.arcTo(2, 13, 2, 10.5, 2.5); c.lineTo(2, 5); c.arcTo(2, 2.5, 4.5, 2.5, 2.5);
-                        c.closePath(); c.stroke();
-                        function q(x) { c.beginPath(); c.arc(x, 7, 1.35, 0, Math.PI * 2); c.fill(); c.beginPath(); c.moveTo(x + 1.2, 7); c.quadraticCurveTo(x + 1.3, 9.6, x - 0.6, 10.4); c.stroke(); }
-                        q(6.6); q(10.8);
-                    }
-                }
-            }
-            MouseArea {
-                id: lyrMa
-                anchors.fill: parent; anchors.margins: -4
-                hoverEnabled: true
-                cursorShape: Qt.PointingHandCursor
-                onClicked: {
-                    const opening = !ls.showText
-                    ls.showArtwork = opening
-                    ls.showText = opening
-                    if (ls.lyricsMode && (ls.lyrStatus === "idle" || ls.lyrStatus === "none")) captions.request()
-                }
-            }
-        }
-
+        readonly property real controlsY: scrub.y + scrub.height + unit * 6
         PlaybackControls {
-            anchors.horizontalCenter: parent.horizontalCenter
-            y: lyrBtn.y
-            unit: ls.u
-            player: media.pl
+            unit: media.unit
+            player: ls.displayPlayer
+            anchors.horizontalCenter: media.horizontalCenter
+            y: media.controlsY
+        }
+        MouseArea {
+            id: captionsButton
+            readonly property real padding: 4
+            readonly property real unit: media.unit
+            readonly property color ink: ls.showText ? "#1c1c1e" : "white"
+            width: 32 * unit + 2 * padding
+            height: 34 * unit + 2 * padding
+            x: media.width - width - 16 * unit + padding
+            y: media.controlsY - padding
+            hoverEnabled: true
+            cursorShape: Qt.PointingHandCursor
+            opacity: ["none", "instrumental"].includes(ls.lyrStatus) ? 0.4 : 1
+            onClicked: ls.toggleCaptions()
+            Accessible.role: Accessible.Button
+            Accessible.name: I18n.tr("Lyrics")
+            Accessible.checkable: true
+            Accessible.checked: ls.showText
+            Accessible.onPressAction: ls.toggleCaptions()
+
+            Rectangle {
+                anchors.centerIn: captionsButton
+                width: captionsButton.unit * 30
+                height: width
+                radius: width * 0.3
+                readonly property real highlight: captionsButton.containsMouse ? 0.14 : 0
+                color: Qt.rgba(1, 1, 1, ls.showText ? 0.92 : highlight)
+                scale: captionsButton.pressed ? 0.88 : 1
+                Behavior on scale {
+                    NumberAnimation { easing.type: Easing.OutQuint; duration: 240 }
+                }
+                Behavior on color { ColorAnimation { duration: 220 } }
+
+                Controls.IconImage {
+                    anchors.centerIn: parent
+                    width: 18.5 * captionsButton.unit
+                    height: width
+                    color: captionsButton.ink
+                    source: "../../../assets/icons/widgets/chat_bubble_outline.png"
+                    mipmap: true
+                }
+                Controls.IconImage {
+                    anchors.centerIn: parent
+                    anchors.verticalCenterOffset: -captionsButton.unit
+                    width: 11 * captionsButton.unit
+                    height: width
+                    color: captionsButton.ink
+                    source: "../../../assets/icons/widgets/format_quote.png"
+                    mipmap: true
+                }
+            }
         }
     }
 
@@ -211,7 +234,7 @@ Item {
         lines: ls.lyrLines
         selected: ls.lyrCur
         status: ls.lyrStatus
-        seekable: !!media.pl?.canSeek
+        seekable: !!ls.displayPlayer?.canSeek
         onJump: seconds => scrub.seek(seconds)
 
         readonly property real margin: 24 * unit
