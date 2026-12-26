@@ -2,6 +2,8 @@ BarLogo BarLogo.qml
 CFClippingRect CFClippingRect.qml
 CFSlider CFSlider.qml
 WifiSwitch WifiSwitch.qml
+WifiActions WifiActions.qml
+WifiNetworkRow WifiNetworkRow.qml
 CFText CFText.qml
 CFVI CFVI.qml
 GalleryFrame GalleryFrame.qml

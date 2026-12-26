@@ -283,6 +283,8 @@ def check_frames(output, scale, scene, steps):
                     if abs((red - background) / (ink - background) - expected) > .02:
                         raise ValueError(f'Incorrect edge opacity in {frame} at {y}: {red}')
             w, h = (800, 680) if scene == 'InstallerReview' else (480, 560)
+            if scene == "WifiReview":
+                w, h = 1080, 720
             if scene == "DashboardReview":
                 w = 760
             if scene == 'PlayerWidgetReview':

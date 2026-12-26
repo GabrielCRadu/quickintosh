@@ -22,7 +22,7 @@ class WifiRefresh(unittest.TestCase):
 import Quickshell
 Scope{
  QtObject{id:network;property bool busy:false;property bool wifiEnabled:true;property bool wifiAvailable:true;property int reads:0;function refresh(){++reads}}
- Item{id:root;property string _passwordForSSID:"";property var _ctxNet:null;property bool _detailsOpen:false
+ Item{id:root;QtObject{id:wifi;property bool interacting:false} property bool _detailsOpen:false;property bool _manualJoinOpen:false
 '''+self.timer(name).replace('NetworkManager.','network.').replace('!!QsWindow.window && QsWindow.window.visible','pageWindow.shown')+'''
  }
  QtObject{id:pageWindow;property bool shown:true}
@@ -52,6 +52,26 @@ Scope{
   shown,hidden,back=self.phases(self.count('ui/settings/pages/WifiPage.qml',self.PHASES%
    'if(step===1)pageWindow.shown=false;if(step===2)pageWindow.shown=true;if(step===3)Qt.quit()'))
   self.assertGreaterEqual(shown,6);self.assertEqual(hidden,0);self.assertGreaterEqual(back,6)
+
+ def test_settings_waits_for_credentials_and_dialogs(self):
+  output = self.count('ui/settings/pages/WifiPage.qml', """
+ Timer {
+  property int step:0
+  interval:500;running:true;repeat:true
+  onTriggered:{
+   console.log("PHASE",step,network.reads)
+   network.reads=0
+   wifi.interacting=step===0
+   root._manualJoinOpen=step===1
+   root._detailsOpen=step===2
+   if(++step===5)Qt.quit()
+  }
+ }
+ """)
+  before,editing,manual,details,after=self.phases(output)
+  self.assertGreater(before,0)
+  self.assertEqual((editing,manual,details),(0,0,0))
+  self.assertGreater(after,0)
 
  def test_both_panels_say_when_they_are_open(self):
   self.assertRegex(self.read('shell.qml'),r'CCWifiPanel \{ opened: Panels\.wifiOpened \}')

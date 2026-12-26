@@ -2,6 +2,7 @@ import QtQuick
 import Quickshell
 import ReviewClock 1.0
 import qs.services
+import qs.ui.settings.pages as SettingsPages
 import qs.ui.topbar.statusarea.controlcenter.panels as ControlsPage
 
 ShellRoot {
@@ -14,14 +15,15 @@ ShellRoot {
     NumberAnimation on pulse { from: 0; to: 1; duration: 5000; loops: Animation.Infinite }
 
     PanelWindow {
-        implicitWidth: 480
-        implicitHeight: 560
+        implicitWidth: 1080
+        implicitHeight: 720
         anchors { top: true; left: true }
         Rectangle {
             id: scene
             anchors.fill: parent
             color: review.theme === "light" ? "#fafafa" : "#1c1c1e"
-            ControlsPage.CCWifiPanel { width: 360; anchors.centerIn: parent; opened: true }
+            ControlsPage.CCWifiPanel { width: 360; x: 60; anchors.verticalCenter: parent.verticalCenter; opened: true }
+            SettingsPages.WifiPage { x: 480; width: 600; height: scene.height }
         }
     }
     function advance() {

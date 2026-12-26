@@ -17,6 +17,7 @@ SHELL = ROOT/'shell/src'
 CFTEXT = SHELL/'components/CFText.qml'
 PANELS = [
     'ui/topbar/statusarea/controlcenter/panels/CCWifiPanel.qml',
+    'components/WifiNetworkRow.qml',
     'ui/topbar/statusarea/controlcenter/panels/CCBluetoothPanel.qml',
     'ui/topbar/statusarea/battery/BatteryPanel.qml',
     'ui/topbar/statusarea/volume/VolumePanel.qml',

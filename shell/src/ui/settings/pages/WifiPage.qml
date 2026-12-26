@@ -14,19 +14,7 @@ ContentPage {
     id: root
     signal navigate(string page)
 
-    readonly property int rowHeight: 44
-    readonly property int iconSize:  20
-
-    property string _passwordForSSID:   ""
-    property string _connectingSSID:    ""
-    property string _disconnectingSSID: ""
-    property var    _failedSSIDs:       ({})
-
-    readonly property var _knownNetworks: NetworkManager.networksKnown.filter(function(n) { return !n.active })
-    readonly property var _otherNetworks: NetworkManager.networks.filter(function(n) {
-        return !n.active && NetworkManager.networksKnown.indexOf(n) === -1
-    })
-
+    readonly property int iconSize: 20
     readonly property bool watching: visible && !!QsWindow.window && QsWindow.window.visible
 
     Timer {
@@ -34,33 +22,8 @@ ContentPage {
         running:  root.watching
         repeat:   true
         onTriggered: {
-            var interacting = root._passwordForSSID !== "" || root._ctxNet !== null || root._detailsOpen
+            const interacting = wifi.interacting || root._detailsOpen || root._manualJoinOpen
             if (!NetworkManager.busy && !interacting) NetworkManager.refresh()
-        }
-    }
-
-    Connections {
-        target: NetworkManager
-        function onActiveChanged() {
-            if (NetworkManager.active !== null) {
-                root._disconnectingSSID = ""
-                if (NetworkManager.active.ssid) {
-                    delete root._failedSSIDs[NetworkManager.active.ssid]
-                    root._failedSSIDsChanged()
-                }
-                root._passwordForSSID = ""
-            }
-        }
-        function onConnectionFailed(ssid, reason, message) {
-            root._passwordForSSID = ""
-        }
-        function onPasswordRequired(ssid) {
-            root._failedSSIDs[ssid] = true
-            root._failedSSIDsChanged()
-            root._passwordForSSID = ssid
-        }
-        function onBusyChanged() {
-            if (!NetworkManager.busy) root._connectingSSID = ""
         }
     }
 
@@ -103,12 +66,7 @@ ContentPage {
                 hoverEnabled: true
                 enabled: NetworkManager.active !== null
                 cursorShape: NetworkManager.active !== null ? Qt.PointingHandCursor : Qt.ArrowCursor
-                onClicked: {
-                    if (NetworkManager.active) {
-                        root._disconnectingSSID = NetworkManager.active.ssid
-                        NetworkManager.disconnectFromNetwork()
-                    }
-                }
+                onClicked: wifi.activate(NetworkManager.active)
             }
 
             Rectangle {
@@ -120,7 +78,7 @@ ContentPage {
 
                 ConnectionIcon {
                     anchors.centerIn: parent
-                    icon: NetworkManager.active ? root._signalIcon(NetworkManager.active) : "wifi/nm-signal-100-symbolic.png"
+                    icon: NetworkManager.active ? wifi.signalImage(NetworkManager.active) : "wifi/nm-signal-100-symbolic.png"
                     opacity: NetworkManager.active ? 1 : .28
                     size: root.iconSize
                     color: NetworkManager.active ? ConnectionIconContrast.activeInk : (Theme.isLight ? "#202125" : "#fff")
@@ -199,15 +157,16 @@ ContentPage {
 
     ContentSection {
         title: I18n.tr("Réseau connu")
-        visible: NetworkManager.wifiEnabled && root._knownNetworks.length > 0
+        visible: NetworkManager.wifiEnabled && wifi.saved.length > 0
 
         Repeater {
-            model: root._knownNetworks
-            delegate: NetRow {
+            model: NetworkManager.networksKnown
+            delegate: WifiNetworkRow {
                 required property var modelData
+                visible: !!modelData && !modelData.active
                 Layout.fillWidth: true
-                net: modelData
-                isActive: false
+                actions: wifi
+                point: modelData
             }
         }
     }
@@ -218,12 +177,12 @@ ContentPage {
 
         Repeater {
             id: _otherNets
-            model: root._otherNetworks
-            delegate: NetRow {
+            model: wifi.nearby
+            delegate: WifiNetworkRow {
                 required property var modelData
                 Layout.fillWidth: true
-                net: modelData
-                isActive: false
+                actions: wifi
+                point: modelData
             }
         }
 
@@ -317,28 +276,6 @@ ContentPage {
         }
     }
     Component.onCompleted: NetworkManager.refreshKnownNetworks()
-    function _signalIcon(net) {
-        var s = net ? (net.strength || 0) : 0
-        if (s >= 80) return "wifi/nm-signal-100-symbolic.svg"
-        if (s >= 55) return "wifi/nm-signal-66-symbolic.svg"
-        if (s >= 25) return "wifi/nm-signal-33-symbolic.svg"
-        return "wifi/nm-signal-0-symbolic.svg"
-    }
-
-    property var  _ctxNet: null
-    property real _ctxX: 0
-    property real _ctxY: 0
-
-    function openContextMenu(net, x, y) {
-        root._ctxNet = net
-        root._ctxX = x
-        root._ctxY = y
-    }
-
-    function closeContextMenu() {
-        root._ctxNet = null
-    }
-
     property bool _detailsOpen: false
 
     function openDetails(ssid) {
@@ -353,13 +290,11 @@ ContentPage {
 
     property bool   _manualJoinOpen: false
     property string _manualSSID:     ""
-    property string _manualPassword: ""
     property bool   _manualSecure:   true
     property bool   _manualError:    false
 
     function openManualJoin() {
         root._manualSSID     = ""
-        root._manualPassword = ""
         root._manualSecure   = true
         root._manualError    = false
         root._manualJoinOpen = true
@@ -369,259 +304,17 @@ ContentPage {
         root._manualJoinOpen = false
     }
 
-    function submitManualJoin() {
+    function submitManualJoin(key) {
+        if (NetworkManager.busy) return
         if (root._manualSSID.trim().length === 0) {
             root._manualError = true
             return
         }
-        root._connectingSSID = root._manualSSID
-        NetworkManager.connectToNetwork(root._manualSSID, root._manualSecure ? root._manualPassword : "")
+        wifi.join(root._manualSSID, root._manualSecure ? key : "")
         root.closeManualJoin()
     }
 
-    component NetRow: Item {
-        id: _nr
-        property var  net:      null
-        property bool isActive: false
-        property bool _hovered: false
-
-        readonly property string signalIcon: root._signalIcon(_nr.net)
-
-        readonly property bool _showPassword: !isActive
-                                              && net !== null
-                                              && net.isSecure
-                                              && root._passwordForSSID === net.ssid
-
-        readonly property string _failMsg: _nr.net ? NetworkManager.failureMessage(_nr.net.ssid) : ""
-        readonly property bool _showFailure: !isActive && !_showPassword && _failMsg !== ""
-
-        readonly property bool _showError: _nr.net
-                                           && root._failedSSIDs[_nr.net.ssid] === true
-                                           && _nr._showPassword
-
-        Layout.preferredHeight: _showPassword ? root.rowHeight + _pwArea.height
-                                              : _showFailure ? root.rowHeight + _failText.implicitHeight + 10 : root.rowHeight
-
-        Rectangle {
-            anchors.fill:    parent
-            anchors.margins: 4
-            radius:          10
-            color:           _nr._hovered && !_nr._showPassword ? "#15ffffff" : "transparent"
-        }
-
-        RowLayout {
-            id: _row
-            anchors.left:  parent.left
-            anchors.right: parent.right
-            anchors.top:   parent.top
-            height: root.rowHeight
-            spacing: 14
-
-            Rectangle {
-                Layout.preferredWidth: 30
-                Layout.preferredHeight: 30
-                radius: 15
-                color: _nr.isActive ? "#fff" : (Theme.isLight ? "#18000000" : "#25ffffff")
-
-                ConnectionIcon {
-                    anchors.centerIn: parent
-                    icon: _nr.signalIcon
-                    size: root.iconSize
-                    color: _nr.isActive ? ConnectionIconContrast.activeInk : (Theme.isLight ? "#202125" : "#fff")
-                }
-            }
-
-            CFText {font.family:'SF Pro Text';
-                text: _nr.net ? _nr.net.ssid : ""
-                font.pixelSize: 14
-                Layout.fillWidth: true
-                elide: Text.ElideRight
-            }
-
-            CFText {font.family:'SF Pro Text';
-                text: I18n.tr("Déconnexion…")
-                font.pixelSize: 12
-                gray: true
-                visible: _nr.isActive && _nr.net && root._disconnectingSSID === _nr.net.ssid
-            }
-
-            CFText {font.family:'SF Pro Text';
-                text: I18n.tr("Connexion…")
-                font.pixelSize: 12
-                gray: true
-                visible: !_nr.isActive && _nr.net && root._connectingSSID === _nr.net.ssid
-            }
-
-            CFVI {
-                icon: "lock.svg"
-                size: 13
-                visible: _nr.net && _nr.net.isSecure
-                gray: true
-            }
-        }
-
-        CFText {font.family:'SF Pro Text';
-            id: _failText
-            visible: _nr._showFailure
-            anchors.top: _row.bottom
-            anchors.left: parent.left
-            anchors.right: parent.right
-            anchors.leftMargin: 44
-            anchors.rightMargin: 12
-            text: _nr._failMsg
-            color: "#FF6B6B"
-            font.pixelSize: 11
-            wrapMode: Text.WordWrap
-        }
-
-        Item {
-            id: _pwArea
-            anchors.top:   _row.bottom
-            anchors.left:  parent.left
-            anchors.right: parent.right
-            height: (_nr._showError ? _errorText.implicitHeight + _errorText.bottomPadding : 0) + _pwField.height + 8
-            visible: _nr._showPassword
-            opacity: _nr._showPassword ? 1.0 : 0.0
-            Behavior on opacity { NumberAnimation { duration:RenderPolicy.ShellMotion.duration(160) } }
-
-            CFText {font.family:'SF Pro Text';
-                id: _errorText
-                visible: _nr._showError
-                text: NetworkManager.failureMessage(_nr.net ? _nr.net.ssid : "") || I18n.tr("Mot de passe incorrect, réessayez")
-                color: "#FF6B6B"
-                font.pixelSize: 11
-                anchors.top:  parent.top
-                anchors.left: parent.left
-                anchors.right: parent.right
-                wrapMode: Text.WordWrap
-                bottomPadding: 6
-            }
-
-            TahoeField {
-                id: _pwField
-                anchors.top: _nr._showError ? _errorText.bottom : parent.top
-                anchors.left: parent.left
-                anchors.right: _joinBtn.left
-                anchors.rightMargin: 8
-                height: 32
-                echoMode: TextInput.Password
-                placeholderText: I18n.tr("Mot de passe")
-                color: Theme.textPrimary
-                font.pixelSize: 13
-                renderType: TextRendering.at(Window.window?.devicePixelRatio ?? Screen.devicePixelRatio)
-                selectionColor: "#50ffffff"
-                selectedTextColor: "#ffffff"
-                placeholderTextColor: "#60ffffff"
-                background: Rectangle {
-                    radius: 8
-                    color: Qt.rgba(1, 1, 1, 0.12)
-                    border.color: _nr._showError ? Qt.rgba(1, 0.42, 0.42, 0.5) : Qt.rgba(1, 1, 1, 0.18)
-                    border.width: 1
-                }
-                onAccepted: {
-                    if (_nr.net) {
-                        root._connectingSSID  = _nr.net.ssid
-                        root._passwordForSSID = ""
-                        NetworkManager.connectToNetwork(_nr.net.ssid, text)
-                        text = ""
-                    }
-                }
-                onVisibleChanged: {
-                    if (visible) forceActiveFocus()
-                }
-            }
-
-            Rectangle {
-                id: _joinBtn
-                anchors.top: _pwField.top
-                anchors.right: parent.right
-                width: 72
-                height: 32
-                radius: 8
-                color: _joinBtnMouse.containsMouse ? Qt.rgba(0.15, 0.51, 1, 0.9) : Qt.rgba(0.11, 0.47, 1, 0.85)
-                Behavior on color { ColorAnimation { duration:RenderPolicy.ShellMotion.duration(100) } }
-
-                CFText {font.family:'SF Pro Text';
-                    anchors.centerIn: parent
-                    text: I18n.tr("Joindre")
-                    font.pixelSize: 13
-                    font.weight: Font.DemiBold
-                    color: Theme.textPrimary
-                }
-
-                MouseArea {
-                    id: _joinBtnMouse
-                    anchors.fill: parent
-                    hoverEnabled: true
-                    cursorShape: Qt.PointingHandCursor
-                    onClicked: {
-                        if (_nr.net) {
-                            root._connectingSSID  = _nr.net.ssid
-                            root._passwordForSSID = ""
-                            NetworkManager.connectToNetwork(_nr.net.ssid, _pwField.text)
-                            _pwField.text = ""
-                        }
-                    }
-                }
-            }
-        }
-
-        MouseArea {
-            anchors.left:   parent.left
-            anchors.right:  parent.right
-            anchors.top:    parent.top
-            anchors.bottom: _row.bottom
-            z: 10
-            hoverEnabled: true
-            acceptedButtons: Qt.LeftButton | Qt.RightButton
-            onEntered: _nr._hovered = true
-            onExited:  _nr._hovered = false
-            onClicked: function(mouse) {
-                if (mouse.button === Qt.RightButton) {
-                    if (!_nr.net) return
-                    var pos = _nr.mapToItem(root, mouse.x, mouse.y)
-                    root.openContextMenu(_nr.net, pos.x, pos.y)
-                    return
-                }
-                if (_nr.isActive) {
-                    if (_nr.net) root._disconnectingSSID = _nr.net.ssid
-                    NetworkManager.disconnectFromNetwork()
-                    return
-                }
-                var isKnown  = NetworkManager.networksKnown.indexOf(_nr.net) !== -1
-                var isFailed = _nr.net && root._failedSSIDs[_nr.net.ssid] === true
-                if (_nr.net && (_nr.net.isSecure && !isKnown || isFailed)) {
-                    root._passwordForSSID = (root._passwordForSSID === _nr.net.ssid)
-                                             ? "" : _nr.net.ssid
-                } else if (_nr.net) {
-                    root._connectingSSID = _nr.net.ssid
-                    NetworkManager.connectToNetwork(_nr.net.ssid, "")
-                }
-            }
-        }
-    }
-
-    ConnectionMenu {
-        parent: root
-        visible: !!root._ctxNet
-        pointerX: root._ctxX
-        pointerY: root._ctxY
-        command: root._ctxNet?.active ? I18n.tr("Déconnecter") : I18n.tr("Connecter")
-        removable: !!root._ctxNet && NetworkManager.networksKnown.includes(root._ctxNet)
-        removal: I18n.tr("Oublier ce réseau")
-        onDismissed: root.closeContextMenu()
-        onExecute: {
-            if (!root._ctxNet) return
-            if (root._ctxNet.active) {
-                root._disconnectingSSID = root._ctxNet.ssid
-                NetworkManager.disconnectFromNetwork()
-            } else {
-                root._connectingSSID = root._ctxNet.ssid
-                NetworkManager.connectToNetwork(root._ctxNet.ssid, "")
-            }
-        }
-        onForget: if (root._ctxNet) NetworkManager.forgetNetwork(root._ctxNet.ssid)
-    }
+    WifiActions { id: wifi; parent: root }
 
     Loader {
         parent: root
@@ -675,7 +368,7 @@ ContentPage {
 
                         ConnectionIcon {
                             anchors.centerIn: parent
-                            icon: root._signalIcon(NetworkManager.active && NetworkManager.active.ssid === NetworkManager.detailsSSID ? NetworkManager.active : null)
+                            icon: wifi.signalImage(NetworkManager.active && NetworkManager.active.ssid === NetworkManager.detailsSSID ? NetworkManager.active : null)
                             size: 16
                             color: ConnectionIconContrast.activeInk
                         }
@@ -1088,8 +781,6 @@ ContentPage {
                             id: _manualPwField
                             width: parent.width
                             height: 32
-                            text: root._manualPassword
-                            onTextChanged: root._manualPassword = text
                             echoMode: TextInput.Password
                             placeholderText: I18n.tr("Mot de passe")
                             color: Theme.textPrimary
@@ -1104,7 +795,7 @@ ContentPage {
                                 border.color: Qt.rgba(1, 1, 1, 0.18)
                                 border.width: 1
                             }
-                            Keys.onReturnPressed: root.submitManualJoin()
+                            Keys.onReturnPressed: root.submitManualJoin(_manualPwField.text)
                         }
                     }
 
@@ -1159,7 +850,7 @@ ContentPage {
                                 anchors.fill: parent
                                 hoverEnabled: true
                                 cursorShape: Qt.PointingHandCursor
-                                onClicked: root.submitManualJoin()
+                                onClicked: root.submitManualJoin(_manualPwField.text)
                             }
                         }
                     }

@@ -490,3 +490,30 @@ Em seis lotes de 40 atualizações por tamanho, com dois pontos por SSID e ender
 A opção `--repository --all-files` de `tools/reviews/source_inventory.py` compara arquivos regulares, excluindo links simbólicos dos dois lados. Na referência, havia 21.748 arquivos iguais aos da árvore `6e8f51b8`, incluindo 21.122 do tema de ícones do desktop. Na árvore `a4144b3d`, os cinco resultados eram duas licenças, dois arquivos vazios e um ícone do tema. A igualdade de conteúdo não estabelece autoria. A busca também não identifica adaptações por si só. Os avisos de procedência permanecem.
 
 Passaram 233 testes no ambiente isolado, além de `node tests/test_network_snapshot.cjs`. O pacote passou pela instalação limpa, atualização e restauração em diretórios temporários. Os 44 shaders compilados ficaram idênticos aos da referência.
+
+## Listas da Central de Controle e dos Ajustes em baf06f42
+
+A comparação usa o pacote de `baf06f429b5a665c9a95e3059a9d74f28b2ba25b`. Antes da mudança, registramos os seguintes hashes SHA-256.
+
+| Referência | SHA-256 |
+| --- | --- |
+| `CCWifiPanel.qml` | `c26e3685b85bb2cbf828a65d1b421542191d0612cd03324ce20c3a952a9b6a75` |
+| `WifiPage.qml` | `ed1c72a9ff525a0896800715dd1bd36550b61b5ba38cd270b61291e9b30c7f3d` |
+| Manifesto da cena `WifiReview` com as duas telas | `2f1f81597d2707a0d3c396c4cc6a5ade037dac5e5e2c20ca5ab917d4b5003c98` |
+
+Cada tela tem sua própria instância de `WifiActions`. O clique, o controle e o menu de contexto usam a mesma decisão de conectar, solicitar senha ou desconectar. `WifiNetworkRow` carrega o editor apenas enquanto a senha é solicitada. Os Ajustes reutilizam as linhas das redes salvas quando a rede ativa muda. A Central de Controle mantém a animação de entrada das linhas.
+
+O ensaio `python tools/visual/bench_wifi.py PACOTE_ANTERIOR PACOTE_NOVO` alterna as duas telas entre duas redes, nenhuma conexão e rádio desligado. Cada pacote foi executado duas vezes em ordem invertida, descartando o primeiro lote por execução. Em 12 lotes por pacote, a mediana de 40 mudanças caiu de 862 para 681 ms. O teste mede o trabalho síncrono do QML em prévia, sem renderização dos quadros intermediários nem autenticação em rede física.
+
+A instalação limpa, a atualização e a restauração em diretórios temporários passaram. Os 44 shaders compilados permaneceram idênticos. A cena de 1080 × 720 cobre as duas listas em quatro estados, com capturas a 0, 25, 50, 75 e 100%, em dois temas e quatro escalas. Uma segunda execução da referência reproduziu os 160 quadros integralmente.
+
+| Escala | Quadros idênticos | Menor coincidência por quadro | Maior diferença por canal de 8 bits |
+| --- | ---: | ---: | ---: |
+| 100% | 40/40 | 100% | 0 |
+| 125% | 0/40 | 99,99753% | 2 |
+| 150% | 0/40 | 99,99719% | 1 |
+| 200% | 40/40 | 100% | 0 |
+
+A comparação estrita falhou nos 80 quadros das escalas fracionárias. O verificador preserva o critério de igualdade exata. Os 245 testes funcionais e de integração passaram, incluindo senha rejeitada, reabertura sem a senha anterior, menu de contexto e entrada manual em prévia. Os diálogos de detalhes e de entrada manual ainda não têm comparação visual nesta cena.
+
+A triagem de blocos de três linhas deixou de apontar `CCWifiPanel.qml`. Há trechos comuns na página dos Ajustes, inclusive nos diálogos. Mantivemos os avisos de procedência.
