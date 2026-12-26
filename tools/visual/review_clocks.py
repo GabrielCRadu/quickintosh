@@ -30,6 +30,7 @@ MENU_STEPS = (0, 25, 50, 75, 'browser', 'chat', 'design', 'fallback', 'ide', 'im
 
 
 SCENES = {
+    'ForecastSymbolsReview': tuple(range(0, 101, 25)),
     'RimReview': tuple(range(0, 101, 25)),
     'LockGlassReview': tuple(range(0, 101, 25)),
     'CueReview': tuple(f'{mode}-{t}' for mode in ('open', 'advance', 'side', 'plain') for t in range(0, 101, 25)),
@@ -77,7 +78,7 @@ def capture(source, output, scale, plugins, scene, steps):
         subprocess.run(['ffmpeg', '-nostdin', '-loglevel', 'error', '-f', 'lavfi', '-i',
                         'color=c=0x2080ee:s=320x180:r=24:d=2', '-an', '-c:v', 'mpeg4',
                         str(output / 'preview clip.mp4')], check=True, timeout=10)
-    for theme in (('light', 'dark') if scene in ('RimReview', 'DateWidgetsReview', 'PlayerWidgetReview', 'TrackHeaderReview', 'CachedCueReview', 'CueReview', 'LockGlassReview', 'MediaBackdropReview', 'PlacementReview', 'WeatherReview', 'MediaButtonsReview', 'WidgetSymbolsReview', 'PlaybackReview', 'AlbumReview', 'TransportReview', 'GlassReview', 'DashboardReview', 'ChatReview', 'InstallerReview', 'BackdropReview', 'MenuReview', 'EditorReview', 'TitleReview', 'GlowReview') else ('both',)):
+    for theme in (('light', 'dark') if scene in ('ForecastSymbolsReview', 'RimReview', 'DateWidgetsReview', 'PlayerWidgetReview', 'TrackHeaderReview', 'CachedCueReview', 'CueReview', 'LockGlassReview', 'MediaBackdropReview', 'PlacementReview', 'WeatherReview', 'MediaButtonsReview', 'WidgetSymbolsReview', 'PlaybackReview', 'AlbumReview', 'TransportReview', 'GlassReview', 'DashboardReview', 'ChatReview', 'InstallerReview', 'BackdropReview', 'MenuReview', 'EditorReview', 'TitleReview', 'GlowReview') else ('both',)):
         render(source, output, scale, plugins, scene, theme)
     check_frames(output, scale, scene, steps)
 
@@ -286,6 +287,18 @@ def check_frames(output, scale, scene, steps):
                     actual = frame.getpixel((240 * scale // 100, 180 * scale // 100))
                     if abs(actual[0] - expected) > 2:
                         raise ValueError(f'Unexpected wallpaper at {step}: {actual}')
+        return
+    if scene == 'ForecastSymbolsReview':
+        for theme in ('light', 'dark'):
+            cells = [set() for _ in range(54)]
+            for step in steps:
+                with Image.open(output / f'{theme}-{step}.png') as frame:
+                    for i, samples in enumerate(cells):
+                        x, y = 40 + (i % 6) * 80, 40 + (i // 6) * 60
+                        area = tuple(round(v * scale / 100) for v in (x-25, y-25, x+25, y+25))
+                        samples.add(frame.crop(area).tobytes())
+            if any(len(samples) != 5 for samples in cells):
+                raise ValueError(f'Missing or stalled weather icon in {theme}')
         return
     if scene == 'RimReview':
         for theme in ('light', 'dark'):

@@ -383,3 +383,23 @@ O teste do painel usa uma textura local que registra os três consumidores e as 
 O ensaio de desempenho alterou o raio e a opacidade a cada captura no tema escuro a 150%. Foram duas execuções por versão, com 50 capturas iniciais descartadas e 150 intervalos entre retornos de `grabToImage` por execução. A mediana foi 16 ms e o percentil 95 foi 18 ms em ambos os pacotes. A média passou de 16,05 para 16,06 ms. Os valores incluem a leitura da imagem pela CPU.
 
 Os 16 arquivos PNG do painel coincidiram com a referência estabilizada. Passaram os 217 testes, a instalação limpa, a atualização e a restauração em diretórios temporários. A revisão mantém os avisos das adaptações ainda presentes.
+
+## Símbolos da previsão do tempo
+
+As referências da revisão `91d0a4f9` têm manifestos SHA-256 `d0d7886727a74afebd8953514864b3480f3ebbc58107a7f51839ca97e7ed5a5b` para `WeatherReview` e `d253ae076362fd24591a3d34e7f54be95d9e8f675af4da2ac4719bb0d6c7997a` para `ForecastSymbolsReview`. Os nove estados usam agora o [conjunto de PNGs da ilha](../shell/src/island-shelf/icons/weather/provenance.json). O componente conserva o espaço de cada ícone na grade. A ilustração mudou, especialmente os flocos de neve, a lua e as gotas de chuva.
+
+A cena de símbolos inclui seis tamanhos e uma transição de opacidade de 400 ms em 0%, 25%, 50%, 75% e 100%. A primeira versão perdeu contraste nas gotas sobre o fundo claro a 18 pixels. O ajuste final usa uma largura menor abaixo de 17 pixels para preservar a nitidez nesse tamanho. Nos 432 símbolos em repouso, o deslocamento máximo do centro da caixa visível em um eixo foi de 2 pixels lógicos. As dimensões das caixas variaram de 76,2% a 125% das anteriores. O verificador delimita a caixa pelo contraste mínimo de 40 níveis em pelo menos um canal RGB e aceita deslocamento de até 2 pixels e dimensões entre 70% e 130%.
+
+Para repetir a verificação, execute `python tools/visual/check_forecast_png.py CENA REFERENCIA CANDIDATO` com os diretórios dos manifestos e use `symbols` ou `weather`. Os 40 quadros de símbolos e 72 dos 80 quadros dos widgets diferiram na comparação integral. Todos os pixels externos aos espaços dos ícones coincidiram nos dois temas e nas quatro escalas, incluindo as cinco fases da chuva. Os oito quadros sem dados permaneceram idênticos.
+
+Passaram os 219 testes do pacote, `node tests/test_forecast.cjs`, a instalação limpa, a atualização e a restauração isoladas. A verificação inclui a procedência dos nove PNGs, a troca de condição e o estado sem ícone. Os 44 shaders permaneceram idênticos.
+
+O ensaio a 150% no tema escuro alternou as condições de 54 ícones a cada dez capturas, com 50 capturas iniciais descartadas por execução. Nos 300 intervalos entre retornos de `grabToImage` por pacote, a mediana passou de 17 para 16 ms, o percentil 95 de 38 para 21 ms e a média de 18,35 para 16,40 ms. A cena sintética inclui a leitura da imagem pela CPU.
+
+## Triagem de arquivos adaptados
+
+Use `python tools/reviews/source_overlap.py ARVORE.json --revision HEAD` com a árvore recursiva completa da revisão externa. Os conteúdos devem estar no Git local ou em `--cache DIRETORIO`, com cada arquivo nomeado pelo identificador Git do blob. O programa verifica os arquivos em cache e interrompe a análise se faltar conteúdo. O escopo local é `shell/src` e as extensões são QML, JavaScript, Python, Lua e fragmentos GLSL.
+
+A triagem compara trios consecutivos de linhas após descartar linhas curtas, importações e algumas formas de comentário, normalizar os nomes dos projetos e remover espaços. Ela lista arquivos com três ou mais trios distintos em comum com um mesmo arquivo externo. A revisão anterior à troca dos ícones tinha 176 candidatos em relação aos 293 fontes de `6e8f51b8` e 24 em relação aos 105 fontes de `a4144b3d`. A troca removeu um candidato de cada lista. Há padrões genéricos entre os resultados, especialmente nas declarações de shaders. A ausência de trios também não exclui adaptação.
+
+Entre os resultados extensos estão a página de Wi-Fi, o tema, o instalador e as ilustrações de mídia. O inventário de arquivos inteiros não basta para dispensar os avisos desses componentes.
