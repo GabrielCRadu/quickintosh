@@ -57,6 +57,15 @@ qi_toolbar_install (NautilusToolbar *self, AdwToolbarView *content)
     gtk_stack_add_named (stack, row, "pathbar");
     toolbar_update_appearance (self);
 
+    GtkWidget *caption = gtk_label_new (NULL);
+    gtk_widget_add_css_class (caption, "qi-folder-name");
+    gtk_label_set_ellipsize (GTK_LABEL (caption), PANGO_ELLIPSIZE_END);
+    gtk_label_set_max_width_chars (GTK_LABEL (caption), 24);
+    gtk_widget_set_valign (caption, GTK_ALIGN_CENTER);
+    AdwHeaderBar *header = ADW_HEADER_BAR (gtk_widget_get_ancestor (self->history_controls_stack, ADW_TYPE_HEADER_BAR));
+    adw_header_bar_pack_start (header, caption);
+    g_object_set_data (G_OBJECT (self), "qi-folder-name", caption);
+
     GtkWidget *nav = qi_group (row);
     gtk_widget_add_css_class (nav, "qi-zoom");
     gtk_box_set_spacing (GTK_BOX (nav), 6);
@@ -98,8 +107,15 @@ qi_sync_toolbar (GtkRoot *root)
     NautilusToolbar *self = g_object_get_data (G_OBJECT (root), "qi-toolbar");
     if (!self || !self->window_slot) return;
     NautilusFilesView *view = nautilus_window_slot_get_current_view (self->window_slot);
+    GtkWidget *caption = g_object_get_data (G_OBJECT (self), "qi-folder-name");
+    if (caption) {
+        gtk_label_set_text (GTK_LABEL (caption), nautilus_window_slot_get_title (self->window_slot));
+        gtk_widget_set_visible (caption, !g_strcmp0 (gtk_stack_get_visible_child_name (GTK_STACK (self->toolbar_switcher)), "pathbar"));
+    }
     GtkWidget *bar = view ? g_object_get_data (G_OBJECT (view), "qi-bar") : NULL;
     gboolean gallery = bar && !g_strcmp0 (gtk_stack_get_visible_child_name (GTK_STACK (self->toolbar_switcher)), "pathbar");
+    if (gallery || (caption && !gtk_widget_get_visible (caption)))
+        gtk_widget_remove_css_class (GTK_WIDGET (root), "qi-underlay");
     gtk_widget_set_visible (GTK_WIDGET (self), !gallery);
     if (bar) gtk_widget_set_visible (bar, gallery);
     GtkStack *stack = g_object_get_data (G_OBJECT (root), "qi-places");

@@ -13,11 +13,11 @@ QtObject {
     readonly property string requestedStyle: (root.widgetData.theme || "auto") === "auto" ? WidgetState.widgetStyle : root.widgetData.theme
     readonly property string style: root.requestedStyle === "auto" ? (Theme.isLight ? "light" : "dark")
         : root.requestedStyle === "dark" && root.widgetData.theme !== "dark" && !AppearanceState.iconDark ? "light" : root.requestedStyle
-    readonly property bool colored: root.style === "color" && root.resolved.type !== "weather"
+    readonly property bool colored: root.style === "color"
     readonly property string material: {
         if (root.colored) return "color"
-        if (root.widgetData.material !== "auto" && root.widgetData.material) return root.widgetData.material
-        if (root.widgetData.type === "weather" && root.widgetData.weatherBackground !== "atmosphere") return "glass"
+        if (root.requestedStyle === "auto" && root.widgetData.material && root.widgetData.material !== "auto")
+            return root.widgetData.material
         if (root.style === "transparent") return "transparent"
         if (["glass", "clear"].includes(root.style)) return "glass"
         return ["dark", "light", "tinted"].includes(root.style) ? "solid" : WidgetState.widgetMaterial
@@ -28,9 +28,11 @@ QtObject {
     readonly property WidgetPalette palette: WidgetPalette {
         fixedGlass: !root.themed && root.material === "glass"
         theme: root.style
+        tintFill: root.tintFill
     }
-    readonly property color fill: {
+    readonly property color fill: root.style === "tinted" ? tintFill : palette.background
+    readonly property color tintFill: {
         const tint = WidgetState.effectiveWidgetTint
-        return root.style === "tinted" ? Qt.tint(root.palette.background, Qt.rgba(tint.r, tint.g, tint.b, 0.32)) : root.palette.background
+        return Qt.tint(AppearanceState.iconHigh, Qt.rgba(tint.r, tint.g, tint.b, 0.32))
     }
 }

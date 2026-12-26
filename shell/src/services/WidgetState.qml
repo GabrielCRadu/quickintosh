@@ -67,7 +67,7 @@ Singleton {
 
     property string galleryZone: ""
     property bool typing: false
-    property string galleryTheme: "auto"
+    property alias galleryTheme: widgetsAdapter.galleryTheme
     property int areaWidth: 1280
     property int areaHeight: 720
 
@@ -135,6 +135,7 @@ Singleton {
             property string widgetGrid:"fine"
             property bool avoidDesktopIcons:true
             property string widgetStyle:"auto"
+            property string galleryTheme:"auto"
             property string dimWidgets:"auto"
             property string widgetTint:"#5589c9"
         }

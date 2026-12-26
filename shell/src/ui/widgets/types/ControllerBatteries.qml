@@ -11,7 +11,7 @@ Item {
     property var look: null
     property bool isSnapshot: false
     property bool interactionPaused: false
-    readonly property bool brightGlass: !!look?.light && (widgetData?.material || WidgetState.widgetMaterial)==="glass"
+    readonly property bool brightGlass: !!look?.light && !!look?.glass
     readonly property color ink: brightGlass ? "#ffffff" : look?.primary ?? Theme.textPrimary
     readonly property color secondary: SettingsPreferences.accessibility.increaseContrast ? ink : brightGlass ? Qt.alpha(ink,.78) : look?.secondary ?? Qt.alpha(ink,.7)
     readonly property real factor:Math.min(large ? 1.25 : 1.15,SettingsPreferences.accessibility.textScale)

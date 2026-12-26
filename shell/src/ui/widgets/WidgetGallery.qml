@@ -52,7 +52,7 @@ Scope {
    color:'transparent';exclusiveZone:-1
    WlrLayershell.namespace:'quickintosh:widget-gallery';WlrLayershell.layer:WlrLayer.Overlay
    WlrLayershell.keyboardFocus:WidgetState.typing ? WlrKeyboardFocus.None:WlrKeyboardFocus.Exclusive
-   mask:Region{item:WidgetState.galleryDrag ? win.contentItem:panel}
+   mask:Region{item:WidgetState.galleryDrag || styleChoice.popup.visible ? win.contentItem:panel}
    GlassBackdrop{element:'widget-editor'}
    BoxGlass{
     id:panel
@@ -95,7 +95,7 @@ PadUI.ControllerScope {
          RowLayout{anchors.fill:parent;anchors.leftMargin:9;anchors.rightMargin:8;spacing:9
           GalleryPngIcon{
            readonly property var shared:({all:'all',musicsticker:'media',display:'display',clock:'utilities',focus:'focus'})
-           iconName:modelData.type==='gamepads'?'game':shared[modelData.type] ? 'category-'+shared[modelData.type] : 'widget-'+modelData.type
+           iconName:modelData.type==='gamepads'?'widget-battery':shared[modelData.type] ? 'category-'+shared[modelData.type] : 'widget-'+modelData.type
            size:26;colored:true
           }
           Text{text:I18n.tr(modelData.title);Layout.fillWidth:true;color:Theme.textPrimary;font.family:'SF Pro Text';font.pixelSize:12;elide:Text.ElideRight}
@@ -114,7 +114,7 @@ onClicked:padActivate()}
  onPositionChanged:mouse=>{if(pressed)win.moveGallery(galleryMoveRight,mouse.x,mouse.y)}
  onDoubleClicked:{win.galleryOffsetX=0;win.galleryOffsetY=0}}
 }
-        TahoeCombo{model:['Automatic','Full Color','Liquid Glass','Tinted','Transparent'];currentIndex:Math.max(0,['auto','color','clear','tinted','transparent'].indexOf(WidgetState.galleryTheme));onActivated:i=>WidgetState.galleryTheme=['auto','color','clear','tinted','transparent'][i]}
+        TahoeCombo{id:styleChoice;objectName:'widget-style-choice';openBelow:true;Layout.preferredWidth:182;model:['Automatic','Full Color','Liquid Glass','Tinted','Transparent'];currentIndex:Math.max(0,['auto','color','clear','tinted','transparent'].indexOf(WidgetState.galleryTheme));onActivated:i=>WidgetState.galleryTheme=['auto','color','clear','tinted','transparent'][i]}
        }
        Item{
         id:galleryViewport;objectName:"widget-gallery-viewport";Layout.fillWidth:true;Layout.fillHeight:true;clip:true

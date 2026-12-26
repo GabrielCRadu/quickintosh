@@ -27,6 +27,7 @@ rec {
     cp ${../../shell/src/assets/organizer}/{visibility,arrow_upward,chevron_right}.png $out/
     cp ${../../shell/src/assets/control-gallery}/{drive,grid,image}.png $out/
     cp ${../quickintosh/finder/png}/*.png $out/
+    cp ${../../shell/src/assets/icons/settings-png/history-chevron.png} $out/history-chevron.png
     cp $out/layout-sidebar.png $out/view_sidebar.png
     cp $out/info-circle.png $out/info.png
     cp $out/upload.png $out/share.png

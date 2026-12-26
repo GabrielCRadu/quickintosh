@@ -8,12 +8,13 @@ WidgetBase {
     id: w
     fullBleed: true
     WeatherAtmosphere{
+        id: sky
         anchors.fill:parent;z:0
-        visible:w.widgetData?.weatherBackground==='atmosphere'
+        visible:w.widgetData?.weatherBackground==='atmosphere' && (w.look?.theme==='color' || ((w.widgetData?.theme || 'auto')==='auto' && WidgetState.widgetStyle==='auto'))
         kind:w.hasData ? w.kind:''
         conditionCode:WeatherState.weatherCode
         daylight:WeatherState.isDay
-        active:w.widgetData?.weatherAnimated!==false && !w.isSnapshot
+        active:visible && w.widgetData?.weatherAnimated!==false && !w.isSnapshot
         intensity:w.widgetData?.weatherIntensity ?? 1
         speed:w.widgetData?.weatherSpeed ?? 1
         lightning:w.widgetData?.weatherLightning!==false
@@ -24,12 +25,12 @@ WidgetBase {
     readonly property bool isMedium: w.size === "m"
     readonly property bool isLarge: w.size === "l"
 
-    readonly property bool dark: w.hasData || (w.look ? !w.look.light : true)
+    readonly property bool dark: sky.visible || (w.look ? !w.look.light : true)
     readonly property string fam: "SF Pro Text"
     readonly property real s: w.isLarge ? Math.min(w.width, w.height) / 358 : Math.min(w.height / 158,w.width / (w.isMedium ? 338:158))
     readonly property real pad: 15 * w.s
 
-    function fa(a) { return w.dark ? Qt.rgba(1, 1, 1, a) : Qt.rgba(0, 0, 0, a) }
+    function fa(a) { if (w.look?.theme==="tinted" && a>=.5) return w.look.primary; return w.dark ? Qt.rgba(1, 1, 1, a) : Qt.rgba(0, 0, 0, a) }
     readonly property color fg: w.fa(w.dark ? 0.96 : 0.86)
     readonly property color fgSub: w.fa(w.dark ? 0.62 : 0.52)
     readonly property color fgHour: w.fa(w.dark ? 0.85 : 0.70)
@@ -158,7 +159,7 @@ WidgetBase {
             height: visible ? 23 * w.s : 0
 
             WeatherIconGlyph {
-                x: w.isLarge ? parent.width - width : 0
+                x: w.isLarge || description.lineCount > 1 ? parent.width - width : 0
                 kind: w.kind
                 size: 20 * w.s
             }
@@ -167,7 +168,11 @@ WidgetBase {
         Caption {
             width: condCol.width
             horizontalAlignment: w.isLarge ? Text.AlignRight : Text.AlignLeft
+            id: description
             text: WeatherState.description
+            wrapMode: Text.WordWrap
+            maximumLineCount: 2
+            font.pixelSize: (text.length > 19 ? 12 : 14) * w.s
             elide: Text.ElideRight
         }
         Caption {

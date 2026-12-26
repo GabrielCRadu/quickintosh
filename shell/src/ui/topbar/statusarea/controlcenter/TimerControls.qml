@@ -7,6 +7,7 @@ import qs.services
 Item {
     id: root
     signal back()
+    implicitHeight: activeTimer ? 286 : setup.implicitHeight + setup.anchors.topMargin
     readonly property bool activeTimer: TimerState.totalMs > 0
     readonly property color ink: Theme.ink(root, false)
     readonly property int durationMs: ((hours.value * 60 + minutes.value) * 60 + seconds.value) * 1000
@@ -82,6 +83,7 @@ Item {
         color: root.ink
     }
     ColumnLayout {
+        id: setup
         visible: !root.activeTimer
         anchors.fill: parent
         anchors.topMargin: 44
@@ -134,9 +136,10 @@ Item {
                 }
             }
         }
-        Item { Layout.fillHeight: true }
+
         ClockButton {
             objectName: "timer-start"
+            Layout.topMargin: 6
             Layout.fillWidth: true
             Layout.preferredHeight: 40
             enabled: root.durationMs > 0

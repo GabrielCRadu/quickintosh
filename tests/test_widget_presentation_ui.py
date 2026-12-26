@@ -19,6 +19,10 @@ class WidgetPresentation(unittest.TestCase):
    put('qs/qmldir','module qs\nControllerScope 1.0 ControllerScope.qml\n')
    put('qs/ControllerScope.qml','import QtQuick\nItem{property Item scope;property bool active;property string area;property int priority;signal dismissed()}')
    put('qs/services/qmldir','module qs.services\nsingleton WidgetState 1.0 WidgetState.qml\nsingleton WidgetRegistry 1.0 WidgetRegistry.qml\nsingleton Theme 1.0 Theme.qml\nsingleton I18n 1.0 I18n.qml\nsingleton ShellMotion 1.0 ShellMotion.qml\nsingleton SettingsPreferences 1.0 SettingsPreferences.qml\n')
+   with (p/'qs/services/qmldir').open('a') as module:
+    module.write('singleton AppearanceState 1.0 AppearanceState.qml\nsingleton MenuBarMetrics 1.0 MenuBarMetrics.qml\n')
+   put('qs/services/AppearanceState.qml','pragma Singleton\nimport QtQuick\nQtObject{property color wallpaperAccent:"#ac7641";property bool iconDark:true;property color iconHigh:"white"}')
+   put('qs/services/MenuBarMetrics.qml','pragma Singleton\nimport QtQuick\nQtObject{property color submenuFill:"#202020";property color submenuBorder:"#444444"}')
    put('qs/services/WidgetRegistry.qml',(source/'services/WidgetRegistry.qml').read_text())
    put('qs/services/SettingsPreferences.qml','pragma Singleton\nimport QtQuick\nQtObject{property var accessibility:({reduceMotion:false})}')
    put('qs/services/I18n.qml','pragma Singleton\nimport QtQuick\nQtObject{function tr(s){return s}}')
@@ -55,12 +59,16 @@ QtObject{
 }''')
    put('qs/components/qmldir','module qs.components\nPresence 1.0 Presence.qml\nTahoeField 1.0 TahoeField.qml\nTahoeCombo 1.0 TahoeCombo.qml\nTahoeButton 1.0 TahoeButton.qml\n')
    put('qs/components/Presence.qml','import QtQuick\nQtObject{property bool wanted:false;property bool present:wanted;property int exitDuration:0}')
-   for name,base in [('TahoeField','TextField'),('TahoeCombo','ComboBox'),('TahoeButton','Button')]:put('qs/components/'+name+'.qml','import QtQuick.Controls\n'+base+'{}')
+   for name,base in [('TahoeField','TextField'),('TahoeButton','Button')]:put('qs/components/'+name+'.qml','import QtQuick.Controls\n'+base+'{}')
    put('qs/components/glass/qmldir','module qs.components.glass\nBoxGlass 1.0 BoxGlass.qml\nGlassBackdrop 1.0 GlassBackdrop.qml\n')
    put('qs/components/glass/BoxGlass.qml','import QtQuick\nRectangle{property bool trackingPaused:false;property color light;property real rimStrength;property var backdrop}')
    put('qs/components/glass/GlassBackdrop.qml','import QtQuick\nItem{property string element}')
    put('qs/components/TahoeButton.qml',(source/'components/TahoeButton.qml').read_text())
    put('GalleryAddBadge.qml',(source/'components/GalleryAddBadge.qml').read_text())
+   (p/'qs/assets').symlink_to(source/'assets')
+   for name in ('TahoeCombo.qml','NumericChoiceOrder.js'):
+    put('qs/components/'+name,(source/'components'/name).read_text())
+   put('WidgetPalette.qml',(source/'ui/widgets/WidgetPalette.qml').read_text())
    put('GallerySearchField.qml','import QtQuick.Controls\nTextField{}')
    put('GalleryPngIcon.qml','import QtQuick\nItem{width:size;height:size;property int size;property string iconName;property bool colored;property color foreground}')
    put('GalleryScrollBar.qml',(source/'components/GalleryScrollBar.qml').read_text())
@@ -72,7 +80,6 @@ QtObject{
    put('CFClippingRect.qml','import QtQuick\nRectangle{}')
    put('RasterWidgetView.qml',(source/'ui/widgets/WidgetView.qml').read_text())
    for name in ('WidgetAppearance.qml','WidgetContent.qml'):put(name,(source/'ui/widgets'/name).read_text())
-   put('WidgetPalette.qml','import QtQuick\nQtObject{property string theme;property bool fixedGlass;property color background:"#222222";property color rim:"#555555"}')
    put('types/ClockWidget.qml','import QtQuick\nItem{property string size;property var widgetData;property var look;property string variant}')
    def block(text,start):
     begin=text.index('{',start);depth=0
@@ -120,7 +127,36 @@ Item{width:1366;height:900
    WidgetResizeHandles{id:edges;slot:parent;stage:parent.parent;anchors.fill:parent;visible:true}
   }
  }
+ WidgetPalette { id:tones;theme:'tinted' }
  TestCase{name:'WidgetPresentation';when:windowShown
+ function test_contrast(){
+  for(const fill of ['#e2e3f5','#ffffff','#1a1b24','#555555','#808080']){
+   tones.tintFill=fill
+   for(const ink of [tones.primary,tones.secondary,tones.tertiary]){
+    const ratio=ink.r===0 ? (tones.luminance+.05)/.05 : 1.05/(tones.luminance+.05)
+    verify(ratio>=4.5)
+   }
+  }
+ }
+ function test_all_style_transitions(){
+  const combo=findChild(gallery,'widget-style-choice')
+  verify(!!combo)
+  const names=['auto','color','clear','tinted','transparent']
+  SettingsPreferences.accessibility={reduceMotion:true}
+  for(let repeat=0;repeat<5;repeat++)for(let from=0;from<5;from++)for(let to=0;to<5;to++){
+   if(from===to)continue
+   WidgetState.galleryTheme=names[from]
+   tryCompare(combo,'currentIndex',from)
+   mouseClick(combo);tryCompare(combo.popup,'opened',true)
+   tryVerify(()=>!!combo.popup.contentItem.itemAtIndex(to))
+   const option=combo.popup.contentItem.itemAtIndex(to)
+   verify(!!option);mouseClick(option)
+   tryCompare(combo.popup,'visible',false)
+   compare(WidgetState.galleryTheme,names[to]);compare(combo.currentIndex,to)
+  }
+  WidgetState.galleryTheme='auto'
+  SettingsPreferences.accessibility={reduceMotion:false}
+ }
  function test_resize_edges(){
   stage.visible=true
   for(const d of ['n','s','e','w','ne','nw','se','sw']){

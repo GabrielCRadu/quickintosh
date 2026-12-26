@@ -165,7 +165,9 @@ def apply(theme_root,icon_root,color,first_entry=False):
   if color=='dark':
    css=css.replace('alpha(@window_bg_color, 0.', 'alpha(#1d1b21, 0.')
   if solid:
-   css+='\n/* qi-solid-gallery */\n'
+   css+='\n/* qi-solid-gallery */\nwindow.nautilus-window.qi-scrolled .content-pane headerbar .quickintosh-glass-navigation, window.nautilus-window.qi-scrolled .qi-gallery-row .quickintosh-glass-navigation { background-color: @window_bg_color; backdrop-filter: none; }\n'
+  if access.get('reduceMotion'):
+   css+='\nwindow.nautilus-window .content-pane > toolbarview > .top-bar, window.nautilus-window .quickintosh-glass-navigation, window.nautilus-window .quickintosh-glass-navigation button { transition: none; }\n'
   return css+'\nwindow.nautilus-window .qi-picture { -gtk-icon-filter: '+('brightness(0) invert(1)' if color=='dark' else 'brightness(0)')+'; }\n'
  theme=themed['gtkTheme'];icons=themed['iconTheme']
  # Availability does not select the theme in any other rice.

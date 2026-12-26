@@ -495,3 +495,48 @@ window.nautilus-window .qi-library > row.qi-heading {
   font-weight: 600;
   color: alpha(@window_fg_color,.57);
 }
+
+/* Match the 74 × 36 history control in Settings. */
+window.nautilus-window .content-pane headerbar .quickintosh-glass-navigation,
+window.nautilus-window .qi-gallery-row .quickintosh-glass-navigation {
+  min-width: 74px; min-height: 36px; padding: 0; border: none; border-radius: 18px;
+  background: @window_bg_color;
+  box-shadow: 0 2px 8px alpha(black,.13), inset 0 0 0 1px alpha(@window_fg_color,.06);
+  transition: background-color 110ms ease-out;
+}
+window.nautilus-window.qi-scrolled .content-pane headerbar .quickintosh-glass-navigation,
+window.nautilus-window.qi-scrolled .qi-gallery-row .quickintosh-glass-navigation {
+  background-color: alpha(@window_bg_color,.72);
+  backdrop-filter: blur(14px);
+}
+window.nautilus-window .content-pane headerbar .quickintosh-glass-navigation > box > button,
+window.nautilus-window .content-pane .qi-gallery-row .quickintosh-glass-navigation > box > button {
+  min-width: 35px; min-height: 36px; border-radius: 18px;
+  margin: 0; padding: 0; border: none; background: transparent; box-shadow: none;
+  transition: background-color 120ms ease-out;
+}
+window.nautilus-window .content-pane .quickintosh-glass-navigation > box > button:hover:not(:disabled) {
+  background: alpha(@window_fg_color,.09);
+}
+window.nautilus-window .content-pane .quickintosh-glass-navigation > box > button:active {
+  background: alpha(@window_fg_color,.17); transition-duration: 80ms;
+}
+window.nautilus-window .quickintosh-glass-navigation button:disabled image { opacity: .33; }
+window.nautilus-window .quickintosh-glass-navigation .qi-forward { transform: rotate(180deg); }
+window.nautilus-window .qi-folder-name { font-weight: 600; margin: 0 6px; }
+window.nautilus-window .content-pane headerbar .quickintosh-glass-navigation > box,
+window.nautilus-window .qi-gallery-row .quickintosh-glass-navigation > box {
+  padding: 0; margin: 0; border: none;
+  background-image: linear-gradient(alpha(@window_fg_color,.15),alpha(@window_fg_color,.15));
+  background-size: 1px 18px; background-position: center; background-repeat: no-repeat;
+}
+
+/* The files slide under the header only in a long, scrolled browser view. */
+window.nautilus-window .content-pane > toolbarview > .top-bar {
+  transition: margin-bottom 110ms ease-out, background-color 110ms ease-out;
+}
+window.nautilus-window.qi-underlay .content-pane > toolbarview > .top-bar {
+  margin-bottom: -52px;
+  background-color: alpha(@view_bg_color,.58);
+  backdrop-filter: blur(12px);
+}

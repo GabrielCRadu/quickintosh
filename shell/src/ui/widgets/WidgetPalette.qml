@@ -7,19 +7,22 @@ QtObject {
     property string theme: "glass"
 
     property bool fixedGlass:false
-    readonly property bool light:root.theme==='light' || root.theme!=='color' && (!['light','dark'].includes(root.theme) && !AppearanceState.iconDark && (!root.fixedGlass || root.theme==='clear'))
+    property color tintFill: AppearanceState.iconHigh
+    function linear(c) { return c <= .04045 ? c / 12.92 : Math.pow((c + .055) / 1.055, 2.4) }
+    readonly property real luminance: .2126*linear(tintFill.r)+.7152*linear(tintFill.g)+.0722*linear(tintFill.b)
+    readonly property bool light:root.theme==='tinted' ? luminance > .179 : root.theme==='light' || root.theme!=='color' && (!['light','dark'].includes(root.theme) && !AppearanceState.iconDark && (!root.fixedGlass || root.theme==='clear'))
     readonly property bool dark:!light
     readonly property bool glass:root.theme==='glass' || root.theme==='clear'
 
-    readonly property color primary: root.theme==="tinted" ? AppearanceState.iconLow:root.light ? "#1c1c1e" : "#ffffff"
-    readonly property color secondary: root.light ? Qt.rgba(0, 0, 0, 0.6) : Qt.rgba(1, 1, 1, 0.6)
-    readonly property color tertiary: root.light ? Qt.rgba(0, 0, 0, 0.4) : Qt.rgba(1, 1, 1, 0.4)
+    readonly property color primary: root.theme==="tinted" ? (light ? "#000000" : "#ffffff") : root.light ? "#1c1c1e" : "#ffffff"
+    readonly property color secondary: root.theme==="tinted" ? primary : root.light ? Qt.rgba(0, 0, 0, 0.6) : Qt.rgba(1, 1, 1, 0.6)
+    readonly property color tertiary: root.theme==="tinted" ? primary : root.light ? Qt.rgba(0, 0, 0, 0.4) : Qt.rgba(1, 1, 1, 0.4)
     readonly property color track: root.light ? Qt.rgba(0, 0, 0, 0.10) : Qt.rgba(1, 1, 1, 0.14)
     readonly property color surface: root.light ? Qt.rgba(0, 0, 0, 0.05) : Qt.rgba(1, 1, 1, 0.08)
     readonly property color hover: root.light ? Qt.rgba(0, 0, 0, 0.12) : Qt.rgba(1, 1, 1, 0.22)
     readonly property color divider: root.light ? Qt.rgba(0, 0, 0, 0.12) : Qt.rgba(1, 1, 1, 0.2)
 
-    readonly property color background: root.theme==="tinted" ? AppearanceState.iconHigh:root.light ? "#f6f6f8" : (root.dark ? "#1c1c1e" : "transparent")
+    readonly property color background: root.theme==="tinted" ? tintFill:root.light ? "#f6f6f8" : (root.dark ? "#1c1c1e" : "transparent")
     readonly property color rim: root.light ? "#22000000" : (root.dark ? "#26ffffff" : "#60ffffff")
 
     readonly property color faceColor: root.dark ? "#2a2a2d" : "#f4f4f6"

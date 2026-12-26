@@ -63,7 +63,9 @@ Scope {
 
     readonly property int animationDur:root.opened ? ShellMotion.enter(.56):ShellMotion.exit(.55)
     readonly property int gridImplicitWidth: ControlCatalog.start(ControlCatalog.gridW)
-    readonly property int _visibleGridHeight: timerPanel.busy ? 334 : (alarmPanel.busy || stopwatchPanel.busy) ? ControlCatalog.start(2) : themePanel.busy ? Math.ceil(root.themePanelHeight) : ControlCatalog.start(ControlCatalog.shownRows)
+    // Body margins plus header, fields, presets, optional recent row and action.
+    property int timerHeight: 246
+    readonly property int _visibleGridHeight: timerPanel.busy ? root.timerHeight + 2 * ControlCatalog.boxMargin : (alarmPanel.busy || stopwatchPanel.busy) ? ControlCatalog.start(2) : themePanel.busy ? Math.ceil(root.themePanelHeight) : ControlCatalog.start(ControlCatalog.shownRows)
 
     // A control that was just removed fades out where it was.
     property var _slots: ({})
@@ -557,7 +559,7 @@ Scope {
                         leftEdge: clock.panel.opened ? ControlCatalog.boxMargin : clock.restLeft
                         topEdge: clock.panel.opened ? ControlCatalog.boxMargin : clock.restTop
                         width: clock.panel.opened ? ControlCatalog.span(4) : clock.restWidth
-                        height: clock.panel.opened ? (timer ? 314 : ControlCatalog.span(2)) : clock.restHeight
+                        height: clock.panel.opened ? (timer ? root.timerHeight : ControlCatalog.span(2)) : clock.restHeight
                         clip: clock.panel.busy
                         hoverFx: !clock.panel.busy
                         radius: clock.panel.opened ? 30 : 32
@@ -1171,7 +1173,16 @@ Scope {
                                     }
                                 }
                             ]
-                            TimerControls { anchors.fill: parent; onBack: timerPanel.opened = false }
+                            TimerControls {
+                                id: timerContents
+                                anchors.fill: parent
+                                onBack: timerPanel.opened = false
+                                Binding {
+                                    target: root
+                                    property: "timerHeight"
+                                    value: Math.ceil(timerContents.implicitHeight) + 28
+                                }
+                            }
                         }
                     }
                     Tiles {

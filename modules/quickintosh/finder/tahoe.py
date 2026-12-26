@@ -142,3 +142,43 @@ before('window','    qi_toolbar_install (NAUTILUS_TOOLBAR (window->toolbar),',
     adw_toolbar_view_set_content (sidebar, stack);
     g_object_set_data (G_OBJECT (window), "qi-places", stack);''')
 before('files-view', '    /* Network view actions */', '    qi_selection_tools (self);')
+
+# Keep the heading current even when a tab changes location without switching view.
+before('toolbar', '    gtk_stack_set_visible_child (GTK_STACK (self->history_controls_stack),',
+       '''    if (self->window_slot && g_object_get_data (G_OBJECT (self), "qi-folder-name"))
+        gtk_label_set_text (g_object_get_data (G_OBJECT (self), "qi-folder-name"),
+                            nautilus_window_slot_get_title (self->window_slot));''')
+before('list-base', 'static void\nnautilus_list_base_init (NautilusListBase *self)', '''
+static void
+qi_scroll_changed (GtkAdjustment *a, GtkWidget *base)
+{
+    if (!gtk_widget_get_mapped (base)) return;
+    GtkWidget *window = GTK_WIDGET (gtk_widget_get_root (base));
+    double distance = gtk_adjustment_get_value (a) - gtk_adjustment_get_lower (a);
+    gboolean underlay = gtk_widget_has_css_class (window, "qi-underlay");
+    if (distance > (underlay ? .5 : 57) &&
+        !gtk_widget_has_css_class (base, "qi-photos") &&
+        !g_object_get_data (G_OBJECT (gtk_widget_get_display (base)), "qi-solid-gallery") &&
+        !adw_style_manager_get_high_contrast (adw_style_manager_get_default ()))
+        gtk_widget_add_css_class (window, "qi-underlay");
+    else
+        gtk_widget_remove_css_class (window, "qi-underlay");
+    if (distance > .5)
+        gtk_widget_add_css_class (window, "qi-scrolled");
+    else
+        gtk_widget_remove_css_class (window, "qi-scrolled");
+}
+
+static void
+qi_scroll_mapped (GtkWidget *base, GtkAdjustment *a)
+{
+    qi_scroll_changed (a, base);
+}''')
+replace('list-base', '    priv->scrolled_window = gtk_scrolled_window_new ();',
+        '''    priv->scrolled_window = gtk_scrolled_window_new ();
+    GtkAdjustment *vertical = gtk_scrolled_window_get_vadjustment (GTK_SCROLLED_WINDOW (priv->scrolled_window));
+    g_signal_connect_object (vertical, "value-changed", G_CALLBACK (qi_scroll_changed), self, 0);
+    g_signal_connect_object (self, "map", G_CALLBACK (qi_scroll_mapped), vertical, 0);''')
+before('toolbar', '        g_signal_connect_swapped (self->window_slot, "notify::search-visible",',
+       '''        g_signal_connect_swapped (self->window_slot, "notify::title",
+                                  G_CALLBACK (toolbar_update_appearance), self);''')

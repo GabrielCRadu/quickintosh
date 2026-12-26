@@ -60,6 +60,11 @@ def main():
    command('plus',lambda text:size(text)>initial);command('minus',lambda text:size(text)==initial);command('closemenu');command('frame')
    before=(out/'tree-menu.txt').read_text();plus=(out/'tree-plus.txt').read_text();minus=(out/'tree-minus.txt').read_text()
    assert before.splitlines()[0]=='GSK_DEBUG='+str(a.parent_gsk_debug or '<unset>')+' parent-marker=absent',before.splitlines()[0]
+   history=bounds(before,'NautilusHistoryControls')[0]
+   assert history[2:]==[74,36],history
+   assert history[0]+history[2]<=bounds(before,'GtkLabel','.qi-folder-name')[0][0]
+   for action in ('slot.back','slot.forward'):
+    assert bounds(before,'GtkButton','action='+action),action
    left=bounds(before,'GtkButton','action=view.zoom-out')[0];right=bounds(before,'GtkButton','action=view.zoom-in')[0]
    assert left[2:]==right[2:] and 28<=left[2]<=34 and left[3]==left[2],(left,right)
    gap=right[0]-left[0]-left[2];assert gap>=6,(left,right)
@@ -85,9 +90,10 @@ def main():
     ctl('eval','hl.dispatch(hl.dsp.window.fullscreen_state({internal=1,client=0,action="set",layout_aware=false,window='+sel+'}))');time.sleep(1);check_frame('maximized')
     (out/'corner-metrics.json').write_text(json.dumps(cornerChecks,indent=2))
    (out/'metrics.json').write_text(json.dumps(dict(sidebar=pane,zoomOut=left,zoomIn=right,gap=gap,iconSizes=[size(before),size(plus),size(minus)]),indent=2))
-   command('gallery')
+   command('gallery',lambda text:len(bounds(text,'QiLens'))==5)
    gallery=(out/'tree-gallery.txt').read_text()
    assert len(bounds(gallery,'QiLens'))==5, 'gallery should have five groups'
+   assert any(b[2:]==[74,36] for b in bounds(gallery,'NautilusHistoryControls'))
    current=next(line for line in gallery.splitlines() if '.current-dir' in line)
    assert 'action=toolbar.edit-location' in current and not (int(current.split('state=')[-1]) & 8),current
    command('edit-location',lambda text:bool(bounds(text,'NautilusToolbar')))

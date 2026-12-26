@@ -2,6 +2,7 @@
  * Quick Look integration of the live grid. No separate file library. */
 #include <libexif/exif-data.h>
 #include "qi-lens.inc"
+#include "nautilus-history-controls.h"
 void qi_sync_toolbar (GtkRoot *);
 
 typedef struct {
@@ -408,6 +409,9 @@ qi_mode (GSimpleAction *action, GVariant *parameter, gpointer data)
     gtk_box_append (GTK_BOX (heading), title);
     gtk_box_append (GTK_BOX (heading), g->subtitle);
     gtk_label_set_ellipsize (GTK_LABEL (g->subtitle), PANGO_ELLIPSIZE_END);
+    GtkWidget *history = g_object_new (NAUTILUS_TYPE_HISTORY_CONTROLS,
+                                       "window-slot", view->slot, "valign", GTK_ALIGN_CENTER, NULL);
+    gtk_box_append (GTK_BOX (row), history);
     gtk_box_append (GTK_BOX (row), heading);
     AdwBreakpoint *compact = adw_breakpoint_new (adw_breakpoint_condition_parse ("max-width: 895px"));
     const char *classes[] = { "qi-gallery-row", "qi-compact", NULL };

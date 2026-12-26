@@ -145,6 +145,13 @@ class ControlCenter(unittest.TestCase):
         source = folder / "ControlCenter.qml"
         for path in (self.shell, self.shell / "shell.qml", folder, source):
             path.chmod(0o755)
+        # Make the display slider reachable even on headless hosts. Never change host brightness.
+        tools = self.shell / "tools"
+        self.assertFalse(tools.is_symlink())
+        tools.chmod(0o755)
+        brightness = tools / "brightness.py"
+        brightness.unlink(missing_ok=True)
+        brightness.write_text("""print('{"available":true,"backend":"backlight","value":50}')""")
         text = source.read_text()
         for line, added in (("    id: root\n", "    property var qaWindow: null\n"),
                             ("                id: ccWindow\n", "                Component.onCompleted: root.qaWindow = ccWindow\n")):
@@ -216,6 +223,7 @@ class ControlCenter(unittest.TestCase):
         timer = recording["timerOpened opening"][-1]
         x, y, width, height = timer["tile"][:4]
         self.assertGreaterEqual(min(x, y), 0)
+        self.assertEqual(height, 246, "Compact setup without recent timers")
         self.assertLessEqual(x + width, 310)
         self.assertLessEqual(y + height, timer["height"])
         for name in ("extra_color", "extra_ocr"):

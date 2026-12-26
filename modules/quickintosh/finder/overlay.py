@@ -46,13 +46,26 @@ def patch_history(source, destination):
     root = tree.find(".//template[@class='NautilusHistoryControls']")
     if root is None:
         raise ValueError('The Nautilus navigation template has changed.')
+    ET.SubElement(root, "property", name="valign").text = "center"
     box = root.find("property[@name='child']/object[@class='GtkBox']")
     if box is None:
         raise ValueError('The Nautilus navigation box has changed.')
     spacing = box.find("property[@name='spacing']")
     if spacing is None:
         spacing = ET.SubElement(box, 'property', name='spacing')
-    spacing.text = '4'
+    spacing.text = '0'
+    for button in box.findall("child/object[@class='GtkButton']"):
+        old = button.find("property[@name='icon-name']")
+        if old is None:
+            continue
+        button.remove(old)
+        image = ET.SubElement(ET.SubElement(button, "property", name="child"), "object", {"class": "GtkImage"})
+        ET.SubElement(image, "property", name="file").text = str(Path(sys.argv[7]) / "history-chevron.png")
+        ET.SubElement(image, "property", name="pixel-size").text = "15"
+        style = ET.SubElement(image, "style")
+        ET.SubElement(style, "class", name="qi-picture")
+        if button.get("id") == "forward_button":
+            ET.SubElement(style, "class", name="qi-forward")
     alignment = box.find("property[@name='halign']")
     if alignment is None:
         alignment = ET.SubElement(box, 'property', name='halign')
