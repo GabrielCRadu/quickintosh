@@ -532,12 +532,17 @@ window.nautilus-window .qi-gallery-row .quickintosh-glass-navigation > box {
 
 /* The files slide under the header only in a long, scrolled browser view. */
 window.nautilus-window .content-pane > toolbarview > .top-bar {
-  transition: margin-bottom 110ms ease-out, background-color 110ms ease-out;
+  transition: margin-bottom 110ms ease-out;
 }
 window.nautilus-window.qi-underlay .content-pane > toolbarview > .top-bar {
   margin-bottom: -52px;
-  background-color: alpha(@view_bg_color,.58);
-  backdrop-filter: blur(12px);
+  /* Only the lenses may sample the files. Keep gaps optically clear. */
+  background: transparent;
+  backdrop-filter: none;
+  box-shadow: none;
+}
+window.nautilus-window.qi-underlay .qi-folder-name {
+  text-shadow: 0 1px 2px @window_bg_color, 0 0 3px @window_bg_color;
 }
 
 /* One set of view controls in the browser, with the native live options menu. */
