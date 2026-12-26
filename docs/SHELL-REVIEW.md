@@ -542,3 +542,24 @@ A comparação integral falhou em 240 dos 440 quadros. Cada quadro dos diálogos
 O ensaio `python tools/visual/bench_wifi.py --dialogs ANTERIOR NOVO` mede dez ciclos de abertura e fechamento de cada diálogo por lote, com validação de nome vazio. A mediana de 12 lotes por pacote caiu de 110 para 58 ms. O ensaio mede trabalho síncrono após aquecimento. Não mede tempo até o primeiro quadro nem acesso ao hardware. Passaram os 245 testes isolados, a instalação limpa, a atualização e a restauração. Os 44 shaders permaneceram idênticos. As ações de renovar e esquecer foram acionadas em prévia, sem mudar a rede real.
 
 A opção `--repository` de `tools/reviews/source_overlap.py` inclui também scripts de shell, shaders de vértices, configurações e modelos com extensão `.in`. O relatório localiza a maior sequência de linhas normalizadas para cada origem com a maior pontuação. A triagem encontrou 177 candidatos frente a 309 fontes de Lickintosh e 22 frente a 128 fontes de MacShell. As contagens incluem declarações comuns e fontes com procedência independente. Por exemplo, as linhas 81 a 131 de `shell/shaders/spotlight.frag` contêm 28 linhas normalizadas consecutivas em comum com SplitLiquidGlass. O [aviso do MacTahoe Liquid KDE](../THIRD_PARTY_LICENSES/MacTahoeLiquidKDE-GPL-3.0.txt) já documenta essa origem. Em `WifiPage.qml`, a contagem de trios compartilhados caiu de 186 para seis, incluindo formatação de título e a chave de tradução do formulário. Os três testes do inventário passaram separadamente.
+
+## Serviço de aparência em f1f3166d
+
+O pacote de referência é `f1f3166de433670e7ce01396447b13f3518b6c40`. Os hashes SHA-256 abaixo identificam o serviço antes das alterações, as imagens e os registros usados para verificar o comportamento.
+
+| Referência | SHA-256 |
+| --- | --- |
+| `services/Theme.qml` | `263e1e600926d625ffb1a965a860075ffedc1c25c3b05fe9cf8adacedfdba21f` |
+| Manifesto de `ThemeReview` | `5f30b95bf72d37ca11e5a95cb72a4085c6be959b5c87ecd2a65cb57fad9345d7` |
+| Manifesto de `WifiDialogsReview` | `8839eea583f9007b2eff7428bf097e4ea621f4ea93152538850dad50b3f1084e` |
+| 23 registros de `test_theme_service.py` | `616b51847a7be393b54c75c885061ecd33ee2b4889b9a460978588e4eb287607` |
+
+O modelo de aparência monta as paletas clara e escura a partir das intensidades de cada função visual. A paleta de vidro conserva seus valores próprios. O serviço calcula os parâmetros do desfoque quando as opções mudam e aceita apenas os campos numéricos e booleanos previstos para o perfil. O auxiliar de sistema usa os diretórios de configuração e dados definidos pelo usuário.
+
+Os 23 registros coincidiram em duas execuções da referência e no novo pacote. Eles cobrem os rótulos em inglês, espanhol e português do Brasil, valores RGBA, os cinco perfis, configuração legada, regras de janela e camada e precedência das opções de vidro. Em seis lotes de 2.000 pares de leituras de `blurValue` e `glassValue`, a mediana da primeira referência foi de 19 ms e a do candidato foi de 2 ms. Essa medição não inclui tempo de GPU nem a aplicação dos efeitos pelo compositor.
+
+A cena `ThemeReview` registra o painel de Wi-Fi e 22 amostras de cor durante a troca de tema, a alteração do destaque, a entrada no modo vidro e a restauração. As 160 capturas a 0, 25, 50, 75 e 100% da transição de 300 ms ficaram idênticas em ambos os temas e nas escalas de 100%, 125%, 150% e 200%.
+
+A sincronização entre dois processos passou em cinco níveis de opacidade nos três modos, incluindo acessibilidade e restauração após reinício. Os testes de integração usaram um compositor privado, comandos simulados para Hyprland, dconf e GSettings e arquivos temporários para GTK, Qt e KDE. A instalação limpa, a atualização e a restauração passaram, com 44 shaders idênticos.
+
+Também coincidiram integralmente as 280 capturas dos diálogos de Wi-Fi em relação ao pacote imediatamente anterior. Passaram 256 testes da suíte e o teste separado de filtros nos três idiomas. A triagem de blocos do repositório não apontou `Theme.qml`, `AppearanceModel.js` ou `apply-appearance.sh` em nenhuma das duas comparações. Isso não encerra a revisão dos demais componentes.
