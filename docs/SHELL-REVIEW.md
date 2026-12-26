@@ -349,3 +349,23 @@ O relógio instancia somente o mostrador selecionado. Cada marca calcula sua pos
 O teste `test_date_widgets.py` usa o relógio do sistema, troca os mostradores, muda o tamanho digital e verifica a primeira coluna da semana, a contagem de dias e a alternância entre agenda e mês. Os 216 testes passaram, assim como a instalação limpa, a atualização e a restauração em diretórios temporários. Os 44 shaders permaneceram idênticos.
 
 No ensaio em tempo real, a cena escura a 150% avançou um segundo por captura, incluindo a meia-noite. Executamos os pacotes na ordem referência, candidato, candidato e referência. Cada execução descartou 50 capturas e mediu 150 intervalos entre retornos de `grabToImage`. Nos 300 intervalos por pacote, a mediana passou de 21 para 19 ms, o percentil 95 de 33 para 29 ms e a média de 22,36 para 19,95 ms. Os tempos incluem a leitura da imagem e se aplicam a essa cena sintética.
+
+## Símbolos de reprodução da tela de bloqueio
+
+A revisão `9fc25ce2` forneceu as referências antes da substituição de `ui/lockscreen/mac/Glyph.qml`. Os manifestos SHA-256 são os seguintes.
+
+| Cena | Manifesto |
+| --- | --- |
+| `TransportReview` | `20dd7a25c397ca2ad61fc8f51c2ebcf50fe3d2167f8f4098f7228d66d89c1026` |
+| `WidgetSymbolsReview` | `86739e5897ffc997aa296801d38729a9e3dd734ce81ddb1c7204e02b1047bf05` |
+| `TrackHeaderReview` | `8b0081a02fe948ae8813cce61382237b6f5c50442abe04c950ea01ac3e0d4cac` |
+
+O componente carrega cinco PNGs existentes em `island-shelf/icons/review`, usados para voltar, reproduzir, pausar, avançar e indicar a ausência de capa. O primeiro ensaio deu peso excessivo às setas e reduziu o da pausa. O ajuste de tamanho considera a margem transparente de cada arquivo. A nota musical tem desenho próprio e a pausa tem cantos mais arredondados. Os temporizadores, áreas de clique e dimensões externas dos controles permanecem iguais.
+
+A comparação integral acusou diferenças nos 320 quadros. Para localizar as mudanças, execute `python tools/visual/check_transport_png.py CENA REFERENCIA CANDIDATO` com os diretórios que contêm os manifestos de cada par de capturas. Use `transport`, `symbols` e `header`, respectivamente. O verificador exige igualdade exata fora das áreas de reprodução e da linha de símbolos. As comparações passaram nos dois temas e nas escalas de 100%, 125%, 150% e 200%, em 0%, 25%, 50%, 75% e 100% das transições. O teste inclui a inversão durante a troca entre reproduzir e pausar.
+
+Nos 240 controles em repouso da cena de reprodução, o maior deslocamento do centro ponderado pelo contraste em um eixo foi de 0,836 pixel lógico, arredondado para cima. A maior variação da soma do contraste foi de 7,73%, também arredondada para cima. Os limites de revisão foram de um pixel lógico e 10%. A medida inclui os botões desabilitados e pressionados em diferentes tamanhos. O teste funcional verifica o carregamento dos PNGs, a nota colorida, o símbolo desconhecido e o fim das animações interrompidas. Passaram os 216 testes, a instalação limpa, a atualização e a restauração isoladas. Os 44 shaders permaneceram idênticos.
+
+O ensaio em tempo real usou a cena de reprodução escura a 150%, com mudança de estado a cada 25 capturas e 50 capturas iniciais descartadas por execução. Em 300 intervalos entre retornos de `grabToImage` por pacote, ambos apresentaram mediana de 16 ms e média de 16,29 ms. O percentil 95 passou de 22 para 21 ms. O resultado inclui a leitura da imagem e se limita aos controles simulados.
+
+A busca ampliada para fora da pasta `shell` também encontrou a cópia de teste `tests/fixtures/FlatBackdrop.qml`. O fragmento pré-compilado de `GlassRim` continua listado na [revisão de distribuição](DISTRIBUTION-REVIEW.md). A substituição destes cinco símbolos não encerra a revisão de procedência.

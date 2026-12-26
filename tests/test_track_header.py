@@ -13,6 +13,7 @@ ROOT = Path(os.getenv("QUICKINTOSH_TEST_SOURCE", Path(__file__).resolve().parent
 class TrackHeader(unittest.TestCase):
     def test_cover_and_metadata(self):
         with tempfile.TemporaryDirectory() as directory:
+            (Path(directory) / "island-shelf").symlink_to(ROOT / "island-shelf", target_is_directory=True)
             (Path(directory) / "lock").symlink_to(ROOT / "ui/lockscreen/mac", target_is_directory=True)
             output = qml.Interface.run_qml(self, directory, '''import QtQuick
 import QtTest

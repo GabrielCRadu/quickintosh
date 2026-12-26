@@ -14,11 +14,14 @@ SOURCE = Path(os.getenv("QUICKINTOSH_TEST_SOURCE", Path(__file__).resolve().pare
 class TransportMotion(unittest.TestCase):
     def test_replacement_settles_and_releases_effects(self):
         with tempfile.TemporaryDirectory() as directory:
+            (Path(directory) / "island-shelf").symlink_to(SOURCE / "island-shelf", target_is_directory=True)
             for name in ("ReplacementMotion", "MorphGlyph", "Glyph"):
                 shutil.copy(SOURCE / "ui/lockscreen/mac" / (name + ".qml"), directory)
             output = qml.Interface.run_qml(self, directory, '''import QtQuick
 import Quickshell
 Scope {
+    Glyph { id: placeholder; kind: "note"; color: "#99222222" }
+    Glyph { id: unknown; kind: "missing" }
     MorphGlyph { id: player; kind: "play"; duration: 100; width: 26; height: 26 }
     MorphGlyph { id: instant; kind: "prev"; duration: 0; width: 22; height: 22 }
     function settled(control, expected) {
@@ -27,7 +30,10 @@ Scope {
             if (plane.layer.enabled) return false
             if (plane.opacity !== (plane === control.current ? 1 : 0)) return false
         }
-        return control.current.scale === 1
+        const image = control.current.children[0].children[0]
+        const file = ({prev: "backward", next: "forward"})[expected] || expected
+        return control.current.scale === 1 && image.status === Image.Ready
+            && image.source.toString().endsWith("/" + file + ".png")
     }
     Timer {
         property int step: 0
@@ -35,6 +41,10 @@ Scope {
         onTriggered: {
             if (step === 0) {
                 if (!settled(player, "play")) { Qt.exit(2); return }
+                const note = placeholder.children[0]
+                if (note.status !== Image.Ready || !note.source.toString().endsWith("/music.png")
+                        || !note.layer.enabled || Math.abs(note.opacity - .6) > .001
+                        || unknown.children[0].status !== Image.Null) { Qt.exit(5); return }
                 instant.kind = "next"
                 player.kind = "pause"
             } else if (step <= 6) {
