@@ -107,7 +107,13 @@ ShellRoot {
         function interruptOpenings(): void { qa.original = qa.grid(); qa.cycle = 0 }
         function cycleStatus(): string { return qa.cycle >= 0 ? "running" : qa.failure || "ok" }
         function still(): void { SettingsPreferences.accessibility.reduceMotion = true }
-        function turn(panel: string): void { qa.panel = panel; qa.frames = []; qa.left = 41 }
+        function turn(panel: string): void {
+            qa.panel = panel
+            qa.frames = []
+            // The square artwork follows the expanding width and retargets height.
+            qa.left = panel === "playerExpanded" && !cc.playerExpanded ? 81 : 41
+        }
+        function playerHeight(): string { return JSON.stringify(qa.round(qa.named("qa-player").implicitHeight)) }
         function turned(): string {
             if (qa.left) return "null"
             return JSON.stringify(qa.frames)
@@ -185,7 +191,8 @@ class ControlCenter(unittest.TestCase):
                             ("                id: ccWindow\n", "                Component.onCompleted: root.qaWindow = ccWindow\n")):
             self.assertIn(line, text)
             text = text.replace(line, line + added, 1)
-        source.write_text(text)
+        self.assertIn("id: player\n", text)
+        source.write_text(text.replace("id: player\n", 'id: player\n                                    objectName: "qa-player"\n', 1))
         (self.shell / "shell.qml").write_text(PROBE % json.dumps(PANELS))
 
         programs = directory / "programs"
@@ -211,6 +218,8 @@ class ControlCenter(unittest.TestCase):
         for panel in PANELS:
             for step in ("opening", "closing"):
                 recording[f"{panel} {step}"] = self.turn(panel)
+                if panel == "playerExpanded" and step == "opening":
+                    self.assertEqual(recording["playerExpanded opening"][-1]["tile"][3], self.value("playerHeight"))
                 time.sleep(1)
         # Close during expansion as well as after it settles. Include the separate gamepad loader.
         self.ipc("interruptOpenings")
@@ -269,15 +278,12 @@ class ControlCenter(unittest.TestCase):
                     self.assertEqual(recording[name], [expected[name]] * 41)
                 elif name.endswith(" opening"):
                     frames, reference = recording[name], expected[name]
-                    self.assertEqual(len(frames), 41)
-                    # The media artwork loads asynchronously, so its height can
-                    # change partway through expansion. Still check the final size.
+                    self.assertEqual(len(frames), 81 if name == "playerExpanded opening" else 41)
+                    # Media height is checked against live content above.
                     def geometry(frame):
                         if name != "playerExpanded opening":
                             return frame
                         return dict(frame, tile=frame["tile"][:3] + frame["tile"][4:])
-                    if name == "playerExpanded opening":
-                        self.assertAlmostEqual(frames[-1]["tile"][3], reference[-1]["tile"][3], delta=5)
                     self.assertEqual(geometry(frames[-1]), geometry(reference[-1]))
                     # Compare the four-frame reference samples against the actual
                     # frames, allowing the animation driver up to two ticks of phase.
