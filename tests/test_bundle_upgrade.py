@@ -22,6 +22,7 @@ class BundleUpgrade(unittest.TestCase):
                 home = Path(tmp)
                 generations = []
                 preferences = {
+                    ".config/macos-shell/ai.json": '{"provider":"ollama","whisperLang":"pt"}\n',
                     ".config/hypr/hyprland.conf": "monitor=,preferred,auto,1.25\n",
                     ".config/quickintosh/core/alarms.json": '{"list":[]}\n',
                     ".cache/quickshell/spotlight_todos.json": '[{"id":1,"done":false,"text":"test"}]\n',

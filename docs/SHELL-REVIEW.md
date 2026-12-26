@@ -563,3 +563,17 @@ A cena `ThemeReview` registra o painel de Wi-Fi e 22 amostras de cor durante a t
 A sincronização entre dois processos passou em cinco níveis de opacidade nos três modos, incluindo acessibilidade e restauração após reinício. Os testes de integração usaram um compositor privado, comandos simulados para Hyprland, dconf e GSettings e arquivos temporários para GTK, Qt e KDE. A instalação limpa, a atualização e a restauração passaram, com 44 shaders idênticos.
 
 Também coincidiram integralmente as 280 capturas dos diálogos de Wi-Fi em relação ao pacote imediatamente anterior. Passaram 256 testes da suíte e o teste separado de filtros nos três idiomas. A triagem de blocos do repositório não apontou `Theme.qml`, `AppearanceModel.js` ou `apply-appearance.sh` em nenhuma das duas comparações. Isso não encerra a revisão dos demais componentes.
+
+## Preferências do assistente em c8b9ec0a
+
+A referência é o pacote de `c8b9ec0ae1f26a93835874bd0a5b4d5b9252cdea`. Antes da troca, foram preservados o arquivo `ui/topbar/statusarea/ai/AiConfig.qml` (SHA-256 `f2df01d30cbdd03af11df3ac359596fa20b51f36b05639467d1218b3a37f6555`) e o manifesto da cena `ChatReview` (SHA-256 `6c67345e897ae5a48ff1320cbba47eb0d5abdf30eb58d56eb0c0ec3adbb94bcb`).
+
+O serviço lê o formato atual de `ai.json` e conserva o identificador do cofre do sistema. As gravações passam pela entrada padrão. Quando falta o utilitário do cofre, a chave continua no arquivo local em texto simples. A nova gravação cria um arquivo temporário com modo 0600 no mesmo diretório e o renomeia depois de escrever o conteúdo.
+
+O teste `tests/test_ai_config.py` usa um diretório pessoal temporário e substitutos locais para Ollama e secret-tool. Verifica a primeira inicialização, a recuperação de configurações existentes, a seleção do modelo disponível, o cadastro de provedor, a troca e a remoção de chaves, o texto multilíngue e a releitura de uma alteração externa depois de salvar. Não testa provedores remotos nem um cofre real.
+
+Na triagem contra os mesmos 309 arquivos do Lickintosh e 128 do MacShell, o bloco de 138 linhas normalizadas de `AiConfig.qml` deixou de aparecer. O arquivo não gerou outras correspondências no filtro. Essa verificação só cobre o serviço de preferências e não resolve a autoria dos outros componentes.
+
+As 40 capturas da abertura do chat foram idênticas pixel a pixel nos temas claro e escuro, a 100%, 125%, 150% e 200% de escala, nos pontos 0%, 25%, 50%, 75% e 100% da animação. A mediana de 18 lotes de 20.000 leituras de chave em memória, descartado o aquecimento de cada cenário, ficou em 9 ms nos dois pacotes. Essa medição não inclui a latência do cofre nem a inferência de modelos.
+
+A compilação Arch passou, os 44 shaders permaneceram idênticos e os 259 testes selecionados passaram. A instalação limpa, a atualização e a reversão em diretórios temporários preservaram as preferências, incluindo `ai.json`.
