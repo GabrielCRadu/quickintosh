@@ -1,8 +1,6 @@
-import "../../../island-shelf/LyricsTiming.js" as Timing
 import QtQuick
 import QtQuick.Effects
 import Quickshell
-import Quickshell.Io
 import Quickshell.Services.Mpris
 import qs.services
 
@@ -243,7 +241,7 @@ Item {
                     const opening = !ls.showText
                     ls.showArtwork = opening
                     ls.showText = opening
-                    if (ls.lyricsMode && (ls.lyrStatus === "idle" || ls.lyrStatus === "none")) ls.fetchLyrics();
+                    if (ls.lyricsMode && (ls.lyrStatus === "idle" || ls.lyrStatus === "none")) captions.request()
                 }
             }
         }
@@ -261,76 +259,13 @@ Item {
         player: ls.player
     }
     readonly property string canvasVideo: artworkClip.path
-    onTrackKeyChanged: {
-        lyrRetry.stop()
-        lyrFetchDelay.restart()
-    }
 
-    property var lyrLines: []
-    property string lyrStatus: "idle"
-    readonly property string trackKey: media.pl ? (media.pl.trackArtist || "") + "\u0001" + (media.pl.trackTitle || "") : ""
-    Timer { id: lyrFetchDelay; interval: 400; onTriggered: { ls.lyrTries = 0; ls.fetchLyrics(); } }
-    property int lyrTries: 0
-    Timer { id: lyrRetry; interval: 12000; onTriggered: ls.fetchLyrics() }
-    function fetchLyrics() {
-        if (!ls.isPrimary || !media.pl || !(media.pl.trackTitle || "")) { lyrLines = []; lyrStatus = "idle"; return; }
-        lyrLines = []; lyrStatus = "loading";
-        var len = media.pl.lengthSupported ? Math.round(media.pl.length) : 0;
-        lyrProc.running = false;
-        lyrProc.command = ["sh", "-c", ls.lyrScript, "sh", media.pl.trackArtist || "", media.pl.trackTitle || "", media.pl.trackAlbum || "", len > 0 ? String(len) : ""];
-        lyrProc.running = true;
+    CaptionRequest {
+        id: captions
+        player: ls.isPrimary ? ls.player : null
     }
-    readonly property string lyrScript: [
-        'a="$1"; t="$2"; al="$3"; d="${4:-0}"; c="$HOME/.cache/quickintosh/lyrics"; mkdir -p "$c"',
-        'k=$(printf "%s|%s" "$a" "$t" | md5sum | cut -c1-16); f="$c/$k.json"',
-        '[ -s "$f" ] && { cat "$f"; exit 0; }',
-        'tmp=$(mktemp); answered=0; r=""',
-        'bare=$(printf "%s" "$t" | sed -E "s/ *[(\\[][^)\\]]*[)\\]]//g; s/ +- +(.*[Rr]emaster.*|[Ll]ive.*|[Rr]adio [Ee]dit.*)$//")',
-        'ne() { code=$(curl -s --max-time 6 -A "Mozilla/5.0" -o "$tmp" -w "%{http_code}" -G "https://music.163.com/api/search/get" --data-urlencode "s=$1" -d type=1 -d limit=10); [ "$code" = 200 ] || return 1; answered=1',
-        '  id=$(jq -r --arg t "$bare" --argjson d "$d" \'def n: ascii_downcase | gsub("[^\\\\p{L}\\\\p{N}]"; ""); ($t | n) as $q | [.result.songs[]? | select((.name | n) as $nm | ($nm == $q) or ($nm | startswith($q)) or ($q | startswith($nm))) | select($d == 0 or (((.duration / 1000) - $d) | fabs) <= 4)][0].id // empty\' "$tmp")',
-        '  [ -n "$id" ] || return 1',
-        '  curl -s --max-time 6 -A "Mozilla/5.0" -o "$tmp" "https://music.163.com/api/song/lyric?id=$id&lv=1" || return 1',
-        '  l=$(jq -r ".lrc.lyric // empty" "$tmp"); case "$l" in *"[0"*|*"[1"*) ;; *) return 1;; esac',
-        '  r=$(jq -nc --arg l "$l" "{syncedLyrics: \\$l}"); }',
-        'ne "$a $bare" || ne "$bare"',
-        'ua="quickintosh/1.0 (https://github.com/Quickintosh/quickintosh)"; api=https://lrclib.net/api',
-        'req() { n=0; while [ $n -lt 2 ]; do code=$(curl -s --max-time 8 -A "$ua" -o "$tmp" -w "%{http_code}" -G "$@"); case "$code" in 200) answered=1; return 0;; 404) answered=1; return 1;; 429) n=$((n+1)); sleep 1.5;; *) return 1;; esac; done; return 1; }',
-        'pick=\'[.[] | select(.syncedLyrics != null or .plainLyrics != null) | select($d == 0 or (((.duration // 0) - $d) | fabs) <= 4)] | ([.[] | select(.syncedLyrics != null)][0] // .[0]) // empty\'',
-        'lsearch() { req "$api/search" "$@" && r=$(jq -c --argjson d "$d" "$pick" "$tmp"); }',
-        '[ -z "$r" ] && lsearch --data-urlencode "track_name=$t" --data-urlencode "artist_name=$a"',
-        '[ -z "$r" ] && [ "$bare" != "$t" ] && lsearch --data-urlencode "track_name=$bare" --data-urlencode "artist_name=$a"',
-        '[ -z "$r" ] && lsearch --data-urlencode "q=$a $bare"',
-        'rm -f "$tmp"',
-        'if [ -z "$r" ] || [ "$(printf "%s" "$r" | jq -r ".syncedLyrics // empty" 2>/dev/null)" = "" ]; then',
-        '  g=$(python3 "' + Quickshell.shellDir + '/assets/lockscreen/genius-lyrics.py" "$a" "$bare" "$c" 2>/dev/null || true)',
-        '  if [ -n "$g" ] && [ "$g" != "{}" ]; then',
-        '    gp=$(printf "%s" "$g" | jq -r ".plain // empty" 2>/dev/null)',
-        '    if [ -n "$gp" ]; then r=$(jq -nc --arg p "$gp" "{plainLyrics: \\$p}"); answered=1; fi',
-        '  fi',
-        'fi',
-        'if [ -n "$r" ]; then printf "%s" "$r" | jq -c "{synced: .syncedLyrics, plain: .plainLyrics, instrumental: .instrumental}" | tee "$f"',
-        'elif [ "$answered" = 1 ]; then echo "{}" | tee "$f"',
-        'else echo "{\\"retry\\":true}"; fi'
-    ].join("\n")
-    Process {
-        id: lyrProc
-        stdout: StdioCollector {
-            onStreamFinished: {
-                const result = Timing.lockCaptions(text)
-                ls.lyrLines = result.lines
-                if (result.status !== "retry") {
-                    ls.lyrStatus = result.status
-                } else if (ls.lyrTries >= 4) {
-                    ls.lyrStatus = "offline"
-                } else {
-                    ++ls.lyrTries
-                    ls.lyrStatus = "loading"
-                    lyrRetry.restart()
-                }
-            }
-        }
-    }
-
+    property alias lyrLines: captions.lines
+    property alias lyrStatus: captions.phase
     readonly property int lyrCur: lyrStatus === "synced" ? scrub.cueIndex(lyrLines) : -1
 
     CueSheet {

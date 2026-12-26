@@ -8,7 +8,8 @@ ShellRoot {
     id: review
     readonly property string theme: Quickshell.env("REVIEW_THEME")
     readonly property var times: [0, 163, 275, 325, 488, 550, 650, 825, 1100]
-    readonly property bool cues: Quickshell.env("REVIEW_SCENE") === "CueReview"
+    readonly property bool cached: Quickshell.env("REVIEW_SCENE") === "CachedCueReview"
+    readonly property bool cues: cached || Quickshell.env("REVIEW_SCENE") === "CueReview"
     readonly property bool scenery: Quickshell.env("REVIEW_SCENE") === "MediaBackdropReview"
     readonly property bool placement: Quickshell.env("REVIEW_SCENE") === "PlacementReview"
     readonly property bool playback: Quickshell.env("REVIEW_SCENE") === "PlaybackReview"
@@ -180,9 +181,14 @@ ShellRoot {
         if (sample < 0) {
             if (panel.coverNew.status !== Image.Ready) { driver.step(100); return }
             if (phase === 0 && sample === -2) {
-                panel.lyrLines = ["A01", "B02", "C03", "D04", "", "F06", "G07", "H08", "I09", "J10"]
-                    .map((text, index) => ({t: index * 4, text: text}))
-                panel.lyrStatus = "synced"
+                if (cached) {
+                    if (panel.lyrStatus !== "synced") { driver.step(100); return }
+                    if (panel.lyrLines.length !== 10 || panel.lyrLines[9].text !== "J10") { Qt.exit(14); return }
+                } else {
+                    panel.lyrLines = ["A01", "B02", "C03", "D04", "", "F06", "G07", "H08", "I09", "J10"]
+                        .map((text, index) => ({t: index * 4, text: text}))
+                    panel.lyrStatus = "synced"
+                }
                 sample = -1
                 driver.step(900)
                 return

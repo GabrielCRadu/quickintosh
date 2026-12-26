@@ -301,3 +301,15 @@ O componente `CueSheet` concentra o destaque, o desfoque das linhas próximas, a
 Os 160 quadros do pacote coincidiram pixel a pixel com a referência. Passaram 203 testes em conjunto e o teste separado de interação com `CueSheet`. A instalação limpa, a atualização e a restauração isoladas passaram e os 44 shaders compilados permaneceram idênticos.
 
 No ensaio com 80 linhas sintéticas, o relógio de reprodução mudou a cada 25 capturas, alternando entre 0, 25, 50 e 75 segundos. O teste mediu o intervalo entre retornos de `grabToImage` no tema escuro a 150%, descartando 50 capturas iniciais por execução. Em 300 amostras por pacote, a mediana passou de 20 para 17 ms e o percentil 95 de 35 para 33 ms. A medição inclui a leitura dos pixels e se limita a essa cena.
+
+## Consulta e cache do texto sincronizado
+
+A cena `CachedCueReview` alimenta o cache de uma conta temporária com dez etiquetas fictícias antes de abrir o reprodutor. A cena espera o painel ler o arquivo e confere a quantidade de linhas e a última etiqueta. O manifesto SHA-256 da referência em `bc60deee` é `169c46af9911db7c3c6ab69354330bc8614717fd0df8d08aa67d81627de93e7b`. A comparação cobre abertura, avanço, disposição lateral e volta ao texto simples em 0%, 25%, 50%, 75% e 100%, nos temas claro e escuro a 100%, 125%, 150% e 200%.
+
+O componente `CaptionRequest` lê o cache com `FileView` e descarta a consulta anterior quando a faixa muda. Em caso de falha de leitura ou arquivo inválido, o painel chama `caption-source.py` com argumentos separados. Esse utilitário substitui o script de shell embutido e o programa `genius-lyrics.py`. Aceita os registros anteriores e grava o resultado por substituição atômica. O leitor de HTML restaura o contexto ao fechar cada elemento para evitar incorporar o rodapé ao texto.
+
+Os ensaios usam respostas HTTP simuladas, sem consultar serviços de música. Cobrem a seleção por duração, a preferência por texto sincronizado, o limite de requisições, a indisponibilidade, caracteres especiais, o cache antigo, a separação dos blocos de HTML e uma falha ao publicar o arquivo. A compatibilidade com as respostas atuais dos provedores externos não foi testada ao vivo.
+
+O pacote Arch passou nos 212 testes em conjunto e no teste isolado de troca de faixa com uma resposta atrasada, um título acentuado em cache e a remoção do reprodutor. Os 160 quadros de `CachedCueReview` e os 160 de `CueReview` coincidiram pixel a pixel com suas respectivas referências. Os 44 shaders compilados permaneceram idênticos. Passaram a instalação limpa, a atualização e a restauração em diretórios temporários.
+
+O ensaio de cache mediu do pedido explícito até o estado sincronizado, sem incluir a espera de 400 ms pela estabilização dos metadados. O primeiro protótipo, que iniciava Python a cada leitura, levou 59 ms de mediana em 40 amostras e foi descartado. No comparativo final foram 80 consultas por pacote, em quatro execuções na ordem referência, candidato, candidato, referência. A mediana caiu de 26 para 11 ms e o percentil 95 de 30 para 15 ms. Esses dados se aplicam ao cache local.

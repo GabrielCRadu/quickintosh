@@ -12,3 +12,4 @@ MediaPlacement MediaPlacement.qml
 MediaBackdrop MediaBackdrop.qml
 ArtworkClip ArtworkClip.qml
 CueSheet CueSheet.qml
+CaptionRequest CaptionRequest.qml
