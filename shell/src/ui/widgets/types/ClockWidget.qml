@@ -1,136 +1,121 @@
-import qs.services as RenderPolicy
 import QtQuick
 import Quickshell
 import qs.services
 
 WidgetBase {
-    id: root
-    variant: "analog"
+    id: host
     fullBleed: true
-    Loader {
-        anchors.fill: parent
-        active: ["numbered","indices","quarter"].includes(root.variant)
-        sourceComponent: ZoneDial {localClock:true;face:root.variant;ink:root.look?.primary || Theme.textPrimary}
-    }
-
-    readonly property bool dark: root.look ? !root.look.light : true
-
-    readonly property real u: Math.min(root.width, root.height) / 158
-    readonly property real radiusPx: 22
-    readonly property real tickLen: 5.6 * root.u
-
-    SystemClock {
-        id: clock
-        precision: SystemClock.Seconds
-    }
-
-    readonly property real secs: clock.seconds
-
-    readonly property string displayTime: {
-        var hour = clock.hours % 12
-        if (hour === 0)
-            hour = 12
-        return hour + ":" + ("0" + clock.minutes).slice(-2)
-    }
-
-    readonly property var tickGeo: {
-        var W = root.width, H = root.height, inset = 9 * root.u, L = root.tickLen
-        var hw = W / 2 - inset, hh = H / 2 - inset
-        var cr = Math.max(4 * root.u, root.radiusPx - inset)
-        var cx = hw - cr, cy = hh - cr, out = []
-        for (var i = 0; i < 60; i++) {
-            var th = i * Math.PI / 30, dx = Math.sin(th), dy = -Math.cos(th)
-            var ax = Math.abs(dx), ay = Math.abs(dy)
-            var t = Math.min(ax > 1e-9 ? hw / ax : 1e9, ay > 1e-9 ? hh / ay : 1e9)
-            var px = ax * t, py = ay * t
-            if (px > cx && py > cy) {
-                var b = ax * cx + ay * cy, c = cx * cx + cy * cy - cr * cr
-                t = b + Math.sqrt(Math.max(0, b * b - c))
-                px = ax * t
-                py = ay * t
-            }
-            var ex = dx < 0 ? -px : px, ey = dy < 0 ? -py : py
-            out.push({ x: W / 2 + ex - dx * L / 2, y: H / 2 + ey - dy * L / 2, a: Math.atan2(dx, -dy) * 180 / Math.PI })
-        }
-        return out
-    }
+    variant: "analog"
 
     Loader {
         anchors.fill: parent
-        active: root.variant === "digital"
-        source: "DigitalClockWidget.qml"
-        onLoaded: {
-            item.size = Qt.binding(function() { return root.size })
-            item.look = Qt.binding(function() { return root.look })
+        sourceComponent: {
+            switch (host.variant) {
+            case "digital": return digital
+            case "numbered":
+            case "indices":
+            case "quarter": return localZone
+            case "":
+            case "analog": return secondsDisplay
+            default: return null
+            }
         }
     }
 
-    Item {
-        id: face
-        anchors.fill: parent
-        visible: root.variant==="analog" || !root.variant
-
-        Repeater {
-            model: 60
-
-            delegate: Rectangle {
-                required property int index
-
-                readonly property var tick: root.tickGeo[index]
-                readonly property real passed: index <= root.secs ? 1 : 0
-                readonly property real past: 0.40 + 0.58 * Math.min(1, index / Math.max(1, root.secs))
-                readonly property real ahead: 0.12 + 0.28 * Math.max(0, Math.min(1, (index - root.secs) / Math.max(1, 60 - root.secs)))
-
-                width: 1.7 * root.u
-                height: root.tickLen
-                x: tick.x - width / 2
-                y: tick.y - height / 2
-                radius: width / 2
-                rotation: tick.a
-                color: root.dark ? "white" : "#0C0D0F"
-                opacity: (root.dark ? 0.9 : 1.0) * (passed > 0 ? past : ahead)
-
-                Behavior on opacity { NumberAnimation { duration:RenderPolicy.ShellMotion.duration(220) } }
-            }
+    Component {
+        id: digital
+        DigitalClockWidget { look: host.look; size: host.size }
+    }
+    Component {
+        id: localZone
+        ZoneDial {
+            localClock: true
+            ink: host.look?.primary || Theme.textPrimary
+            face: host.variant
         }
+    }
+    Component {
+        id: secondsDisplay
+        Item {
+            id: dial
+            readonly property real unit: Math.min(width, height) / 158
+            readonly property color ink: host.look?.light ? "#0C0D0F" : "white"
+            readonly property real horizontal: width / 2 - 9 * unit
+            readonly property real vertical: height / 2 - 9 * unit
+            readonly property real corner: Math.max(22 - 9 * unit, 4 * unit)
 
-        Text {
-            id: clockText
+            SystemClock { id: clock; precision: SystemClock.Seconds }
 
-            readonly property real xs: 0.94
-            readonly property real ys: 1.14
-
-            anchors.centerIn: parent
-            anchors.verticalCenterOffset: -1 * root.u
-
-            width: (root.width - 56 * root.u) / xs
-            height: 64 * root.u * 1.25
-
-            text: root.displayTime
-            color: root.dark ? "#FFFFFF" : "#0C0D0F"
-            opacity: 0.96
-
-            font.family:root.widgetData?.widgetFont || "SF Pro Display"
-            font.pixelSize: 64 * root.u
-            font.weight: Font.DemiBold
-            font.letterSpacing: -2.2 * root.u
-            font.features: { "tnum": 1 }
-
-            renderType: Text.CurveRendering
-            antialiasing: true
-
-            transform: Scale {
-                origin.x: clockText.width / 2
-                origin.y: clockText.height / 2
-                xScale: clockText.xs
-                yScale: clockText.ys
+            // Measure along the ray to a straight edge or the arc at the corner.
+            function distance(x, y) {
+                const edge = Math.min(horizontal / x, vertical / y)
+                const right = horizontal - corner
+                const bottom = vertical - corner
+                if (edge * x <= right || edge * y <= bottom)
+                    return edge
+                const perpendicular = x * bottom - y * right
+                return x * right + y * bottom
+                    + Math.sqrt(Math.max(0, corner * corner - perpendicular * perpendicular))
             }
 
-            horizontalAlignment: Text.AlignHCenter
-            verticalAlignment: Text.AlignVCenter
+            Repeater {
+                model: 60
+                Rectangle {
+                    required property int index
+                    readonly property real angle: index * Math.PI / 30
+                    readonly property real dx: Math.sin(angle)
+                    readonly property real dy: -Math.cos(angle)
+                    readonly property real offset: dial.distance(Math.abs(dx), Math.abs(dy)) - height / 2
+                    rotation: index > 30 ? 6 * index - 360 : 6 * index
+                    width: dial.unit * 1.7
+                    height: dial.unit * 5.6
+                    radius: width / 2
+                    x: (dial.width - width) / 2 + offset * dx
+                    y: (dial.height - height) / 2 + offset * dy
+                    color: dial.ink
+                    opacity: {
+                        const s = clock.seconds
+                        const intensity = index <= s
+                            ? .4 + .58 * (index / Math.max(s, 1))
+                            : .12 + .28 * ((index - s) / (60 - s))
+                        return host.look?.light ? intensity : .9 * intensity
+                    }
+                    Behavior on opacity {
+                        NumberAnimation { duration: ShellMotion.duration(220) }
+                    }
+                }
+            }
 
-            fontSizeMode: Text.Fit
-            minimumPixelSize: 10
+            Text {
+                id: reading
+                text: (clock.hours % 12 || 12) + ":" + String(clock.minutes).padStart(2, "0")
+                color: dial.ink
+                opacity: .96
+                anchors.centerIn: dial
+                anchors.verticalCenterOffset: -dial.unit
+                width: (dial.width - 56 * dial.unit) / stretch.xScale
+                height: 80 * dial.unit
+                transform: Scale {
+                    id: stretch
+                    xScale: .94
+                    yScale: 1.14
+                    origin.x: reading.width / 2
+                    origin.y: reading.height / 2
+                }
+                font {
+                    family: host.widgetData?.widgetFont || "SF Pro Display"
+                    weight: Font.DemiBold
+                    pixelSize: 64 * dial.unit
+                    letterSpacing: -2.2 * dial.unit
+                    features: ({tnum: 1})
+                }
+                fontSizeMode: Text.Fit
+                minimumPixelSize: 10
+                verticalAlignment: Text.AlignVCenter
+                horizontalAlignment: Text.AlignHCenter
+                antialiasing: true
+                renderType: Text.CurveRendering
+            }
         }
     }
 }

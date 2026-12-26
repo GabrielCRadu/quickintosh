@@ -3,6 +3,7 @@ import argparse
 import hashlib
 import json
 import os
+import re
 from pathlib import Path
 import subprocess
 import sys
@@ -31,6 +32,7 @@ MENU_STEPS = (0, 25, 50, 75, 'browser', 'chat', 'design', 'fallback', 'ide', 'im
 SCENES = {
     'LockGlassReview': tuple(range(0, 101, 25)),
     'CueReview': tuple(f'{mode}-{t}' for mode in ('open', 'advance', 'side', 'plain') for t in range(0, 101, 25)),
+    'DateWidgetsReview': tuple(f'{mode}-{t}' for mode in ('tick', 'midnight', 'events') for t in range(0, 101, 25)),
     'PlayerWidgetReview': ('idle-0', *(f'{mode}-{t}' for mode in ('play', 'captions', 'return') for t in range(0, 101, 25)), 'seek-0'),
     'TrackHeaderReview': tuple(f'{mode}-{t}' for mode in ('title', 'expand', 'artist', 'collapse') for t in range(0, 101, 25)),
     'MediaBackdropReview': tuple(f'{mode}-{t}' for mode in ('open', 'close', 'video') for t in range(0, 101, 25)),
@@ -74,7 +76,7 @@ def capture(source, output, scale, plugins, scene, steps):
         subprocess.run(['ffmpeg', '-nostdin', '-loglevel', 'error', '-f', 'lavfi', '-i',
                         'color=c=0x2080ee:s=320x180:r=24:d=2', '-an', '-c:v', 'mpeg4',
                         str(output / 'preview clip.mp4')], check=True, timeout=10)
-    for theme in (('light', 'dark') if scene in ('PlayerWidgetReview', 'TrackHeaderReview', 'CachedCueReview', 'CueReview', 'LockGlassReview', 'MediaBackdropReview', 'PlacementReview', 'WeatherReview', 'MediaButtonsReview', 'WidgetSymbolsReview', 'PlaybackReview', 'AlbumReview', 'TransportReview', 'GlassReview', 'DashboardReview', 'ChatReview', 'InstallerReview', 'BackdropReview', 'MenuReview', 'EditorReview', 'TitleReview', 'GlowReview') else ('both',)):
+    for theme in (('light', 'dark') if scene in ('DateWidgetsReview', 'PlayerWidgetReview', 'TrackHeaderReview', 'CachedCueReview', 'CueReview', 'LockGlassReview', 'MediaBackdropReview', 'PlacementReview', 'WeatherReview', 'MediaButtonsReview', 'WidgetSymbolsReview', 'PlaybackReview', 'AlbumReview', 'TransportReview', 'GlassReview', 'DashboardReview', 'ChatReview', 'InstallerReview', 'BackdropReview', 'MenuReview', 'EditorReview', 'TitleReview', 'GlowReview') else ('both',)):
         render(source, output, scale, plugins, scene, theme)
     check_frames(output, scale, scene, steps)
 
@@ -149,6 +151,31 @@ def render(source, output, scale, plugins, scene, theme):
             if scene == 'DashboardReview' and item.name == 'services':
                 from dashboard_fixture import prepare
                 prepare(source, app)
+            elif scene == 'DateWidgetsReview' and item.name == 'services':
+                _, services = fixture_directory(source, app, ('services', 'CalendarState.qml'))
+                (services / 'CalendarState.qml').write_text('''pragma Singleton
+import QtQuick
+import Quickshell
+Singleton {
+    property bool available: true
+    property var events: []
+    property date queryStart: new Date(2024, 1, 29, 23, 59, 58)
+}
+''')
+            elif scene == 'DateWidgetsReview' and item.name == 'ui':
+                origin, target = fixture_directory(source, app, ('ui', 'widgets', 'types', 'ClockWidget.qml'))
+                (target / 'CalendarWidget.qml').unlink()
+                for name in ('ClockWidget.qml', 'CalendarWidget.qml'):
+                    content, count = re.subn(r'SystemClock\s*\{[^}]*\}', '''QtObject {
+                        id: clock
+                        readonly property date date: CalendarState.queryStart
+                        readonly property int hours: date.getHours()
+                        readonly property int minutes: date.getMinutes()
+                        readonly property int seconds: date.getSeconds()
+                    }''', (origin / name).read_text())
+                    if count != 1:
+                        raise ValueError(f'Expected one clock in {name}')
+                    (target / name).write_text(content)
             elif scene == 'PlayerWidgetReview' and item.name == 'services':
                 services = app / item.name
                 services.mkdir()
@@ -235,6 +262,8 @@ def check_frames(output, scale, scene, steps):
                 w, h = 700, 692
             if scene in ('CachedCueReview', 'CueReview'):
                 w = 840
+            if scene == 'DateWidgetsReview':
+                w, h = 740, 560
             if image.size != (w * scale // 100, h * scale // 100):
                 raise ValueError(f'Wrong dimensions: {frame} {image.size}')
     if scene == 'BackdropReview':
@@ -256,6 +285,16 @@ def check_frames(output, scale, scene, steps):
                     actual = frame.getpixel((240 * scale // 100, 180 * scale // 100))
                     if abs(actual[0] - expected) > 2:
                         raise ValueError(f'Unexpected wallpaper at {step}: {actual}')
+        return
+    if scene == 'DateWidgetsReview':
+        for theme in ('light', 'dark'):
+            for mode in ('tick', 'midnight', 'events'):
+                frames = set()
+                for t in range(0, 101, 25):
+                    with Image.open(output / f'{theme}-{mode}-{t}.png') as frame:
+                        frames.add(hashlib.sha256(frame.tobytes()).digest())
+                if len(frames) != 5:
+                    raise ValueError(f'Stalled clock animation: {theme} {mode}')
         return
     if scene == 'PlayerWidgetReview':
         for theme in ('light', 'dark'):

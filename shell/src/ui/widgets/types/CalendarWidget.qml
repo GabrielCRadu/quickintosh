@@ -3,259 +3,223 @@ import Quickshell
 import qs.services
 
 WidgetBase {
-    id: root
+    id: card
     fullBleed: true
 
-    readonly property bool isSmall: root.size === "s"
-    readonly property bool isMedium: root.size === "m"
-    readonly property bool isLarge: root.size === "l"
+    SystemClock { id: clock; precision: SystemClock.Minutes }
+    readonly property var locale: Qt.locale(I18n.lang)
+    readonly property int year: clock.date.getFullYear()
+    readonly property int month: clock.date.getMonth()
+    readonly property int day: clock.date.getDate()
+    readonly property string title: locale.standaloneMonthName(month, Locale.LongFormat)
+    readonly property int start: widgetData?.calendarFirstDay >= 0
+        ? widgetData.calendarFirstDay : locale.firstDayOfWeek % 7
+    readonly property int lead: (clock.date.getDay() - (day - 1) % 7 - start + 14) % 7
+    readonly property int days: new Date(year, month + 1, 0).getDate()
+    readonly property var agenda: size === "m" && widgetData?.calendarEvents !== false && CalendarState.available
+        ? CalendarState.events.slice(0, 3) : []
 
-    readonly property bool dark: root.look ? !root.look.light : true
-    readonly property string fam: "SF Pro Text"
-    readonly property string famDisplay: "SF Pro Display"
-    readonly property var loc: Qt.locale(I18n.lang)
+    readonly property real unit: Math.min(width / (size === "s" ? 158 : size === "m" ? 338 : 354),
+                                          height / (size === "l" ? 354 : 158))
+    readonly property bool light: look?.light ?? false
+    readonly property color ink: light ? Qt.rgba(0, 0, 0, .86) : Qt.rgba(1, 1, 1, .96)
+    readonly property color muted: light ? Qt.rgba(0, 0, 0, .45) : Qt.rgba(1, 1, 1, .55)
+    readonly property color divider: light ? Qt.rgba(0, 0, 0, .12) : Qt.rgba(1, 1, 1, .16)
+    readonly property color highlight: light ? "#FF3B30" : "#FF453A"
 
-    readonly property real k: Math.min(root.width / (root.isSmall ? 158 : root.isMedium ? 338 : 354), root.height / (root.isLarge ? 354 : 158))
-    readonly property real pad: 15 * root.k
-
-    function fa(a) { return root.dark ? Qt.rgba(1, 1, 1, a) : Qt.rgba(0, 0, 0, a) }
-    readonly property color fg: root.fa(root.dark ? 0.96 : 0.86)
-    readonly property color fgSub: root.fa(root.dark ? 0.55 : 0.45)
-    readonly property color red: root.dark ? "#FF453A" : "#FF3B30"
-    readonly property color line: root.fa(root.dark ? 0.16 : 0.12)
-
-    readonly property date today: clock.date
-    readonly property int firstDay:widgetData?.calendarFirstDay>=0 ? widgetData.calendarFirstDay:root.loc.firstDayOfWeek % 7
-    readonly property int monthOffset: (new Date(root.today.getFullYear(), root.today.getMonth(), 1).getDay() - root.firstDay + 7) % 7
-    readonly property int monthDays: new Date(root.today.getFullYear(), root.today.getMonth() + 1, 0).getDate()
-    readonly property var events: CalendarState.available ? CalendarState.events : []
-    readonly property bool showEvents: root.isMedium && root.events.length > 0 && widgetData?.calendarEvents!==false
-
-    readonly property var gridSpec: root.isSmall ? { x: 12, y: 32, w: 134, wdH: 16, rowH: 16.7, wdPx: 10.5, dayPx: 11.5, circ: 17 }
-                                  : (root.isMedium ? { x: 172, y: 11, w: 152, wdH: 18, rowH: 19.5, wdPx: 11, dayPx: 12.5, circ: 18 }
-                                                   : { x: 15, y: 58, w: 308, wdH: 24, rowH: 44, wdPx: 13, dayPx: 19, circ: 33 })
-
-    SystemClock {
-        id: clock
-        precision: SystemClock.Minutes
-    }
-
-    Item {
-        id: grid
-        visible: !root.showEvents
-        x: root.isLarge ? Math.round(root.pad) : Math.round(root.gridSpec.x * root.k)
-        y: Math.round(root.gridSpec.y * root.k)
-        width: root.isLarge ? Math.round(root.width - 2 * root.pad) : Math.round(root.gridSpec.w * root.k)
-        height: grid.wdH + 6 * grid.rowH
-
-        readonly property real cw: grid.width / 7
-        readonly property int wdH: Math.round(root.gridSpec.wdH * root.k)
-        readonly property int rowH: Math.round(root.gridSpec.rowH * root.k)
-        readonly property real wdPx: root.gridSpec.wdPx * root.k
-        readonly property real dayPx: root.gridSpec.dayPx * root.k
-        readonly property int circ: 2 * Math.round(root.gridSpec.circ * root.k / 2)
-
-        Repeater {
-            model: 7
-
-            delegate: Text {
-                required property int index
-                x: Math.round((index + 0.5) * grid.cw - implicitWidth / 2)
-                y: Math.round((grid.wdH - implicitHeight) / 2)
-                text: root.loc.dayName((root.firstDay + index) % 7, Locale.NarrowFormat).toUpperCase()
-                color: root.fgSub
-                font.family:root.widgetData?.widgetFont || root.fam
-                font.pixelSize: grid.wdPx
-                font.weight: Font.DemiBold
-                renderType: Text.CurveRendering
-            }
-        }
-
-        Repeater {
-            model: 42
-
-            delegate: Item {
-                id: cell
-                required property int index
-                readonly property int day: cell.index - root.monthOffset + 1
-                readonly property bool valid: cell.day >= 1 && cell.day <= root.monthDays
-                readonly property bool isToday: cell.valid && cell.day === root.today.getDate()
-
-                visible: cell.valid
-                x: Math.round((cell.index % 7 + 0.5) * grid.cw) - grid.circ / 2
-                y: grid.wdH + Math.floor(cell.index / 7) * grid.rowH + Math.round((grid.rowH - grid.circ) / 2)
-                width: grid.circ
-                height: grid.circ
-
-                Rectangle {
-                    visible: cell.isToday
-                    anchors.fill: parent
-                    radius: width / 2
-                    color: root.red
-                }
-
-                Text {
-                    anchors.fill: parent
-                    horizontalAlignment: Text.AlignHCenter
-                    verticalAlignment: Text.AlignVCenter
-                    text: cell.day
-                    color: cell.isToday ? "#ffffff" : root.fg
-                    font.family:root.widgetData?.widgetFont || root.fam
-                    font.pixelSize: grid.dayPx
-                    font.weight: cell.isToday ? Font.Bold : Font.DemiBold
-                    renderType: Text.CurveRendering
-                }
-            }
-        }
-    }
-
-    Text {
-        visible: root.isSmall
-        x: 13 * root.k
-        y: 10 * root.k
-        width: root.width - 26 * root.k
-        elide: Text.ElideRight
-        text: root.loc.standaloneMonthName(root.today.getMonth(), Locale.LongFormat).toUpperCase()
-        color: root.red
-        font.family:root.widgetData?.widgetFont || root.fam
-        font.pixelSize: 13 * root.k
-        font.weight: Font.Bold
-        renderType: Text.CurveRendering
-    }
-
-    Rectangle {
-        visible: root.isMedium
-        x: 164 * root.k
-        y: 16 * root.k
-        width: 1
-        height: root.height - 32 * root.k
-        color: root.line
-    }
-
-    Text {
-        visible: root.isMedium
-        x: root.pad
-        y: 14 * root.k
-        width: 142 * root.k
-        elide: Text.ElideRight
-        text: root.loc.dayName(root.today.getDay(), Locale.LongFormat).toUpperCase()
-        color: root.red
-        font.family:root.widgetData?.widgetFont || root.fam
-        font.pixelSize: 13 * root.k
-        font.weight: Font.Bold
-        renderType: Text.CurveRendering
-    }
-
-    Text {
-        visible: root.isMedium
-        x: root.pad - 1 * root.k
-        y: 30 * root.k
-        text: root.today.getDate()
-        color: root.fg
-        font.family:root.widgetData?.widgetFont || root.famDisplay
-        font.pixelSize: 58 * root.k
-        font.weight: Font.Light
-        renderType: Text.CurveRendering
-    }
-
-    Text {
-        visible: root.isMedium
-        x: root.pad
-        y: root.height - root.pad + 1 * root.k - implicitHeight
-        width: 142 * root.k
-        elide: Text.ElideRight
-        text: root.loc.standaloneMonthName(root.today.getMonth(), Locale.LongFormat) + " " + root.today.getFullYear()
-        color: root.fgSub
-        font.family:root.widgetData?.widgetFont || root.fam
-        font.pixelSize: 14 * root.k
+    component Label: Text {
+        property bool display: false
+        property real points: 13
+        color: card.muted
+        font.family: card.widgetData?.widgetFont || (display ? "SF Pro Display" : "SF Pro Text")
+        font.pixelSize: points * card.unit
         font.weight: Font.DemiBold
         renderType: Text.CurveRendering
     }
+    component Heading: Label {
+        elide: Text.ElideRight
+        font.weight: Font.Bold
+        color: card.highlight
+    }
 
-    Column {
-        visible: root.showEvents
-        x: 178 * root.k
-        y: 16 * root.k
-        width: root.width - 178 * root.k - root.pad
-        spacing: 7 * root.k
-
-        Repeater {
-            model: root.events.slice(0, 3)
-
-            delegate: Row {
-                required property var modelData
-                width: parent.width
-                spacing: 8 * root.k
-
-                Rectangle {
-                    width: 3 * root.k
-                    height: 30 * root.k
-                    radius: width / 2
-                    color: Theme.accent
+    Loader {
+        anchors.fill: parent
+        sourceComponent: card.agenda.length ? appointments : monthView
+    }
+    Component {
+        id: monthView
+        Item {
+            readonly property bool small: card.size === "s"
+            readonly property bool wide: card.size === "m"
+            function pixels(a, b, c) {
+                return Math.round((small ? a : wide ? b : c) * card.unit)
+            }
+            Item {
+                id: table
+                x: parent.pixels(12, 172, 15)
+                y: parent.pixels(32, 11, 58)
+                width: card.size === "l" ? Math.round(card.width - 30 * card.unit) : parent.pixels(134, 152, 308)
+                readonly property real column: width / 7
+                readonly property int header: parent.pixels(16, 18, 24)
+                readonly property int stride: parent.pixels(16.7, 19.5, 44)
+                readonly property int diameter: 2 * parent.pixels(8.5, 9, 16.5)
+                function leftAt(slot) {
+                    return Math.round((slot % 7 + .5) * column) - diameter / 2
                 }
-
-                Column {
-                    width: parent.width - 11 * root.k
-                    anchors.verticalCenter: parent.verticalCenter
-
-                    Text {
-                        width: parent.width
-                        text: modelData.title
-                        elide: Text.ElideRight
-                        color: root.fg
-                        font.family:root.widgetData?.widgetFont || root.fam
-                        font.pixelSize: 12.5 * root.k
-                        font.weight: Font.DemiBold
-                        renderType: Text.CurveRendering
+                function topAt(slot) {
+                    return header + Math.floor(slot / 7) * stride + Math.round((stride - diameter) / 2)
+                }
+                Repeater {
+                    model: 7
+                    Label {
+                        required property int index
+                        text: card.locale.dayName((card.start + index) % 7, Locale.NarrowFormat).toUpperCase()
+                        points: card.size === "s" ? 10.5 : card.size === "m" ? 11 : 13
+                        x: Math.round((index + .5) * table.column - implicitWidth / 2)
+                        y: Math.round((table.header - implicitHeight) / 2)
                     }
+                }
+                Rectangle {
+                    readonly property int slot: card.lead + card.day - 1
+                    color: card.highlight
+                    width: table.diameter
+                    height: width
+                    radius: width / 2
+                    x: table.leftAt(slot)
+                    y: table.topAt(slot)
+                }
+                Repeater {
+                    model: card.days
+                    Label {
+                        required property int index
+                        readonly property bool selected: index + 1 === card.day
+                        text: index + 1
+                        x: table.leftAt(card.lead + index)
+                        y: table.topAt(card.lead + index)
+                        width: table.diameter
+                        height: width
+                        points: card.size === "s" ? 11.5 : card.size === "m" ? 12.5 : 19
+                        color: selected ? "white" : card.ink
+                        font.weight: selected ? Font.Bold : Font.DemiBold
+                        verticalAlignment: Text.AlignVCenter
+                        horizontalAlignment: Text.AlignHCenter
+                    }
+                }
+            }
+            Rectangle {
+                visible: card.size === "l"
+                x: 15 * card.unit
+                y: table.y + table.header
+                width: card.width - 2 * x
+                height: 1
+                color: card.divider
+            }
+        }
+    }
 
-                    Text {
+    Component {
+        id: appointments
+        Item {
+            Column {
+                x: 178 * card.unit
+                y: 16 * card.unit
+                spacing: 7 * card.unit
+                width: card.width - x - 15 * card.unit
+                Repeater {
+                    model: card.agenda
+                    Item {
+                        id: entry
+                        required property var modelData
                         width: parent.width
-                        text: modelData.time
-                        elide: Text.ElideRight
-                        color: root.fgSub
-                        font.family:root.widgetData?.widgetFont || root.fam
-                        font.pixelSize: 11 * root.k
-                        font.weight: Font.DemiBold
-                        renderType: Text.CurveRendering
+                        height: Math.max(bar.height, details.height)
+                        Rectangle {
+                            id: bar
+                            color: Theme.accent
+                            height: 30 * card.unit
+                            width: 3 * card.unit
+                            radius: width / 2
+                        }
+                        Column {
+                            id: details
+                            anchors.verticalCenter: parent.verticalCenter
+                            x: 11 * card.unit
+                            width: parent.width - x
+                            Label {
+                                text: entry.modelData.title
+                                color: card.ink
+                                points: 12.5
+                                width: parent.width
+                                elide: Text.ElideRight
+                            }
+                            Label {
+                                text: entry.modelData.time
+                                points: 11
+                                width: parent.width
+                                elide: Text.ElideRight
+                            }
+                        }
                     }
                 }
             }
         }
     }
 
-    Row {
-        visible: root.isLarge
-        x: root.pad
-        y: 13 * root.k
-        width: root.width - 2 * root.pad
-        spacing: 7 * root.k
-
-        Text {
-            text: root.loc.standaloneMonthName(root.today.getMonth(), Locale.LongFormat)
-            color: root.red
-            font.family:root.widgetData?.widgetFont || root.famDisplay
-            font.pixelSize: 26 * root.k
-            font.weight: Font.DemiBold
-            renderType: Text.CurveRendering
-        }
-
-        Text {
-            text: root.today.getFullYear()
-            color: root.fgSub
-            font.family:root.widgetData?.widgetFont || root.famDisplay
-            font.pixelSize: 26 * root.k
-            font.weight: Font.DemiBold
-            renderType: Text.CurveRendering
+    Loader {
+        anchors.fill: parent
+        sourceComponent: card.size === "l" ? banner : summary
+    }
+    Component {
+        id: banner
+        Item {
+            Row {
+                x: 15 * card.unit
+                y: 13 * card.unit
+                spacing: 7 * card.unit
+                Label { text: card.title; display: true; points: 26; color: card.highlight }
+                Label { text: card.year; display: true; points: 26 }
+            }
         }
     }
-
-    Rectangle {
-        visible: root.isLarge
-        x: root.pad
-        y: grid.y + grid.wdH
-        width: root.width - 2 * root.pad
-        height: 1
-        color: root.line
+    Component {
+        id: summary
+        Item {
+            Heading {
+                x: (card.size === "s" ? 13 : 15) * card.unit
+                y: (card.size === "s" ? 10 : 14) * card.unit
+                width: card.size === "s" ? card.width - 2 * x : 142 * card.unit
+                text: (card.size === "s" ? card.title :
+                    card.locale.dayName(clock.date.getDay(), Locale.LongFormat)).toUpperCase()
+            }
+            Loader {
+                active: card.size === "m"
+                anchors.fill: parent
+                sourceComponent: Item {
+                    Rectangle {
+                        x: 164 * card.unit
+                        y: 16 * card.unit
+                        height: card.height - 2 * y
+                        width: 1
+                        color: card.divider
+                    }
+                    Label {
+                        x: 14 * card.unit
+                        y: 30 * card.unit
+                        text: card.day
+                        color: card.ink
+                        display: true
+                        points: 58
+                        font.weight: Font.Light
+                    }
+                    Label {
+                        x: 15 * card.unit
+                        y: card.height - 14 * card.unit - implicitHeight
+                        width: 142 * card.unit
+                        elide: Text.ElideRight
+                        text: card.title + " " + card.year
+                        points: 14
+                    }
+                }
+            }
+        }
     }
 }
