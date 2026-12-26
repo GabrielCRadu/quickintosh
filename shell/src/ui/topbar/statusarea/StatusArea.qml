@@ -42,7 +42,7 @@ GridLayout {
         return map
     }
     // Columns 0..3 hold upstream indicators (system tray, BT devices, screen
-    // sharing, stats) unchanged. Columns 4..15 hold the 12 orderable items.
+    // sharing, stats) unchanged. Columns 4..14 hold the 11 orderable items.
     function orderCol(id) {
         const idx = root.orderMap[id] !== undefined ? root.orderMap[id] : root.itemOrder.length
         return 4 + idx
@@ -62,27 +62,7 @@ GridLayout {
             id: systemTray
             anchors.fill: parent
             hostWindow: root.hostWindow
-            maxWidth: Math.max(60, root.barWidth / 2 - runningAppsItem.implicitWidth - 220)
-        }
-    }
-
-    Item {
-        id: runningAppsItem
-        Layout.row: 0
-        Layout.column: root.orderCol("runningApps")
-        Layout.alignment: Qt.AlignVCenter
-        implicitWidth: runningAppsLoader.item ? runningAppsLoader.item.implicitWidth : 0
-        implicitHeight: runningAppsLoader.item ? runningAppsLoader.item.implicitHeight : 0
-        visible: runningAppsLoader.item ? runningAppsLoader.item.hasApps : false
-
-        Loader {
-            id: runningAppsLoader
-            anchors.fill: parent
-            active: ShellConfig.options.topbar.showRunningApps
-            sourceComponent: RunningApps {
-                hostWindow: root.hostWindow
-                trayItems: systemTray.allItems
-            }
+            maxWidth: Math.max(60, root.barWidth / 2 - 220)
         }
     }
 
@@ -453,7 +433,7 @@ GridLayout {
     Item {
         id: _clockWrap
         Layout.row: 0
-        Layout.column: root.orderCol("clock") === 15 ? 17 : root.orderCol("clock")
+        Layout.column: root.orderCol("clock") === 14 ? 17 : root.orderCol("clock")
         Layout.leftMargin: aiBtn.visible && !ShellConfig.options.topbar.weatherVisible ? 4 : 0
         Layout.alignment: Qt.AlignVCenter
         visible: ShellConfig.options.topbar.clockVisible

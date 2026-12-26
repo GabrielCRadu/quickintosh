@@ -43,7 +43,6 @@ ContentPage {
             const bar = ShellConfig.options.topbar
             const defaults = StatusAreaOrder.defaultOrder()
             bar.itemOrder = defaults
-            bar.appOrder = []
             for (let i = 0; i < defaults.length; i++) {
                 const key = StatusAreaOrder.toggleKeyFor(defaults[i])
                 if (key) bar[key] = StatusAreaOrder.defaultVisibleFor(defaults[i])
@@ -179,14 +178,6 @@ ContentPage {
             text: I18n.tr("Icônes système (tray)")
             checked: ShellConfig.options.topbar.showSystemTray
             onToggled: function(v) { ShellConfig.options.topbar.showSystemTray = v }
-        }
-
-        MenuIndicatorRow { routeIcon:"../settings-png/tray.png";
-            objectName: "menubar-running-apps-visibility"
-            text: I18n.tr("Show running apps")
-            description: I18n.tr("Show allowlisted running apps (Docker and Claude) in the top panel.")
-            checked: ShellConfig.options.topbar.showRunningApps
-            onToggled: function(v) { ShellConfig.options.topbar.showRunningApps = v }
         }
 
         MenuIndicatorRow { routeIcon:"../settings-png/reveal-tray.png";

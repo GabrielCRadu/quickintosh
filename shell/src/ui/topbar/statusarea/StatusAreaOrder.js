@@ -1,7 +1,6 @@
 .pragma library
 
 var DEFAULT_ITEM_ORDER = [
-    "runningApps",
     "display",
     "volume",
     "ethernet",
@@ -16,7 +15,6 @@ var DEFAULT_ITEM_ORDER = [
 ];
 
 var ITEM_META = {
-    runningApps: { label: "Running apps", toggle: "showRunningApps", defaultVisible: true },
     display: { label: "Display", toggle: "brightnessVisible", defaultVisible: false },
     volume: { label: "Sound", toggle: "volumeVisible", defaultVisible: true },
     ethernet: { label: "Ethernet", toggle: "showEthernet", defaultVisible: true },
@@ -68,57 +66,6 @@ function moveItem(order, id, delta) {
     var moved = list.splice(idx, 1)[0];
     list.splice(target, 0, moved);
     return list;
-}
-
-// Keep closed apps in savedAppOrder so reopening puts them back in place.
-function mergeAppOrder(savedAppOrder, currentKeys) {
-    var result = [];
-    var seen = {};
-    var i, key;
-    if (savedAppOrder && savedAppOrder.length) {
-        for (i = 0; i < savedAppOrder.length; i++) {
-            key = String(savedAppOrder[i] || "");
-            if (key && !seen[key]) {
-                seen[key] = true;
-                result.push(key);
-            }
-        }
-    }
-    if (currentKeys && currentKeys.length) {
-        for (i = 0; i < currentKeys.length; i++) {
-            key = String(currentKeys[i] || "");
-            if (key && !seen[key]) {
-                seen[key] = true;
-                result.push(key);
-            }
-        }
-    }
-    return result;
-}
-
-function sortApps(apps, savedAppOrder) {
-    if (!apps || !apps.length) return [];
-    var rank = {};
-    var i;
-    if (savedAppOrder && savedAppOrder.length) {
-        for (i = 0; i < savedAppOrder.length; i++) {
-            var k = String(savedAppOrder[i] || "");
-            if (k && rank[k] === undefined) rank[k] = i;
-        }
-    }
-    var indexed = [];
-    for (i = 0; i < apps.length; i++) {
-        var entry = apps[i];
-        var key = String(entry && entry.key || "");
-        indexed.push({
-            entry: entry,
-            pos: rank[key] !== undefined ? rank[key] : 100000 + i
-        });
-    }
-    indexed.sort(function (a, b) { return a.pos - b.pos; });
-    var out = [];
-    for (i = 0; i < indexed.length; i++) out.push(indexed[i].entry);
-    return out;
 }
 
 function labelFor(id) {

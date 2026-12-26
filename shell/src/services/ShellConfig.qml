@@ -148,18 +148,16 @@ Singleton {
                 property bool showBluetooth:  true
                 property bool showEthernet: true
                 property bool showNotifications: true
-                property bool showRunningApps: true
                 property bool showWifi:       true
                 property bool showSystemTray: true
                 property bool showControlCenter: true
                 property bool showAI:            true
                 property bool showSpotlight:     true
                 property var itemOrder: [
-                    "runningApps", "display", "volume", "ethernet",
+                    "display", "volume", "ethernet",
                     "notifications", "spotlight", "controlCenter", "ai",
                     "bluetooth", "wifi", "battery", "clock"
                 ]
-                property var appOrder: []
                 property string clockFormat:  "ddd d MMM HH:mm"
                 property int    barHeight:    30
             }
