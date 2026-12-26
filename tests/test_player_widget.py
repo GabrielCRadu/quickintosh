@@ -15,7 +15,7 @@ class PlayerWidget(unittest.TestCase):
     def test_transport_and_subscription_lifetime(self):
         with tempfile.TemporaryDirectory() as directory:
             app = Path(directory)
-            for name in ("components", "ui", "assets"):
+            for name in ("components", "ui", "assets", "island-shelf"):
                 (app / name).symlink_to(SOURCE / name, target_is_directory=True)
             services = app / "services"
             services.mkdir()
@@ -31,6 +31,7 @@ class PlayerWidget(unittest.TestCase):
 import QtTest
 import Quickshell
 import qs.services
+import qs.components as Controls
 import qs.ui.widgets.types as Widgets
 Scope {
     TestCase { id: mouse; name: "WidgetControls"; when: false }
@@ -49,6 +50,14 @@ Scope {
             }
         }
     }
+    function checkCover(card, ready) {
+        const art = card.children.find(item => item instanceof Controls.PlayerArt)
+        const placeholder = art?.children.find(item => item instanceof Loader)
+        if (!art || art.hasPhoto !== ready || !placeholder || !!placeholder.item === ready) {
+            console.log("Cover mismatch", ready, art, placeholder)
+            Qt.exit(13)
+        }
+    }
     Timer {
         property int tick: 0
         interval: 180
@@ -65,6 +74,8 @@ Scope {
             switch (++tick) {
             case 1:
                 counts(1, 0)
+                checkCover(card, false)
+                MprisState.artUrl = Qt.resolvedUrl("island-shelf/icons/review/music.png")
                 MprisState.hasPlayer = true
                 mouse.mouseClick(card, 223, 158)
                 mouse.mouseClick(card, 47, 158)
@@ -78,6 +89,8 @@ Scope {
                 if (MprisState.skips !== 0 || !card.lyricsOn) { Qt.exit(3); return }
                 break
             case 2:
+                checkCover(card, true)
+                MprisState.artUrl = ""
                 mouse.mousePress(card, 123, 106)
                 mouse.mouseMove(card, 480, 106)
                 mouse.mouseRelease(card, 480, 106)
@@ -88,6 +101,7 @@ Scope {
                 card.size = "s"
                 break
             case 3:
+                checkCover(card, false)
                 counts(1, 0)
                 mouse.mouseClick(card, 156, 46)
                 if (MprisState.isPlaying) { Qt.exit(6); return }
@@ -126,4 +140,4 @@ Scope {
     }
 }''')
             self.assertIn("WIDGET_OK", output)
-            self.assertNotRegex(output, "TypeError|ReferenceError|Binding loop|subscriptions")
+            self.assertNotRegex(output, "TypeError|ReferenceError|Binding loop|subscriptions|Cover mismatch|Cannot open")

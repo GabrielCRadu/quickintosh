@@ -422,3 +422,20 @@ A comparação estrita falhou em 70 quadros. A 125%, as diferenças nas bordas d
 Passaram os 220 testes do pacote, `node tests/test_install_report.cjs` e a verificação de sintaxe do lançador com `sh -n`. A instalação limpa, a atualização e a restauração isoladas do pacote passaram com 44 shaders idênticos. O fluxo legado da janela depende de um `setup.fish` externo ausente no pacote e no repositório. O teste do serviço simula Fish, Git e a detecção do agente polkit. Ele verifica os argumentos, a concorrência e os códigos de saída sem executar uma instalação privilegiada.
 
 No tema escuro a 150%, alternamos a página a cada dez capturas e invertemos a ordem dos pacotes na segunda série. Descartamos os primeiros 50 intervalos de cada execução. Nos 600 intervalos por pacote entre retornos de `grabToImage`, a mediana permaneceu em 21 ms, a média passou de 23,17 para 23,06 ms e o percentil 95 subiu de 43 para 45 ms. A captura inclui leitura pela CPU e não permite descartar uma regressão nos quadros mais lentos.
+
+## Capa do widget de música em relação a a13787e7
+
+O componente usa o PNG existente `island-shelf/icons/review/music.png` (blob `edd6ba3ef192cef94ecbac1221e28511cc662184`, ausente nas duas árvores externas comparadas). O widget libera a nota e seus efeitos quando a capa termina de carregar. O teste de interação percorre os três layouts, verifica o carregamento na versão média e a volta ao estado sem capa na pequena.
+
+Antes da troca, preservamos o manifesto de `PlayerWidgetReview` com SHA-256 `3e16e78532f24100d51f7d27e8d0f0a8885e2d7b4f04f777cd9ad586f66424c6`. São 136 quadros dos temas claro e escuro, com reprodução, abertura e fechamento das letras a 0, 25, 50, 75 e 100%, além da espera e da busca na faixa.
+
+| Escala | Quadros idênticos com capa | Máximo de pixels diferentes por quadro com capa | Maior diferença por canal com capa |
+| --- | ---: | ---: | ---: |
+| 100% | 32/32 | 0 | 0 |
+| 125% | 32/32 | 0 | 0 |
+| 150% | 4/32 | 17 | 1 |
+| 200% | 0/32 | 10 | 1 |
+
+A comparação estrita falhou em 68 quadros. Nos oito quadros sem capa, apenas a área da nota mudou. A silhueta e o relevo diferem do desenho antigo. Em 24 notas, as bordas variaram até 1,6 pixel lógico pelo limiar de luminância 120. O comando `python tools/visual/check_player_art.py REFERENCIA CANDIDATO` valida os manifestos, mede as bordas e acusa os outros 60 quadros com diferenças fora da nota. Uma repetição do original no tema escuro a 150% também variou um nível de verde em um pixel no início da reprodução. Isso não explica todas as diferenças.
+
+Passaram os 220 testes, a instalação limpa, a atualização e a restauração isoladas. Os 44 shaders permaneceram idênticos. A medição sem capa alternou letras e reprodução a cada 25 capturas no tema escuro a 150%. Após descartar as primeiras 50 capturas por execução, medimos 300 intervalos entre retornos de `grabToImage` por pacote. A mediana ficou em 18 ms, a média passou de 19,74 para 18,65 ms e o percentil 95 de 36 para 33 ms.
