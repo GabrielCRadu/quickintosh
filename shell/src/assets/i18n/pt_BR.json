@@ -9522,5 +9522,13 @@
   "System stats": "Estatísticas do sistema",
   "Show volume percentage in menu bar": "Mostrar porcentagem de volume na barra de menus",
   "Show running apps": "Mostrar aplicativos em execução",
-  "Show allowlisted running apps (Docker and Claude) in the top panel.": "Mostrar aplicativos permitidos em execução (Docker e Claude) na barra superior."
+  "Show allowlisted running apps (Docker and Claude) in the top panel.": "Mostrar aplicativos permitidos em execução (Docker e Claude) na barra superior.",
+ "Show Quickintosh title bars": "Mostrar barras de título do Quickintosh",
+ "Title bars and window controls": "Barras de título e controles de janela",
+ "Show application icon": "Mostrar ícone do aplicativo",
+ "Show window title": "Mostrar título da janela",
+ "Dim inactive controls": "Escurecer controles de janelas inativas",
+ "Show symbols on hover": "Mostrar símbolos ao passar o mouse",
+ "Window title bars": "Barras de título",
+ "Application name": "Nome do aplicativo"
 }

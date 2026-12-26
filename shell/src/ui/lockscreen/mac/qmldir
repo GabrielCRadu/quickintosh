@@ -4,3 +4,8 @@ MacNowPlaying MacNowPlaying.qml
 MorphGlyph MorphGlyph.qml
 MorphText MorphText.qml
 ContourGlow ContourGlow.qml
+ReplacementMotion ReplacementMotion.qml
+AlbumTransition AlbumTransition.qml
+PlaybackControls PlaybackControls.qml
+PlaybackTimeline PlaybackTimeline.qml
+MediaPlacement MediaPlacement.qml

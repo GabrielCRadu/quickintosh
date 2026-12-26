@@ -21,20 +21,15 @@ Item {
     readonly property string fam: "SF Pro Text"
     readonly property string famDisplay: "SF Pro Display"
 
-    readonly property QtObject st: QtObject {
-        property string npMode: ""
-        property bool artBg: true
-        property string mediaSlot: "bottom"
-        property bool engaged: false
-        function poke() {}
-        function setMediaSlot(v) { mediaSlot = v }
-    }
+    property bool showArtwork: false
+    property bool showText: false
+    property bool useBackdrop: true
 
         Item {
             id: artBg
             parent: ls.sceneParent
             anchors.fill: parent
-            opacity: ls.st.artBg ? ls.clamp01(ls.artT) : 0
+            opacity: ls.useBackdrop ? ls.clamp01(ls.artT) : 0
             visible: opacity > 0.003
             Rectangle { anchors.fill: parent; color: "#0c0c10" }
 
@@ -121,140 +116,64 @@ Item {
     readonly property string requestedCover:MprisState.artworkFor(media.pl)
     onRequestedCoverChanged:rejectedCover=""
     readonly property string coverUrl:requestedCover===rejectedCover ? MprisState.applicationArtFor(media.pl):requestedCover
-    function coverStatusChanged(image) {
-        if(image.status===Image.Error && image.source.toString()===requestedCover)rejectedCover=requestedCover
-        coverTry()
+    AlbumTransition {
+        id: covers
+        url: ls.coverUrl
+        primary: ls.isPrimary
+        onRejected: address => {
+            if (address === ls.requestedCover) ls.rejectedCover = address
+        }
     }
-    property int coverIdx: 0
-    property real coverProg: 1
-    property real coverSeed: 0
-    property bool coverPending: false
-    onCoverUrlChanged: {
-        if(coverUrl===""){coverA.source="";coverB.source="";coverPending=false;return;}
-        if (!ls.isPrimary) return;
-        var cur = coverIdx === 0 ? coverA : coverB;
-        if (cur.source.toString() === coverUrl) return;
-        if (cur.source.toString() === "") { cur.source = coverUrl; return; }
-        (coverIdx === 0 ? coverB : coverA).source = coverUrl;
-        coverPending = true;
-        coverWait.restart();
-        coverTry();
-    }
-    function coverTry() {
-        if (!coverPending) return;
-        var t = coverIdx === 0 ? coverB : coverA;
-        if (t.status === Image.Loading && coverWait.running) return;
-        coverPending = false;
-        coverWait.stop();
-        coverIdx = 1 - coverIdx;
-        coverSeed = Math.random();
-        coverAnim.restart();
-        bgAnim.restart();
-    }
-    Timer { id: coverWait; interval: 1500; onTriggered: ls.coverTry() }
-    NumberAnimation { id: coverAnim; target: ls; property: "coverProg"; from: 0; to: 1; duration: 1100; easing.type: Easing.InOutCubic }
-    property real bgProg: 1
-    NumberAnimation { id: bgAnim; target: ls; property: "bgProg"; from: 0; to: 1; duration: 650; easing.type: Easing.OutCubic }
-    Image { id: coverA; visible: false; width: 600; height: 600; fillMode: Image.PreserveAspectCrop; asynchronous: true; mipmap: true; sourceSize: Qt.size(600, 600); onStatusChanged: ls.coverStatusChanged(this) }
-    Image { id: coverB; visible: false; width: 600; height: 600; fillMode: Image.PreserveAspectCrop; asynchronous: true; mipmap: true; sourceSize: Qt.size(600, 600); onStatusChanged: ls.coverStatusChanged(this) }
-    readonly property Item coverNew: coverIdx === 0 ? coverA : coverB
-    readonly property Item coverOld: coverIdx === 0 ? coverB : coverA
+    readonly property Item coverNew: covers.front
+    readonly property Item coverOld: covers.back
+    readonly property real coverProg: covers.dissolve
+    readonly property real bgProg: covers.backdrop
+    readonly property real coverSeed: covers.seed
 
     readonly property var player: {
-        var ps = Mpris.players.values, best = null;
-        for (var i = 0; i < ps.length; i++) {
-            if (ps[i].isPlaying) return ps[i];
-            if (!best && ps[i].trackTitle) best = ps[i];
-        }
-        return best;
+        const available = Mpris.players.values
+        return available.find(entry => entry.isPlaying) || available.find(entry => entry.trackTitle) || null
     }
-    readonly property bool hasMedia: player !== null && player !== undefined && (player.trackTitle || "") !== ""
-    readonly property bool artMode: (ls.st.npMode === "art" || ls.st.npMode === "artlyrics") && hasMedia && isPrimary && !leaving
-    readonly property bool lyricsMode: (ls.st.npMode === "lyrics" || ls.st.npMode === "artlyrics") && hasMedia && isPrimary && !leaving
-    readonly property bool sideMode: ls.st.npMode === "artlyrics" && hasMedia && isPrimary && !leaving
-    property real sideT: sideMode ? 1 : 0
-    Behavior on sideT { NumberAnimation { id: sideAnim; duration: 650; easing.type: Easing.OutQuint } }
-    readonly property real sideGap: 32 * u
-    readonly property real sideLyrW: Math.min(560 * u, width - 372 * u - sideGap - 96 * u)
+    readonly property bool hasMedia: !!player?.trackTitle
+    readonly property bool canExpand: hasMedia && isPrimary && !leaving
+    readonly property bool artMode: canExpand && showArtwork
+    readonly property bool lyricsMode: canExpand && showText
+
+    component PanelMotion: NumberAnimation {
+        duration: 650
+        easing.type: Easing.OutQuint
+    }
     property real artT: artMode ? 1 : 0
-    Behavior on artT { NumberAnimation { id: artAnim; duration: 650; easing.type: Easing.OutQuint } }
     property real lyrT: lyricsMode ? 1 : 0
-    Behavior on lyrT { NumberAnimation { id: lyrAnim; duration: 650; easing.type: Easing.OutQuint } }
-    readonly property bool npAnimating: artAnim.running || lyrAnim.running || sideAnim.running
-    function clamp01(v) { return Math.max(0, Math.min(1, v)); }
+    property real sideT: artMode && lyricsMode ? 1 : 0
+    Behavior on artT { PanelMotion { id: artworkMotion } }
+    Behavior on lyrT { PanelMotion { id: textMotion } }
+    Behavior on sideT { PanelMotion { id: horizontalMotion } }
     readonly property real squash: Math.max(artT, lyrT)
-    readonly property real lyricsH: Math.min(ls.height * 0.42, 440 * ls.u)
-    readonly property bool lyricsBelow: ls.st.mediaSlot !== "bottom"
-    readonly property real panelRoom: Math.max(Math.max(0, artT) * (media.width + 24 * ls.u), lyricsBelow ? 0 : Math.max(0, lyrT) * (1 - sideT) * (lyricsH + 24 * ls.u))
-    readonly property int springMs: 650
-    readonly property real notifBottom: (media.on && ls.st.mediaSlot === "bottom") ? Math.min(login.y, media.base - ls.panelRoom) : login.y
-    readonly property real pressTop: media.dragging ? Math.max(0, media.slotTop - (media.base + media.dragOff)) : 0
-    readonly property real pressBottom: media.dragging ? Math.max(0, (media.base + media.dragOff) - media.slotBottom) : 0
-    function squishK(px) { return Math.min(1, px / (70 * u)); }
+    readonly property real sideGap: 32 * u
+    readonly property real sideLyrW: Math.min(560 * u, width - media.width - sideGap - 96 * u)
+    readonly property real lyricsH: Math.min(height * 0.42, 440 * u)
+    readonly property bool lyricsBelow: media.atTop
+    function clamp01(value) { return Math.max(0, Math.min(1, value)) }
 
-    Item {
+    MediaPlacement {
         id: media
-        visible: ls.isPrimary && opacity > 0.002
-        readonly property bool expanded: ls.artMode
-        readonly property real bigArt: width
-        width: 372 * ls.u
-        height: (150 * ls.u) + ((138 * ls.u) - (150 * ls.u)) * ls.artT
-        x: (ls.width - width) / 2 - ls.sideT * (ls.sideLyrW + ls.sideGap) / 2
-        readonly property bool on: ls.shown && !ls.leaving && ls.hasMedia
-        onOnChanged: if (!on) ls.st.npMode = ""
-        readonly property real slotTop: 0.075 * ls.height + clock.height + 22 * ls.u + ls.panelRoom
-        readonly property real slotBottom: login.y - height - 26 * ls.u
-        readonly property real base: ls.st.mediaSlot === "bottom" ? slotBottom : slotTop
-        property real dragOff: 0
-        property bool settling: false
-        readonly property bool dragging: mediaDrag.active
-        y: base + dragOff
-        property bool settled: false
-        Timer { running: ls.shown; interval: 900; onTriggered: media.settled = true }
-        opacity: on ? 1 : 0
-        scale: !on ? 0.94 : (dragging ? 1.04 : 1)
-        transform: Scale {
-            origin.x: media.width / 2; origin.y: ls.pressTop > 0 ? 0 : media.height
-            xScale: 1 + 0.05 * ls.squishK(Math.max(ls.pressTop, ls.pressBottom))
-            yScale: 1 - 0.10 * ls.squishK(Math.max(ls.pressTop, ls.pressBottom))
-            Behavior on xScale { enabled: !media.dragging; NumberAnimation { duration: 650; easing.type: Easing.OutQuint } }
-            Behavior on yScale { enabled: !media.dragging; NumberAnimation { duration: 650; easing.type: Easing.OutQuint } }
+        primary: ls.isPrimary
+        shown: ls.shown
+        presented: shown && ls.hasMedia && !ls.leaving
+        onPresentedChanged: if (!presented) {
+            ls.showArtwork = false
+            ls.showText = false
         }
-        z: dragging ? 10 : 0
-        Behavior on y { enabled: media.settled && !media.dragging && !media.settling && !ls.npAnimating; NumberAnimation { duration: 650; easing.type: Easing.OutQuint } }
-
-        DragHandler {
-            id: mediaDrag
-            target: null
-            xAxis.enabled: false
-            cursorShape: Qt.ClosedHandCursor
-            onTranslationChanged: {
-                if (!active) return;
-                var lo = media.slotTop - media.base, hi = media.slotBottom - media.base, t = translation.y;
-                if (t < lo) t = lo - Math.sqrt(lo - t) * 7;
-                else if (t > hi) t = hi + Math.sqrt(t - hi) * 7;
-                media.dragOff = t;
-            }
-            onActiveChanged: {
-                ls.st.poke();
-                if (active) { settleAnim.stop(); return; }
-                var cur = media.base + media.dragOff;
-                var slot = Math.abs(cur - media.slotBottom) < Math.abs(cur - media.slotTop) ? "bottom" : "top";
-                media.settling = true;
-                var newBase = slot === "bottom" ? media.slotBottom : media.slotTop;
-                media.dragOff = cur - newBase;
-                ls.st.setMediaSlot(slot);
-                settleAnim.restart();
-            }
-        }
-        NumberAnimation {
-            id: settleAnim
-            target: media; property: "dragOff"; to: 0
-            duration: 650; easing.type: Easing.OutQuint
-            onFinished: media.settling = false
-        }
-        Behavior on opacity { NumberAnimation { duration: 500; easing.type: Easing.OutQuint } }
-        Behavior on scale { NumberAnimation { duration: 650; easing.type: Easing.OutQuint } }
+        unit: ls.u
+        width: 372 * unit
+        height: (150 - 12 * ls.artT) * unit
+        x: (ls.width - width - ls.sideT * (ls.sideLyrW + ls.sideGap)) / 2
+        resizing: artworkMotion.running || textMotion.running || horizontalMotion.running
+        readonly property real coverSpace: (width + 24 * unit) * ls.artT
+        readonly property real textSpace: atTop ? 0 : (ls.lyricsH + 24 * unit) * ls.lyrT * (1 - ls.sideT)
+        upper: 0.075 * ls.height + ls.clock.height + 22 * unit + Math.max(coverSpace, textSpace)
+        lower: ls.login.y - height - 26 * unit
 
         property var pl: null
         Connections { target: ls; function onPlayerChanged() { if (ls.player) media.pl = ls.player; } }
@@ -283,8 +202,8 @@ Item {
             opacity: media.opacity
             readonly property real r: (11 * ls.u) + ((28 * ls.u) - (11 * ls.u)) * ls.artT
             x: (media.x + 16 * ls.u) + ((media.x) - (media.x + 16 * ls.u)) * ls.artT
-            y: (media.y + 16 * ls.u) + ((media.y - media.bigArt - 24 * ls.u) - (media.y + 16 * ls.u)) * ls.artT
-            width: (58 * ls.u) + ((media.bigArt) - (58 * ls.u)) * ls.artT
+            y: (media.y + 16 * ls.u) + ((media.y - media.width - 24 * ls.u) - (media.y + 16 * ls.u)) * ls.artT
+            width: (58 * ls.u) + ((media.width) - (58 * ls.u)) * ls.artT
             height: width
             RectangularShadow {
                 anchors.fill: parent
@@ -297,9 +216,7 @@ Item {
             Rectangle { anchors.fill: parent; radius: art.r; color: Qt.rgba(1, 1, 1, 0.12) }
             TapHandler {
                 onTapped: {
-                    var m = ls.st.npMode;
-                    ls.st.npMode = m === "" ? "art" : m === "art" ? "" : m === "lyrics" ? "artlyrics" : "lyrics";
-                    ls.st.poke();
+                    ls.showArtwork = !ls.showArtwork
                 }
             }
             HoverHandler { cursorShape: Qt.PointingHandCursor }
@@ -340,77 +257,26 @@ Item {
             MorphText {
                 width: parent.width; elide: Text.ElideRight
                 text: media.pl ? (media.pl.trackTitle || "") : ""
-                horizontalAlignment: media.expanded ? Text.AlignHCenter : Text.AlignLeft
+                horizontalAlignment: ls.artMode ? Text.AlignHCenter : Text.AlignLeft
                 color: "white"; font.family: ls.fam; font.pixelSize: 15 * ls.u; font.weight: Font.DemiBold; animateWidth: false
             }
             MorphText {
                 width: parent.width; elide: Text.ElideRight
                 text: media.pl ? (media.pl.trackArtist || media.pl.identity || "") : ""
-                horizontalAlignment: media.expanded ? Text.AlignHCenter : Text.AlignLeft
+                horizontalAlignment: ls.artMode ? Text.AlignHCenter : Text.AlignLeft
                 color: Qt.rgba(1, 1, 1, 0.66); font.family: ls.fam; font.pixelSize: 13 * ls.u; animateWidth: false
             }
         }
 
-        Item {
+        PlaybackTimeline {
             id: scrub
+            unit: ls.u
+            family: ls.fam
+            player: media.pl
+            tracking: ls.lyricsMode || ls.lyrT > 0.01
             x: 18 * ls.u; width: parent.width - 36 * ls.u
             y: (88 * ls.u) + ((txtCol.y + txtCol.height + 10 * ls.u) - (88 * ls.u)) * ls.artT
             height: 16 * ls.u
-            readonly property real len: media.pl && media.pl.lengthSupported ? media.pl.length : 0
-            property real pos: 0
-            readonly property real frac: len > 0 ? Math.max(0, Math.min(1, pos / len)) : 0
-            function fmt(s) { s = Math.max(0, Math.floor(s)); var m = Math.floor(s / 60), r = s % 60; return m + ":" + (r < 10 ? "0" : "") + r; }
-            Timer {
-                interval: 500; repeat: true; triggeredOnStart: true
-                running: media.visible && media.pl !== null
-                onTriggered: {
-                    if (!media.pl) return;
-                    if (media.pl.positionSupported) {
-                        media.pl.positionChanged(); scrub.pos = media.pl.position;
-                        ls.posBase = scrub.pos; ls.posAt = Date.now(); ls.posPlaying = media.pl.isPlaying;
-                    }
-                }
-            }
-            Text {
-                id: tL
-                anchors.left: parent.left; anchors.verticalCenter: parent.verticalCenter
-                text: scrub.fmt(scrub.pos)
-                color: Qt.rgba(1, 1, 1, 0.6); font.family: ls.fam; font.pixelSize: 11 * ls.u; font.features: { "tnum": 1 }
-            }
-            Text {
-                id: tR
-                anchors.right: parent.right; anchors.verticalCenter: parent.verticalCenter
-                text: scrub.len > 0 ? "-" + scrub.fmt(scrub.len - scrub.pos) : "--:--"
-                color: Qt.rgba(1, 1, 1, 0.6); font.family: ls.fam; font.pixelSize: 11 * ls.u; font.features: { "tnum": 1 }
-            }
-            Item {
-                id: bar
-                anchors.left: tL.right; anchors.right: tR.left
-                anchors.leftMargin: 10 * ls.u; anchors.rightMargin: 10 * ls.u
-                anchors.verticalCenter: parent.verticalCenter
-                height: (barMa.containsMouse || barMa.pressed ? 8 : 5) * ls.u
-                Behavior on height { NumberAnimation { duration: 220; easing.type: Easing.OutQuint } }
-                Rectangle { anchors.fill: parent; radius: height / 2; color: Qt.rgba(1, 1, 1, 0.22) }
-                Rectangle {
-                    height: parent.height; radius: height / 2
-                    width: Math.max(height, parent.width * scrub.frac)
-                    color: Qt.rgba(1, 1, 1, 0.88)
-                    Behavior on width { NumberAnimation { duration: 480; easing.type: Easing.Linear } }
-                }
-                MouseArea {
-                    id: barMa
-                    anchors.fill: parent; anchors.margins: -8
-                    hoverEnabled: true
-                    enabled: media.pl !== null && media.pl.canSeek && scrub.len > 0
-                    cursorShape: enabled ? Qt.PointingHandCursor : Qt.ArrowCursor
-                    onClicked: mouse => {
-                        var f = Math.max(0, Math.min(1, (mouse.x - 8) / bar.width));
-                        media.pl.position = f * scrub.len;
-                        scrub.pos = f * scrub.len;
-                        ls.posBase = scrub.pos; ls.posAt = Date.now();
-                    }
-                }
-            }
         }
 
         Item {
@@ -418,7 +284,7 @@ Item {
             x: media.width - 16 * ls.u - width
             y: scrub.y + scrub.height + 6 * ls.u
             width: 32 * ls.u; height: 34 * ls.u
-            readonly property bool active: ls.st.npMode === "lyrics" || ls.st.npMode === "artlyrics"
+            readonly property bool active: ls.showText
             opacity: ls.lyrStatus === "none" || ls.lyrStatus === "instrumental" ? 0.4 : 1
             Rectangle {
                 anchors.centerIn: parent
@@ -453,70 +319,20 @@ Item {
                 hoverEnabled: true
                 cursorShape: Qt.PointingHandCursor
                 onClicked: {
-                    var m = ls.st.npMode;
-                    ls.st.npMode = m === "" ? "artlyrics" : m === "lyrics" || m === "artlyrics" ? "" : "artlyrics";
+                    const opening = !ls.showText
+                    ls.showArtwork = opening
+                    ls.showText = opening
                     if (ls.lyricsMode && (ls.lyrStatus === "idle" || ls.lyrStatus === "none")) ls.fetchLyrics();
-                    ls.st.poke();
                 }
             }
         }
 
-        Row {
+        PlaybackControls {
             anchors.horizontalCenter: parent.horizontalCenter
-            y: scrub.y + scrub.height + 6 * ls.u
-            spacing: 26 * ls.u
-            Repeater {
-                model: ["prev", "play", "next"]
-                delegate: Item {
-                    id: tb
-                    required property string modelData
-                    readonly property bool big: modelData === "play"
-                    width: (big ? 38 : 32) * ls.u; height: 34 * ls.u
-                    readonly property bool can: media.pl !== null && (modelData === "prev" ? media.pl.canGoPrevious
-                                                : modelData === "next" ? media.pl.canGoNext : media.pl.canTogglePlaying)
-                    opacity: can ? 1 : 0.35
-                    Rectangle {
-                        anchors.centerIn: parent
-                        width: 40 * ls.u; height: width; radius: width / 2
-                        color: Qt.rgba(1, 1, 1, tma.pressed ? 0.20 : 0.12)
-                        opacity: tma.containsMouse ? 1 : 0
-                        scale: tma.containsMouse ? 1 : 0.6
-                        Behavior on opacity { NumberAnimation { duration: 180 } }
-                        Behavior on scale { NumberAnimation { duration: 260; easing.type: Easing.OutQuint } }
-                    }
-                    MorphGlyph {
-                        anchors.centerIn: parent
-                        width: (tb.big ? 26 : 22) * ls.u; height: width
-                        kind: tb.modelData === "play" ? (media.pl && media.pl.isPlaying ? "pause" : "play") : tb.modelData
-                        color: "white"
-                        scale: tma.pressed ? 0.84 : 1
-                        Behavior on scale { NumberAnimation { duration: 260; easing.type: Easing.OutQuint } }
-                    }
-                    MouseArea {
-                        id: tma
-                        anchors.fill: parent; anchors.margins: -4
-                        hoverEnabled: true
-                        enabled: tb.can
-                        cursorShape: Qt.PointingHandCursor
-                        onClicked: {
-                            if (tb.modelData === "prev") media.pl.previous();
-                            else if (tb.modelData === "next") media.pl.next();
-                            else media.pl.togglePlaying();
-                        }
-                    }
-                }
-            }
+            y: lyrBtn.y
+            unit: ls.u
+            player: media.pl
         }
-    }
-
-    property real posBase: 0
-    property real posAt: 0
-    property bool posPlaying: false
-    property real estPos: 0
-    Timer {
-        interval: 50; repeat: true
-        running: ls.lyricsMode || ls.lyrT > 0.01
-        onTriggered: ls.estPos = ls.posBase + (ls.posPlaying ? (Date.now() - ls.posAt) / 1000 : 0)
     }
 
     property string canvasVideo: ""
@@ -633,12 +449,7 @@ Item {
         }
     }
 
-    readonly property int lyrCur: {
-        if (lyrStatus !== "synced") return -1;
-        var p = estPos + 0.25, c = -1;
-        for (var i = 0; i < lyrLines.length; i++) { if (lyrLines[i].t <= p) c = i; else break; }
-        return c;
-    }
+    readonly property int lyrCur: lyrStatus === "synced" ? scrub.cueIndex(lyrLines) : -1
 
     Item {
         id: lyr
@@ -658,12 +469,12 @@ Item {
         y: soloY + (sideY - soloY) * ls.sideT
         opacity: ls.clamp01(ls.lyrT) * media.opacity
         scale: 0.94 + 0.06 * ls.lyrT
-        transformOrigin: ls.sideMode ? Item.Left : (ls.lyricsBelow ? Item.Top : Item.Bottom)
+        transformOrigin: (ls.artMode && ls.lyricsMode) ? Item.Left : (ls.lyricsBelow ? Item.Top : Item.Bottom)
 
         property real manual: 0
         Timer { id: manualReset; interval: 3500; onTriggered: if (ls.lyrStatus === "synced") lyr.manual = 0 }
         WheelHandler {
-            onWheel: ev => { lyr.manual = Math.max(-200 * ls.u, lyr.manual - ev.angleDelta.y * 0.6); manualReset.restart(); ls.st.poke(); }
+            onWheel: ev => { lyr.manual = Math.max(-200 * ls.u, lyr.manual - ev.angleDelta.y * 0.6); manualReset.restart() }
         }
         Behavior on manual { NumberAnimation { duration: 260; easing.type: Easing.OutQuint } }
 
@@ -748,9 +559,8 @@ Item {
                         TapHandler {
                             enabled: ln.inBand && ls.lyrStatus === "synced" && media.pl && media.pl.canSeek
                             onTapped: {
-                                media.pl.position = ln.modelData.t;
-                                ls.posBase = ln.modelData.t; ls.posAt = Date.now(); scrub.pos = ln.modelData.t;
-                                lyr.manual = 0; ls.st.poke();
+                                scrub.seek(ln.modelData.t)
+                                lyr.manual = 0
                             }
                         }
                         HoverHandler { enabled: ln.inBand && ls.lyrStatus === "synced"; cursorShape: Qt.PointingHandCursor }

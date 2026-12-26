@@ -1,4 +1,6 @@
 singleton AlarmState AlarmState.qml
+ClockChime ClockChime.qml
+ClockCountdown ClockCountdown.qml
 singleton BatteryHealthState BatteryHealthState.qml
 singleton BatteryHistoryState BatteryHistoryState.qml
 singleton BluetoothState BluetoothState.qml
@@ -135,3 +137,4 @@ singleton Controllers Controllers.qml
 singleton ControllerPower ControllerPower.qml
 singleton ControllerPhotos ControllerPhotos.qml
 CompositorQuery CompositorQuery.qml
+singleton MailState MailState.qml

@@ -17,7 +17,9 @@ inline bool applies(const Window& window) {
     // The bundled App Store shares its app ID with upstream Bazaar.
     if (app == "io.github.kolunmi.Bazaar")
         return window.metadata().initialTitle() == "App Store";
-    return app == "org.quickintosh.Settings" || app == "org.quickintosh.Calculator" ||
+    return app == "org.quickintosh.Calendar" || app == "org.quickintosh.Reminders" ||
+           app == "org.quickintosh.Mail" || app == "org.quickintosh.Accounts" ||
+           app == "org.quickintosh.Settings" || app == "org.quickintosh.Calculator" ||
            app == "org.quickintosh.ActivityMonitor" || app == "org.quickintosh.Installer";
 }
 
@@ -55,6 +57,10 @@ inline void setMode(CFullscreenController* manager, PHLWINDOW window,
                     std::optional<eFullscreenMode> internal, std::optional<eFullscreenMode> client,
                     std::optional<bool> layoutAware, eFullscreenMutationContext context) {
     if (window && context == FULLSCREEN_MUTATION_NORMAL && applies(*window)) {
+        if (window->metadata().appID() == "org.quickintosh.Calculator" &&
+            (internal == FSMODE_FULLSCREEN || client == FSMODE_FULLSCREEN ||
+             internal == FSMODE_MAXIMIZED || client == FSMODE_MAXIMIZED))
+            return;
         if (internal == FSMODE_FULLSCREEN || client == FSMODE_FULLSCREEN) {
             // A fullscreen toggle always asks for FULL when our current mode is MAX.
             // Consume the second toggle as restore before sending anything to GTK/Qt.
