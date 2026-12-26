@@ -357,6 +357,7 @@ static void
 qi_mode (GSimpleAction *action, GVariant *parameter, gpointer data)
 {
     NautilusFilesView *view = data;
+    g_object_set_data (G_OBJECT (view), "qi-start-photos", NULL);
     const char *mode = g_variant_get_string (parameter, NULL);
     guint id = g_str_equal (mode, "list") ? NAUTILUS_VIEW_LIST_ID : NAUTILUS_VIEW_GRID_ID;
     qi_leave_gallery (view);

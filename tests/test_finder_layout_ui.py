@@ -6,6 +6,7 @@ import argparse,re,shlex
 def main():
  p=argparse.ArgumentParser(description='Inspect actual private Nautilus sidebar, drop target and zoom controls')
  for name in ['environment','bundle','output']:p.add_argument('--'+name,type=Path,required=True)
+ p.add_argument('--home',action='store_true',help='Check default Photos and switching back to normal files')
  p.add_argument('--verify-corners',action='store_true')
  p.add_argument('--pointer',type=Path)
  p.add_argument('--parent-gsk-debug',choices=['full-redraw'])
@@ -27,7 +28,7 @@ def main():
    css=home/'.config/gtk-4.0/quickintosh-live.css';old=css.read_text()
    assets=re.search(r'url\("([^\"]+)/titlebutton-close-dark.png',old).group(1);css.write_text(a.stylesheet.read_text().replace('@FINDER_WINDOW_ASSETS@',assets))
    e['LD_PRELOAD']=str(probe)
-   with (out/'finder.log').open('w') as f:app=subprocess.Popen([str(bundle/'runtime/bin/quickintosh-finder'),str(folder)],env=e,stdout=f,stderr=f)
+   with (out/'finder.log').open('w') as f:app=subprocess.Popen([str(bundle/'runtime/bin/quickintosh-finder'),*([] if a.home else [str(folder)])],env=e,stdout=f,stderr=f)
    end=time.monotonic()+25;w=None
    while time.monotonic()<end:
     assert app.poll() is None,(out/'finder.log').read_text()[-3000:]
@@ -48,6 +49,20 @@ def main():
     (out/'tree.txt.command').write_text(action);time.sleep(1);end=time.monotonic()+10
     while not done((out/'tree.txt').read_text()) and time.monotonic()<end:time.sleep(.1)
     (out/('tree-'+action+'.txt')).write_text((out/'tree.txt').read_text());subprocess.run(['grim',str(out/(action+'.png'))],env=e,check=True)
+   if a.home:
+    def photos(text):return len(bounds(text,'QiLens'))==5
+    command('initial',photos)
+    assert photos((out/'tree-initial.txt').read_text()),'Home did not start in Photos'
+    command('search-gallery',lambda text:bool(bounds(text,'NautilusToolbar')))
+    search=(out/'tree-search-gallery.txt').read_text()
+    assert bounds(search,'NautilusToolbar') and '.qi-photos' in search
+    command('search-gallery',photos)
+    assert photos((out/'tree-search-gallery.txt').read_text())
+    command('grid',lambda text:'.qi-photos' not in text)
+    assert '.qi-photos' not in (out/'tree-grid.txt').read_text()
+    print('PASS Finder Home opens Photos, returns from search and exits to Grid')
+    return
+   assert '.qi-photos' not in (out/'tree.txt').read_text(),'Explicit folder was filtered'
    command('drop');command('undrop')
    if a.pointer:
     # A Wayland popup requires a seat serial belonging to this surface. The

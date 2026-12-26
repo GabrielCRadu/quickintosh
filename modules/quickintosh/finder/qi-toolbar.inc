@@ -120,7 +120,7 @@ qi_sync_toolbar (GtkRoot *root)
     if (bar) gtk_widget_set_visible (bar, gallery);
     GtkStack *stack = g_object_get_data (G_OBJECT (root), "qi-places");
     if (!stack) return;
-    GtkWidget *library = gallery ? g_object_get_data (G_OBJECT (view), "qi-library") : NULL;
+    GtkWidget *library = bar ? g_object_get_data (G_OBJECT (view), "qi-library") : NULL;
     GtkWidget *previous = gtk_stack_get_child_by_name (stack, "photos");
     if (previous != library) {
         if (previous) gtk_stack_remove (stack, previous);
@@ -129,5 +129,5 @@ qi_sync_toolbar (GtkRoot *root)
     }
     GtkWidget *side = gtk_widget_get_ancestor (GTK_WIDGET (stack), ADW_TYPE_TOOLBAR_VIEW);
     GtkWidget *menu = side ? qi_primary_menu (side) : NULL;
-    if (menu) gtk_widget_set_visible (menu, !gallery);
+    if (menu) gtk_widget_set_visible (menu, !bar);
 }

@@ -93,8 +93,26 @@ for operation, delta in [('zoom_level + 1', 20), ('zoom_level - 1', -20), ('view
            f'    if (qi_zoom_action (self, {delta})) return;')
 replace('files-view', '    self->in_destruction = TRUE;',
         '    self->in_destruction = TRUE;\n    qi_leave_gallery (self);')
+# A fresh Finder at Home starts in Photos. Explicit folders, file reveals and
+# chooser dialogs keep the normal model and the user's saved list/grid choice.
+replace('window-slot', '            create_and_bind_new_content_view (self, view_id);',
+        '''            gboolean open_photos = self->mode == NAUTILUS_MODE_BROWSE &&
+                !self->pending_selection && nautilus_is_home_directory (location);
+            create_and_bind_new_content_view (self, open_photos ? NAUTILUS_VIEW_GRID_ID : view_id);
+            if (open_photos)
+                g_object_set_data_full (G_OBJECT (self->content_view), "qi-start-photos",
+                                        g_object_ref (location), g_object_unref);''')
 before('files-view', '    g_signal_emit (self, signals[END_LOADING], 0, all_files_seen);',
-       '    if (all_files_seen && !self->in_destruction) qi_load_dates (self);')
+       '''    g_autoptr(GFile) start = g_object_steal_data (G_OBJECT (self), "qi-start-photos");
+    if (all_files_seen && !self->in_destruction) {
+        if (start && self->location && g_file_equal (start, self->location) &&
+            !nautilus_files_view_is_searching (self) &&
+            nautilus_files_view_get_view_id (self) == NAUTILUS_VIEW_GRID_ID)
+            g_action_group_activate_action (G_ACTION_GROUP (self->view_action_group),
+                                            "qi-mode", g_variant_new_string ("gallery"));
+        else
+            qi_load_dates (self);
+    }''')
 
 # Only gallery cells omit the normal filename and emblem gutters. Keep the
 # original item, accessible name, selection, drag controller and thumbnail.
