@@ -18,6 +18,8 @@ Singleton {
     property bool probed: false
     property bool applied: false
     property bool stopping: false
+    property bool external: false
+    readonly property bool connected: external || (daemon.running && !stopping)
     property int retries: 0
     readonly property bool wanted: runtimeOwner && enabled && available && ShellConfig.ready
 
@@ -36,27 +38,34 @@ Singleton {
     }
     function reconcile() {
         if (!wanted) {
+            recover.stop()
+            retries = 0
             adjust.stop()
+            if (external) {
+                external = false
+                reset.running = true
+            }
             verify.stop()
             applied = false
             if (daemon.running && !stopping) {
                 stopping = true
                 daemon.running = false
             }
-        } else if (!stopping && !daemon.running) {
-            daemon.command = ["hyprsunset", "--temperature", String(temperature)]
+        } else if (!stopping && !connected && !reset.running) {
+            daemon.command = ["python3", "-I", Quickshell.shellPath("tools/night-shift.py"), String(temperature)]
             daemon.running = true
             verify.restart()
         }
     }
     function retry() {
         applied = false
-        if (++retries > 3) { available = false; return }
+        recover.interval = ++retries > 3 ? 30000 : 1200
         recover.restart()
     }
     onWantedChanged: reconcile()
     onEnabledChanged: if (ShellConfig.ready) ShellConfig.options.session.nightShift = enabled
     onTemperatureChanged: {
+        applied = false
         if (ShellConfig.ready) ShellConfig.options.session.nightTemperature = temperature
         if (wanted) adjust.restart()
     }
@@ -77,18 +86,26 @@ Singleton {
     }
     Process {
         id: daemon
-        onExited: {
+        onExited: code => {
             root.applied = false
             if (root.stopping) { root.stopping = false; root.reconcile() }
-            else if (root.wanted) root.retry()
+            else if (root.wanted && code === 10) {
+                root.external = true
+                adjust.restart()
+            } else if (root.wanted) root.retry()
         }
+    }
+    Process {
+        id: reset
+        command: ["hyprctl", "hyprsunset", "identity", "true"]
+        onExited: root.reconcile()
     }
     Timer { id: recover; interval: 1200; onTriggered: root.reconcile() }
     Timer {
         id: adjust
         interval: 140
         onTriggered: {
-            if (!root.wanted || !daemon.running) return
+            if (!root.wanted || !root.connected) return
             if (apply.running) { restart(); return }
             apply.command = ["hyprctl", "hyprsunset", "temperature", String(root.temperature)]
             apply.running = true
@@ -98,18 +115,22 @@ Singleton {
     Timer {
         id: verify
         interval: 300
-        onTriggered: if (root.wanted && daemon.running) readback.running = true
+        onTriggered: if (root.wanted && root.connected) readback.running = true
     }
     Process {
         id: readback
         command: ["hyprctl", "hyprsunset", "temperature"]
         stdout: StdioCollector {
             onStreamFinished: {
-                if (!root.wanted || !daemon.running) return
+                if (!root.wanted || !root.connected) return
                 root.applied = Number(text.trim()) === root.temperature
                 if (root.applied) root.retries = 0
                 else if (++root.retries < 4) adjust.restart()
-                else root.available = false
+                else {
+                    root.external = false
+                    if (daemon.running) daemon.running = false
+                    else root.retry()
+                }
             }
         }
     }
