@@ -62,6 +62,7 @@ SCENES = {
                                 for t in (0, 85, 103, 110, 170, 205, 255, 308, 340, 410)),
     'GlassReview': tuple(f'{label}-{t}' for label in ('open', 'return') for t in range(0, 101, 25)),
     'DashboardReview': tuple(f'{label}-{t}' for label in ('show', 'hide', 'clocks') for t in range(0, 101, 25)) + ('game-0',),
+    'ActionReview': tuple(f'{kind}-{t}' for kind in ('run', 'write', 'edit', 'read') for t in range(0, 101, 25)),
     'ChatReview': tuple(range(0, 101, 25)),
     'InstallerReview': ('about', 'empty', 'installed') + tuple(
         f'{phase}-{t}' for phase in ('doctor', 'update') for t in range(0, 101, 25)),
@@ -92,7 +93,7 @@ def capture(source, output, scale, plugins, scene, steps):
         subprocess.run(['ffmpeg', '-nostdin', '-loglevel', 'error', '-f', 'lavfi', '-i',
                         'color=c=0x2080ee:s=320x180:r=24:d=2', '-an', '-c:v', 'mpeg4',
                         str(output / 'preview clip.mp4')], check=True, timeout=10)
-    for theme in (('light', 'dark') if scene in ('ListReview', 'MeterReview', 'OsdReview', 'CalendarAndDepsReview', 'ThemeReview', 'WifiDialogsReview', 'WifiReview', 'InstallerWindowReview', 'ForecastSymbolsReview', 'RimReview', 'DateWidgetsReview', 'PlayerWidgetReview', 'TrackHeaderReview', 'CachedCueReview', 'CueReview', 'LockGlassReview', 'MediaBackdropReview', 'PlacementReview', 'WeatherReview', 'MediaButtonsReview', 'WidgetSymbolsReview', 'PlaybackReview', 'AlbumReview', 'TransportReview', 'GlassReview', 'DashboardReview', 'ChatReview', 'InstallerReview', 'BackdropReview', 'MenuReview', 'EditorReview', 'TitleReview', 'GlowReview') else ('both',)):
+    for theme in (('light', 'dark') if scene in ('ListReview', 'MeterReview', 'OsdReview', 'CalendarAndDepsReview', 'ThemeReview', 'WifiDialogsReview', 'WifiReview', 'InstallerWindowReview', 'ForecastSymbolsReview', 'RimReview', 'DateWidgetsReview', 'PlayerWidgetReview', 'TrackHeaderReview', 'CachedCueReview', 'CueReview', 'LockGlassReview', 'MediaBackdropReview', 'PlacementReview', 'WeatherReview', 'MediaButtonsReview', 'WidgetSymbolsReview', 'PlaybackReview', 'AlbumReview', 'TransportReview', 'GlassReview', 'DashboardReview', 'ActionReview', 'ChatReview', 'InstallerReview', 'BackdropReview', 'MenuReview', 'EditorReview', 'TitleReview', 'GlowReview') else ('both',)):
         render(source, output, scale, plugins, scene, theme)
     check_frames(output, scale, scene, steps)
 
@@ -135,8 +136,8 @@ def chat_fixture(source, app):
     parts = ('ui', 'topbar', 'statusarea', 'ai', 'AiWindow.qml')
     source, app = fixture_directory(source, app, parts)
     window = (source / 'AiWindow.qml').read_text()
-    window = window.replace('id: root', 'id: root; property var preview; property alias session: savedSession', 1)
-    window = window.replace('id: win', 'id: win; Item { id: reviewSurface; anchors.fill: parent; Component.onCompleted: root.preview = reviewSurface }', 1)
+    window = window.replace('id: root', 'id: root; property var preview; property alias session: savedSession; property var reviewTools', 1)
+    window = window.replace('id: win', 'id: win; Item { id: reviewSurface; anchors.fill: parent; Component.onCompleted: { root.preview = reviewSurface; root.reviewTools = conversation.tools } }', 1)
     window = window.replace('id: panelViewport', 'id: panelViewport; parent: reviewSurface', 1)
     (app / 'AiWindow.qml').write_text(window)
     history.mkdir(parents=True)
@@ -235,7 +236,7 @@ Singleton {
                 (target / 'WeatherState.qml').write_text(state[:state.index('    function _get(')] + '}\n')
             elif scene in ('TrackHeaderReview', 'CachedCueReview', 'CueReview', 'MediaBackdropReview', 'PlacementReview', 'PlaybackReview', 'AlbumReview') and item.name == 'ui':
                 album_fixture(source, app, scene == 'CachedCueReview')
-            elif scene == 'ChatReview' and item.name == 'ui':
+            elif scene in ('ActionReview', 'ChatReview') and item.name == 'ui':
                 chat_fixture(source, app)
             elif scene == 'InstallerWindowReview' and item.name == 'services':
                 origin, target = fixture_directory(source, app, ('services', 'InstallerState.qml'))
@@ -278,7 +279,7 @@ Singleton {
         if os.getenv('QUICKINTOSH_TEST_DRM'):
             extra.update(WLR_RENDERER='gles2', WLR_RENDER_DRM_DEVICE=os.environ['QUICKINTOSH_TEST_DRM'],
                          LIBGL_ALWAYS_SOFTWARE='0')
-        size = f'{480 * scale // 100}x{560 * scale // 100}' if scene in ('MenuReview', 'EditorReview', 'ChatReview') else '1200x1200'
+        size = f'{480 * scale // 100}x{560 * scale // 100}' if scene in ('MenuReview', 'EditorReview', 'ActionReview', 'ChatReview') else '1200x1200'
         with PrivateScreen(home, size, extra) as screen:
             log_path = output / ('render.log' if theme == 'both' else theme + '.log')
             with log_path.open('w') as log:
@@ -518,6 +519,13 @@ def check_frames(output, scale, scene, steps):
             for start in (0, 5, 10):
                 if len(set(states[start:start+5])) != 5:
                     raise ValueError(f'Stalled dashboard animation in {output}')
+        return
+    if scene == 'ActionReview':
+        for theme in ('light', 'dark'):
+            final = {(output / f'{theme}-{kind}-100.png').read_bytes() for kind in ('run', 'read', 'write', 'edit')}
+            opening = {(output / f'{theme}-run-{t}.png').read_bytes() for t in range(0, 101, 25)}
+            if len(final) != 4 or len(opening) < 4:
+                raise ValueError(f'Missing approval states or stalled opening in {theme}')
         return
     if scene == 'ChatReview':
         for theme in ('light', 'dark'):

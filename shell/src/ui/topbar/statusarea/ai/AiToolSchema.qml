@@ -56,11 +56,23 @@ Singleton {
         }
     ]
 
-    function toAction(name, args) {
-        if (name === "run")   return { type: "run", cmd: args.command || "" }
-        if (name === "read")  return { type: "read", cmd: args.path || "" }
-        if (name === "write") return { type: "write", path: args.path || "", newContent: args.content || "" }
-        if (name === "edit")  return { type: "edit", path: args.path || "", edits: [{ oldText: args.old_text || "", newText: args.new_text || "" }] }
-        return null
+    // Use the same required fields we advertise to providers. In particular,
+    // missing content must not turn a malformed write into an empty file.
+    function toAction(type, values) {
+        const schema = tools.find(tool => tool.name === type)
+        if (!schema || !values) return null
+        if (!schema.parameters.required.every(key => typeof values[key] === "string")) return null
+        switch (type) {
+        case "run":
+        case "read":
+            return {type, cmd: type === "run" ? values.command : values.path}
+        case "write":
+            return {type, path: values.path, newContent: values.content}
+        case "edit":
+            const change = {oldText: values.old_text, newText: values.new_text}
+            return {type, path: values.path, edits: [change]}
+        default:
+            return null
+        }
     }
 }

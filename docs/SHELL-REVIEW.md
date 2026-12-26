@@ -664,3 +664,25 @@ A compilação Arch, a instalação limpa, a atualização isolada e a reversão
 O primeiro componente compartilhado acessava os dois editores por uma propriedade genérica. Em um teste com os dois pacotes no mesmo processo, os 600 ciclos de abertura e fechamento levaram cerca de 35 ms com essa implementação e 24 ms na referência. A versão final acessa cada campo diretamente no próprio widget e mantém o foco e a limpeza do texto no mesmo componente que recebe o teclado.
 
 A medição final alternou a ordem das duas versões em cada par e descartou o primeiro par de cada uma das três execuções por cenário. Em 42 pares de lotes de 600 ciclos síncronos, a mediana foi de 25 ms nos dois pacotes. Em 27 pares de lotes de 200 ciclos com uma ação por vez na fila de eventos do Qt, a mediana foi de 22 ms nos dois pacotes. A mediana das diferenças pareadas foi zero nos dois casos. O relógio tem resolução de 1 ms e o teste mede a execução na interface, sem medir a apresentação dos quadros pela GPU.
+
+## Aprovação de ações do assistente
+
+O pacote de referência corresponde a `1c42e639cfd469d280ca3255ae5576119ccdb9e4`. A cópia local em modo somente leitura inclui os dois arquivos originais e as capturas da janela de confirmação.
+
+| Referência | SHA-256 |
+| --- | --- |
+| `AiTools.qml` | `9f1b1ec85b3785b05c5f193dfcc77d204da851ae0d05948b74d038650b7543af` |
+| `AiToolSchema.qml` | `6a74bdf9235ed4d5355f6a3d4d84b1a0cc3d4736e96cfc171b59b348ddd8895b` |
+| Manifesto de `ActionReview` | `f30c79b8e78c3ff773b2cc943fa750890a39822604d600d70a01ff99e05b8b88` |
+
+A cena abre a janela real em uma sessão privada com uma conversa local. Percorre a fila de execução, gravação, edição e leitura sem aprovar as ações. São cinco amostras por estado, de 0% a 100% em passos de 25%, nos temas claro e escuro, em 100%, 125%, 150% e 200%. As 160 capturas do pacote final têm os mesmos pixels da referência. A instalação limpa, a atualização e a reversão em diretórios temporários passaram. Os 44 shaders compilados permaneceram idênticos.
+
+`ActionText.js` interpreta os blocos da resposta e calcula as substituições de texto. As chamadas nativas passam pela validação dos campos exigidos em `AiToolSchema.qml`. A fila mantém a confirmação manual e usa uma geração por conversa para impedir que uma resposta atrasada remova a primeira ação de outra conversa. Limpar a fila não desfaz uma operação que já foi aprovada e iniciada. As regras de bloqueio são uma proteção adicional e não isolam o processo que executa o comando aprovado.
+
+O caminho do arquivo segue como argumento separado, e o texto segue pela entrada padrão. A edição preserva o conteúdo fora dos trechos solicitados, inclusive espaços iniciais e quebras de linha finais. O teste local inclui um arquivo com 40 mil caracteres de quatro bytes, aspas no caminho, texto de substituição literal, recusa, aprovação duplicada, erro de leitura, saída de erro e troca de conversa durante uma ação.
+
+A triagem contra os mesmos 309 fontes do Lickintosh e 128 do MacShell deixou de apontar `AiTools.qml` e `AiToolSchema.qml` e não apontou `ActionText.js`. No repositório, restaram 6.451 e 68 trios de linhas normalizadas em comum, respectivamente. O painel, os comandos de barra e a entrada por voz ainda precisam de revisão.
+
+Passaram os 238 testes no ambiente isolado. O teste de leitura de 6.400 ações por lote mediu uma mediana de 61 ms na referência e 24 ms no pacote final, após o aquecimento. Esse valor inclui a montagem e limpeza da fila e não inclui a execução dos comandos.
+
+Em `tests/test_ai_conversation_ui.py`, as 18 conversas com provedores locais simulados produziram as mesmas requisições e estados dos controles em ambos os pacotes. O arquivo esperado já divergia do pacote anterior na ordem das chaves de dois objetos de configuração, sem alteração de valores. A única mudança de conteúdo entre as duas execuções foi a quebra de linha final preservada em `note.txt` nas conversas com Anthropic, Google e OpenAI simulados. O arquivo esperado foi atualizado nesses cinco registros. O SHA-256 do resultado normalizado anterior é `9d80029d9989af48302db28be418b0237e03913d5c8481ddbf901877340ad510` e o do novo é `de0559a6c064bee25461a7cbfb487f13ff62315ad775e31bb3273083f1a4e28d`.
