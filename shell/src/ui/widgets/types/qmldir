@@ -46,3 +46,5 @@ MusicSticker MusicSticker.qml
 WidgetBase WidgetBase.qml
 WeatherAtmosphere WeatherAtmosphere.qml
 ZoneDial ZoneDial.qml
+AlbumPalette AlbumPalette.qml
+MediaProgress MediaProgress.qml

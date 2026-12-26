@@ -31,6 +31,7 @@ MENU_STEPS = (0, 25, 50, 75, 'browser', 'chat', 'design', 'fallback', 'ide', 'im
 SCENES = {
     'LockGlassReview': tuple(range(0, 101, 25)),
     'CueReview': tuple(f'{mode}-{t}' for mode in ('open', 'advance', 'side', 'plain') for t in range(0, 101, 25)),
+    'PlayerWidgetReview': ('idle-0', *(f'{mode}-{t}' for mode in ('play', 'captions', 'return') for t in range(0, 101, 25)), 'seek-0'),
     'TrackHeaderReview': tuple(f'{mode}-{t}' for mode in ('title', 'expand', 'artist', 'collapse') for t in range(0, 101, 25)),
     'MediaBackdropReview': tuple(f'{mode}-{t}' for mode in ('open', 'close', 'video') for t in range(0, 101, 25)),
     'PlacementReview': tuple(f'{mode}-{t}' for mode in ('top', 'bottom', 'expand', 'collapse') for t in range(0, 101, 25)),
@@ -73,7 +74,7 @@ def capture(source, output, scale, plugins, scene, steps):
         subprocess.run(['ffmpeg', '-nostdin', '-loglevel', 'error', '-f', 'lavfi', '-i',
                         'color=c=0x2080ee:s=320x180:r=24:d=2', '-an', '-c:v', 'mpeg4',
                         str(output / 'preview clip.mp4')], check=True, timeout=10)
-    for theme in (('light', 'dark') if scene in ('TrackHeaderReview', 'CachedCueReview', 'CueReview', 'LockGlassReview', 'MediaBackdropReview', 'PlacementReview', 'WeatherReview', 'MediaButtonsReview', 'WidgetSymbolsReview', 'PlaybackReview', 'AlbumReview', 'TransportReview', 'GlassReview', 'DashboardReview', 'ChatReview', 'InstallerReview', 'BackdropReview', 'MenuReview', 'EditorReview', 'TitleReview', 'GlowReview') else ('both',)):
+    for theme in (('light', 'dark') if scene in ('PlayerWidgetReview', 'TrackHeaderReview', 'CachedCueReview', 'CueReview', 'LockGlassReview', 'MediaBackdropReview', 'PlacementReview', 'WeatherReview', 'MediaButtonsReview', 'WidgetSymbolsReview', 'PlaybackReview', 'AlbumReview', 'TransportReview', 'GlassReview', 'DashboardReview', 'ChatReview', 'InstallerReview', 'BackdropReview', 'MenuReview', 'EditorReview', 'TitleReview', 'GlowReview') else ('both',)):
         render(source, output, scale, plugins, scene, theme)
     check_frames(output, scale, scene, steps)
 
@@ -148,6 +149,16 @@ def render(source, output, scale, plugins, scene, theme):
             if scene == 'DashboardReview' and item.name == 'services':
                 from dashboard_fixture import prepare
                 prepare(source, app)
+            elif scene == 'PlayerWidgetReview' and item.name == 'services':
+                services = app / item.name
+                services.mkdir()
+                fixtures = {'MprisState.qml': 'WidgetPlayer.qml', 'LyricsState.qml': 'WidgetCaptions.qml'}
+                for service in item.iterdir():
+                    target = services / service.name
+                    if service.name in fixtures:
+                        target.write_bytes(Path(__file__).with_name(fixtures[service.name]).read_bytes())
+                    else:
+                        target.symlink_to(service)
             elif scene == 'WeatherReview' and item.name == 'services':
                 origin, target = fixture_directory(source, app, ('services', 'WeatherState.qml'))
                 # Keep the real condition mapping, omit all timers and network requests.
@@ -220,6 +231,8 @@ def check_frames(output, scale, scene, steps):
             w, h = (800, 680) if scene == 'InstallerReview' else (480, 560)
             if scene == "DashboardReview":
                 w = 760
+            if scene == 'PlayerWidgetReview':
+                w, h = 700, 692
             if scene in ('CachedCueReview', 'CueReview'):
                 w = 840
             if image.size != (w * scale // 100, h * scale // 100):
@@ -243,6 +256,12 @@ def check_frames(output, scale, scene, steps):
                     actual = frame.getpixel((240 * scale // 100, 180 * scale // 100))
                     if abs(actual[0] - expected) > 2:
                         raise ValueError(f'Unexpected wallpaper at {step}: {actual}')
+        return
+    if scene == 'PlayerWidgetReview':
+        for theme in ('light', 'dark'):
+            for mode in ('play', 'captions', 'return'):
+                if len({(output / f'{theme}-{mode}-{t}.png').read_bytes() for t in range(0, 101, 25)}) < 4:
+                    raise ValueError(f'Stalled player widget: {theme} {mode}')
         return
     if scene == 'TrackHeaderReview':
         for theme in ('light', 'dark'):
