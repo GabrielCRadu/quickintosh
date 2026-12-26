@@ -1,6 +1,8 @@
 // Test-only QML plugin. Advance Qt's animation clock independently of GPU latency.
 #include <QtCore/QAbstractAnimation>
 #include <QtCore/QTimer>
+#include <QtGui/QGuiApplication>
+#include <QtGui/QStyleHints>
 #include <QtQml/QQmlExtensionPlugin>
 #include <QtQml/qqml.h>
 
@@ -12,6 +14,8 @@ public:
     ReviewTime() { install(); }
     ~ReviewTime() override { uninstall(); }
     qint64 elapsed() const override { return now; }
+
+    Q_INVOKABLE void freezeCaret() { QGuiApplication::styleHints()->setCursorFlashTime(0); }
 
     Q_INVOKABLE void step(int milliseconds) {
         // Allow pending animation starts to register before advancing time.

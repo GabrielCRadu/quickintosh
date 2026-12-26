@@ -40,6 +40,8 @@ SCENES = {
     'RimReview': tuple(range(0, 101, 25)),
     'LockGlassReview': tuple(range(0, 101, 25)),
     'CueReview': tuple(f'{mode}-{t}' for mode in ('open', 'advance', 'side', 'plain') for t in range(0, 101, 25)),
+    'ListReview': tuple(f'{mode}-{t}' for mode in ('hover', 'note', 'save', 'task', 'cancel', 'row')
+                        for t in range(0, 101, 25)),
     'MeterReview': tuple(f'{mode}-{t}' for mode in ('levels', 'press', 'mute', 'hover', 'drag', 'release', 'break', 'offline', 'reset')
                          for t in range(0, 101, 25)),
     'OsdReview': tuple(f'{mode}-{t}' for mode in ('volume', 'louder', 'mute', 'display', 'keyboard', 'hide', 'low', 'dismiss', 'bt', 'close')
@@ -90,7 +92,7 @@ def capture(source, output, scale, plugins, scene, steps):
         subprocess.run(['ffmpeg', '-nostdin', '-loglevel', 'error', '-f', 'lavfi', '-i',
                         'color=c=0x2080ee:s=320x180:r=24:d=2', '-an', '-c:v', 'mpeg4',
                         str(output / 'preview clip.mp4')], check=True, timeout=10)
-    for theme in (('light', 'dark') if scene in ('MeterReview', 'OsdReview', 'CalendarAndDepsReview', 'ThemeReview', 'WifiDialogsReview', 'WifiReview', 'InstallerWindowReview', 'ForecastSymbolsReview', 'RimReview', 'DateWidgetsReview', 'PlayerWidgetReview', 'TrackHeaderReview', 'CachedCueReview', 'CueReview', 'LockGlassReview', 'MediaBackdropReview', 'PlacementReview', 'WeatherReview', 'MediaButtonsReview', 'WidgetSymbolsReview', 'PlaybackReview', 'AlbumReview', 'TransportReview', 'GlassReview', 'DashboardReview', 'ChatReview', 'InstallerReview', 'BackdropReview', 'MenuReview', 'EditorReview', 'TitleReview', 'GlowReview') else ('both',)):
+    for theme in (('light', 'dark') if scene in ('ListReview', 'MeterReview', 'OsdReview', 'CalendarAndDepsReview', 'ThemeReview', 'WifiDialogsReview', 'WifiReview', 'InstallerWindowReview', 'ForecastSymbolsReview', 'RimReview', 'DateWidgetsReview', 'PlayerWidgetReview', 'TrackHeaderReview', 'CachedCueReview', 'CueReview', 'LockGlassReview', 'MediaBackdropReview', 'PlacementReview', 'WeatherReview', 'MediaButtonsReview', 'WidgetSymbolsReview', 'PlaybackReview', 'AlbumReview', 'TransportReview', 'GlassReview', 'DashboardReview', 'ChatReview', 'InstallerReview', 'BackdropReview', 'MenuReview', 'EditorReview', 'TitleReview', 'GlowReview') else ('both',)):
         render(source, output, scale, plugins, scene, theme)
     check_frames(output, scale, scene, steps)
 
@@ -155,7 +157,13 @@ def render(source, output, scale, plugins, scene, theme):
             labels = ['A01', 'B02', 'C03', 'D04', '', 'F06', 'G07', 'H08', 'I09', 'J10']
             cues = '\n'.join(f'[00:{4 * i:02d}]{label}' for i, label in enumerate(labels))
             (cache / (key + '.json')).write_text(json.dumps({'synced': cues}))
-        if scene == "TaskReview":
+        if scene == "ListReview":
+            core = Path(home) / ".config/quickintosh/core"
+            core.mkdir(parents=True, exist_ok=True)
+            notes = [{"id": str(i), "text": label} for i, label in enumerate(
+                ["Shopping list", "Line one\nLine two", "A very long note " * 10, "Final note"])]
+            (core / "notes.json").write_text(json.dumps({"list": notes}))
+        if scene in ("TaskReview", "ListReview"):
             cache = Path(home) / ".cache/quickshell"
             cache.mkdir(parents=True)
             rows = [{"id": n, "text": label, "done": n == 1}
@@ -312,6 +320,8 @@ def check_frames(output, scale, scene, steps):
                     if abs((red - background) / (ink - background) - expected) > .02:
                         raise ValueError(f'Incorrect edge opacity in {frame} at {y}: {red}')
             w, h = (800, 680) if scene in ('InstallerReview', 'CalendarAndDepsReview') else (480, 560)
+            if scene == "ListReview":
+                w, h = 704, 696
             if scene == "MeterReview":
                 w, h = 1056, 696
             if scene == "OsdReview":
@@ -333,13 +343,13 @@ def check_frames(output, scale, scene, steps):
                 w, h = 900, 620
             if image.size != (w * scale // 100, h * scale // 100):
                 raise ValueError(f'Wrong dimensions: {frame} {image.size}')
-    if scene == 'MeterReview':
+    if scene in ('ListReview', 'MeterReview'):
         for theme in ('light', 'dark'):
             for step in steps[::5]:
                 mode = step.split('-')[0]
                 frames = {(output / f'{theme}-{mode}-{t}.png').read_bytes() for t in range(0, 101, 25)}
                 if len(frames) < 3:
-                    raise ValueError(f'Stalled meter animation {theme} {mode}')
+                    raise ValueError(f'Stalled {scene} animation {theme} {mode}')
         return
     if scene == 'OsdReview':
         for theme in ('light', 'dark'):

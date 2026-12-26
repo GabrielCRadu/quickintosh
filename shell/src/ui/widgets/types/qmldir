@@ -6,6 +6,7 @@ DigitalClockWidget DigitalClockWidget.qml
 FocusWidget FocusWidget.qml
 ImageWidget ImageWidget.qml
 MediaWidget MediaWidget.qml
+ListWidgetBase ListWidgetBase.qml
 NotesWidget NotesWidget.qml
 QuoteWidget QuoteWidget.qml
 StopwatchWidget StopwatchWidget.qml

@@ -640,3 +640,27 @@ Os 360 arquivos PNG do pacote compilado têm os mesmos hashes da referência nos
 Passaram 234 testes, a compilação Arch, a instalação limpa, a atualização e a reversão em diretórios temporários. Os 44 shaders permaneceram idênticos. Em execuções consecutivas dos dois pacotes, a mediana de seis lotes após aquecimento passou de 896,5 ms para 696 ms por 120 atualizações.
 
 A triagem não apontou os seis arquivos reescritos nem os dois novos componentes nas comparações com os 309 fontes do Lickintosh e os 128 do MacShell. No repositório, restaram 6.753 e 68 trios normalizados em comum, respectivamente. A comparação inclui declarações usuais de Qt e material de fontes comuns. O desenho dos ícones em `ExtraAGlyph.qml` continua em revisão.
+
+## Notas e tarefas
+
+O pacote de referência foi compilado a partir de `89abe8add19a9f45a66e14b2ef9fe6888640e255`. Os dois arquivos de origem foram comparados com o pacote e guardados em modo somente leitura antes das alterações. A cena `ListReview` usa arquivos de dados temporários e os serviços de persistência da shell.
+
+| Referência | SHA-256 |
+| --- | --- |
+| `NotesWidget.qml` | `9c0c36b3dcf25d4f55d8432cdeca4acb3bdcc00994c7d613925771275806272b` |
+| `TasksWidget.qml` | `027e937a68f7bf941c889d307c5a6aabdd2a8ca795bd90bdda36d0fc4348fb6c` |
+| Manifesto das 240 capturas | `0c3d2f2000a2fbd15d2db36fd62fc3046a1b477c52d76a3041166ccf16bbaa85` |
+
+`ListWidgetBase` controla o cabeçalho, o espaço do formulário, a mensagem de lista vazia e a rolagem. Cada widget controla o foco do próprio editor, os dados e a apresentação das linhas. O primeiro protótipo alterava a altura disponível ao abrir o formulário. O contêiner final reserva o espaço diretamente no layout da coluna.
+
+O teste de interação envia teclas, transfere o foco e lê os dois arquivos JSON após o fechamento. A nota é salva ao perder o foco e aceita uma quebra de linha com Shift+Enter. Em tarefas, Enter salva e mantém o editor aberto para a próxima entrada. Escape e perda de foco descartam a tarefa em edição. A cena visual inclui os três tamanhos e interage com os widgets médios. A última ação verifica a mudança na contagem de tarefas ao marcar uma pendência, sem medir a animação da marca de conclusão.
+
+A triagem apontou 46 trios de linhas normalizadas em comum em notas e 53 em tarefas frente ao Lickintosh. Permanecem em revisão os controles gráficos e a apresentação das linhas. O total no repositório passou de 6.753 para 6.623 frente ao Lickintosh e permaneceu em 68 frente ao MacShell. As atribuições continuam em `THIRD_PARTY.md`.
+
+O cursor de texto piscava conforme o relógio do sistema. A primeira comparação mostrou diferenças verticais de um pixel de largura na área de edição. O controlador de tempo de teste passou a manter o cursor visível em ambos os pacotes. Com esse ajuste, as 240 imagens do pacote anterior e do novo foram iguais pixel a pixel e os dois manifestos tiveram SHA-256 `688875e254d3743fdf7632b50bf45b7fbd615e44a82e1aff06527f7dacda35b9`. Nenhum pixel foi excluído da comparação. A cena cobre seis intervalos nos pontos 0%, 25%, 50%, 75% e 100%, nos temas claro e escuro e escalas de 100%, 125%, 150% e 200%.
+
+A compilação Arch, a instalação limpa, a atualização isolada e a reversão passaram. Os 44 shaders permaneceram idênticos. Em um protótipo, o teste de troca de tema excedeu 15 segundos enquanto as capturas estavam em andamento. No pacote final, com a captura já concluída, os 235 testes passaram em uma execução de 126,494 segundos.
+
+O primeiro componente compartilhado acessava os dois editores por uma propriedade genérica. Em um teste com os dois pacotes no mesmo processo, os 600 ciclos de abertura e fechamento levaram cerca de 35 ms com essa implementação e 24 ms na referência. A versão final acessa cada campo diretamente no próprio widget e mantém o foco e a limpeza do texto no mesmo componente que recebe o teclado.
+
+A medição final alternou a ordem das duas versões em cada par e descartou o primeiro par de cada uma das três execuções por cenário. Em 42 pares de lotes de 600 ciclos síncronos, a mediana foi de 25 ms nos dois pacotes. Em 27 pares de lotes de 200 ciclos com uma ação por vez na fila de eventos do Qt, a mediana foi de 22 ms nos dois pacotes. A mediana das diferenças pareadas foi zero nos dois casos. O relógio tem resolução de 1 ms e o teste mede a execução na interface, sem medir a apresentação dos quadros pela GPU.
