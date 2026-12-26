@@ -15,8 +15,12 @@ class MediaButton(unittest.TestCase):
     def test_inactive_layers(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
+            for folder in ("assets", "island-shelf"):
+                (root / folder).symlink_to(SOURCE / folder, target_is_directory=True)
+            components = root / "components"
+            components.mkdir()
             for file in ("PlayerBtn.qml", "PlayerGlyph.qml"):
-                shutil.copy(SOURCE / "components" / file, root)
+                shutil.copy(SOURCE / "components" / file, components)
             services = root / "services"
             services.mkdir()
             (services / "qmldir").write_text("singleton ShellMotion ShellMotion.qml\n")
@@ -29,11 +33,13 @@ QtObject {
             output = qml.Interface.run_qml(self, directory, '''import QtQuick
 import Quickshell
 import qs.services
+import "components"
 Scope {
     Window {
         width: 80
         height: 80
         visible: true
+        PlayerGlyph { id: probe; width: 26; height: 21; col: "#99ffaaee" }
         PlayerBtn { id: button; width: 50; height: 50 }
     }
     Timer {
@@ -47,6 +53,25 @@ Scope {
             return count
         }
         onTriggered: {
+            const kinds = ["play", "pause", "prev", "next", "lyrics", "shuffle", "repeat", ""]
+            if (tick > 0 && tick <= kinds.length) {
+                const icon = probe.children[0].item?.children[0]
+                if (probe.kind) {
+                    const files = ["play-bounded", "pause-bounded", "backward-bounded", "forward-bounded",
+                                   "chat", "shuffle", "repeat"]
+                    if (!icon || icon.status !== Image.Ready || !String(icon.source).endsWith("/" + files[tick-1] + ".png")
+                        || icon.color !== probe.col || !icon.paintedWidth || !icon.paintedHeight) {
+                        console.log("Bad media image", probe.kind, icon?.source, icon?.status)
+                        Qt.exit(6)
+                        return
+                    }
+                } else if (icon) {
+                    console.log("Stale media image", icon.source, icon.status)
+                    Qt.exit(7)
+                    return
+                }
+            }
+            if (tick < kinds.length) probe.kind = kinds[tick]
             if (tick === 0) button.kind = "pause"
             if (tick === 1) {
                 if (layers(button) !== 1) { Qt.exit(2); return }
@@ -69,4 +94,4 @@ Scope {
     }
 }''')
             self.assertIn("BUTTON_LAYERS_OK", output)
-            self.assertNotRegex(output, "TypeError|ReferenceError|Binding loop")
+            self.assertNotRegex(output, "TypeError|ReferenceError|Binding loop|Cannot open|Bad media image")

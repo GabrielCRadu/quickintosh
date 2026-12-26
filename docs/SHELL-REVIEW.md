@@ -439,3 +439,21 @@ Antes da troca, preservamos o manifesto de `PlayerWidgetReview` com SHA-256 `3e1
 A comparação estrita falhou em 68 quadros. Nos oito quadros sem capa, apenas a área da nota mudou. A silhueta e o relevo diferem do desenho antigo. Em 24 notas, as bordas variaram até 1,6 pixel lógico pelo limiar de luminância 120. O comando `python tools/visual/check_player_art.py REFERENCIA CANDIDATO` valida os manifestos, mede as bordas e acusa os outros 60 quadros com diferenças fora da nota. Uma repetição do original no tema escuro a 150% também variou um nível de verde em um pixel no início da reprodução. Isso não explica todas as diferenças.
 
 Passaram os 220 testes, a instalação limpa, a atualização e a restauração isoladas. Os 44 shaders permaneceram idênticos. A medição sem capa alternou letras e reprodução a cada 25 capturas no tema escuro a 150%. Após descartar as primeiras 50 capturas por execução, medimos 300 intervalos entre retornos de `grabToImage` por pacote. A mediana ficou em 18 ms, a média passou de 19,74 para 18,65 ms e o percentil 95 de 36 para 33 ms.
+
+## Controles de mídia em relação a 6ed519b0
+
+O player carrega os quatro PNGs de transporte de `island-shelf/icons/ai` com sufixo `-bounded.png`. A troca de faixa, a animação e as áreas clicáveis continuam em `PlayerBtn`. A função vazia descarrega o ícone anterior. O teste de interação verifica o arquivo e a cor de cada função, o descarregamento e as camadas durante animações interrompidas.
+
+A [coleção do Google](https://github.com/google/material-design-icons/tree/10ecc14790612ca8fd164e3f4ffe9c16fc50d5b7/png) fornece três PNGs de 96 × 96. O balão já presente no menu é idêntico ao arquivo `communication/chat/materialiconsoutlined/48dp/2x/outline_chat_black_48dp.png`. Os outros dois vêm de `av/{nome}/materialiconsround/48dp/2x/round_{nome}_black_48dp.png`, com os nomes `shuffle` e `repeat`. A distribuição inclui a licença Apache 2.0. Os contornos do balão e das setas mudaram. O botão de repetição mantém o indicador numérico no centro.
+
+Os manifestos SHA-256 são `d7085da09bcd7bd21ca698868d112ebe4ba9770182bab7c47dffef4ad5d811fd` para `MediaButtonsReview` e `74c97b81e36dddd34599b6f3567e901a14cf7bd52537577aa117c0892510ee16` para `PlayerWidgetReview` do pacote anterior. A primeira cena mostra cinco tamanhos e dez instantes de pausa, retomada e interrupção. A segunda mostra os três tamanhos do widget. Ambas cobrem os dois temas e as quatro escalas, incluindo os quartos das transições.
+
+A comparação exata dos 240 quadros de botões e dos 136 quadros do widget apontou diferenças em todos. O percentual máximo de pixels diferentes em cada quadro do widget foi 1,73% a 100%, 1,72% a 125%, 1,63% a 150% e 1,49% a 200%. O verificador `python tools/visual/check_player_controls.py REFERENCIA CANDIDATO` validou os manifestos e encontrou os 13 botões após a busca na faixa. Fora das áreas clicáveis, os 68 quadros a 100% e 125% coincidiram. A comparação estrita falhou em 32 quadros a 150% e 28 a 200%, com variação máxima de um nível por canal fora dos botões.
+
+Passaram os 220 testes, a instalação limpa, a atualização e a restauração isoladas e a comparação dos 44 shaders. A medição dos 30 botões a 150% no tema escuro alternou reprodução e acionou as setas a cada 25 capturas. Após descartar os 50 intervalos iniciais de cada execução e inverter a ordem na segunda série, os 600 intervalos por pacote entre retornos de `grabToImage` tiveram mediana de 17 ms e percentil 95 de 33 ms nas duas versões. A média passou de 18,33 para 18,58 ms.
+
+### Revisão das semelhanças com a árvore a4144b3d
+
+Em 14 fragmentos GLSL, os três trios que coincidem com os 15 arquivos externos mais próximos se resumem às declarações de coordenadas de textura, saída de cor, bloco de uniformes, matriz e opacidade do Qt. A triagem continua incluindo esses resultados. Em `TimerPanel.qml` as coincidências são declarações do delegado e âncoras. Em `ExtraAGlyph.qml` são notificações de redesenho e em `Glass.qml`, propriedades da interface e parâmetros iniciais. Esses dados, por si só, não determinam a origem do restante dos arquivos.
+
+Ainda requerem análise o painel de mídia e o gradiente da tela de bloqueio, os ícones de relógio e as adaptações documentadas da navegação dos Ajustes. A troca dos botões do widget não dispensa os avisos de terceiros.
