@@ -7,6 +7,13 @@ static gboolean
 qi_toggle_zoom (GtkWidget *widget, GVariant *args, gpointer data)
 {
   GtkWindow *window = GTK_WINDOW (widget);
+  if (g_getenv ("HYPRLAND_INSTANCE_SIGNATURE"))
+    {
+      g_autofree char *pid = g_strdup_printf ("%ld", (long) getpid ());
+      g_autoptr(GSubprocess) child = g_subprocess_new (G_SUBPROCESS_FLAGS_NONE, NULL,
+          "@QI_PYTHON@", "-I", "@QI_MINIMIZE@", pid, "zoom", NULL);
+      if (child) return TRUE;
+    }
   if (gtk_window_is_maximized (window))
     gtk_window_unmaximize (window);
   else

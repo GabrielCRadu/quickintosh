@@ -43,6 +43,10 @@ FloatingWindow {
  }
  property bool imageDragging:false
  readonly property color foreground:Theme.isLight ? '#202127':'#f6f7fb'
+ function contrastInk(background){
+  function linear(v){return v <= .04045 ? v/12.92 : Math.pow((v+.055)/1.055,2.4)}
+  return .2126*linear(background.r)+.7152*linear(background.g)+.0722*linear(background.b) > .179 ? 'black':'white'
+ }
  readonly property color secondary:Theme.isLight ? '#535761':'#b9bbc5'
  property var retainedInfo: ({})
  property bool presented: false
@@ -186,8 +190,8 @@ anchors.margins:18;anchors.topMargin:6;anchors.bottomMargin:8;clip:true
      onVisibleChanged:if(visible)Qt.callLater(()=>sheet.positionViewAtIndex(QuickLookState.index,GridView.Contain))
      ScrollBar.vertical:ScrollBar{}
      delegate:Rectangle{required property string modelData;required property int index;width:sheet.cellWidth-8;height:128;radius:14
-      color:GridView.isCurrentItem ? '#307daaff':tile.containsMouse ? window.wash:'transparent'
-      border.width:GridView.isCurrentItem ? 2:0;border.color:'#508df8'
+      color:GridView.isCurrentItem ? Qt.alpha(Theme.accent,.2):tile.containsMouse ? window.wash:'transparent'
+      border.width:GridView.isCurrentItem ? 2:0;border.color:Theme.accent
       Image{anchors.top:parent.top;anchors.topMargin:8;anchors.horizontalCenter:parent.horizontalCenter;width:110;height:75;fillMode:Image.PreserveAspectFit;source:/\.(png|jpe?g|webp|gif|svg|avif)$/i.test(modelData) ? QuickLookState.urlFor(modelData):IconResolver.forFile(modelData);asynchronous:true;sourceSize:Qt.size(220,150)}
       Text{textFormat:Text.PlainText;anchors.bottom:parent.bottom;anchors.bottomMargin:8;width:parent.width-12;anchors.horizontalCenter:parent.horizontalCenter;text:window.displayName(modelData);color:window.foreground;elide:Text.ElideMiddle;horizontalAlignment:Text.AlignHCenter;font.pixelSize:11}
       MouseArea{id:tile;anchors.fill:parent;hoverEnabled:true;cursorShape:Qt.PointingHandCursor;onClicked:{QuickLookState.index=index;QuickLookState.inspect(1);window.indexSheet=false}}
@@ -307,7 +311,7 @@ height:42;spacing:10
    }
   }
  }
- Component{id:textPreview;ScrollView{clip:true;TextArea{Keys.forwardTo:[keys];text:window.info.text || '';readOnly:true;selectByMouse:true;textFormat:TextEdit.PlainText;wrapMode:TextEdit.Wrap;font.family:'SF Mono';font.pixelSize:13;color:window.foreground;selectionColor:'#3878c8';selectedTextColor:'white';padding:14;background:null}}}
+ Component{id:textPreview;ScrollView{clip:true;TextArea{Keys.forwardTo:[keys];text:window.info.text || '';readOnly:true;selectByMouse:true;textFormat:TextEdit.PlainText;wrapMode:TextEdit.Wrap;font.family:'SF Mono';font.pixelSize:13;color:window.foreground;selectionColor:Theme.accent;selectedTextColor:window.contrastInk(Theme.accent);padding:14;background:null}}}
  Component{id:directoryPreview
   ListView{clip:true;model:window.info.entries || [];spacing:2;ScrollBar.vertical:ScrollBar{}
    delegate:Rectangle{required property var modelData;required property int index;width:ListView.view.width;height:36;color:index%2 ? window.wash:'transparent';radius:6
@@ -319,14 +323,16 @@ height:42;spacing:10
  Component{id:genericPreview;Item{Image{anchors.centerIn:parent;width:120;height:120;source:window.kind==='directory' ? IconResolver.forFolder():IconResolver.forFile(window.info.name || '');fillMode:Image.PreserveAspectFit}}}
  component Command:MenuItem{
   id:entry;hoverEnabled:true
+  readonly property bool lit:enabled && (highlighted || hovered || visualFocus)
+  readonly property color highlight:down ? Qt.darker(Theme.accent,1.18) : Theme.accent
   implicitHeight:visible ? 32:0
   leftPadding:12;rightPadding:12
   contentItem:Text{
    text:entry.text;textFormat:Text.PlainText;font.family:'SF Pro Text';font.pixelSize:13
-   color:entry.highlighted && entry.enabled ? 'white':window.foreground
+   color:entry.lit ? window.contrastInk(entry.highlight):window.foreground
    opacity:entry.enabled ? 1:.45;verticalAlignment:Text.AlignVCenter;elide:Text.ElideRight
   }
-  background:Rectangle{radius:9;color:entry.highlighted && entry.enabled ? (entry.down ? '#005bc4':'#0877e8'):'transparent'}
+  background:Rectangle{radius:9;color:entry.lit ? entry.highlight:'transparent'}
  }
  Menu{
   id:shareMenu;parent:keys;width:Math.min(window.width-16,Math.max(226,implicitContentWidth+16));height:Math.min(implicitHeight,window.height-y-10)
@@ -378,12 +384,12 @@ height:42;spacing:10
   width:wide ? Math.min(168,Math.max(82,actionLabel.implicitWidth+24)):30;height:wide ? 34:30;radius:height/2
   color:danger && hovered ? (down ? '#bd3128':'#e34339')
         :down ? (Theme.isLight ? '#37000000':'#55ffffff')
-        :selected && hovered ? (Theme.isLight ? '#550078ff':'#824d9cff')
-        :selected ? (Theme.isLight ? '#350078ff':'#554d9cff')
+        :selected && hovered ? Qt.alpha(Theme.accent,Theme.isLight ? .33:.51)
+        :selected ? Qt.alpha(Theme.accent,Theme.isLight ? .21:.33)
         :hovered ? (Theme.isLight ? '#1e000000':'#22ffffff')
         :wide ? window.wash:'transparent'
   border.width:activeFocus ? 2:wide ? 1:0
-  border.color:activeFocus ? '#4599ff':window.hairline
+  border.color:activeFocus ? Theme.accent:window.hairline
   opacity:enabled ? 1:.35
   Text{id:actionLabel;visible:action.wide || !action.symbol;textFormat:Text.PlainText;anchors.fill:parent;anchors.leftMargin:action.wide ? 10:0;anchors.rightMargin:anchors.leftMargin;text:action.label;color:window.foreground;font.family:'SF Pro Text';font.pixelSize:action.wide ? 12:18;font.weight:Font.DemiBold;elide:Text.ElideRight;horizontalAlignment:Text.AlignHCenter;verticalAlignment:Text.AlignVCenter}
   CFVI{visible:!action.wide && !!action.symbol;anchors.centerIn:parent;size:17;icon:action.symbol ? Quickshell.shellPath('quicklook/icons/'+action.symbol+'.svg'):'';color:action.danger && action.hovered ? 'white':window.foreground}

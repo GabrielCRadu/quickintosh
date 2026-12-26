@@ -55,8 +55,8 @@ ShellRoot {PanelWindow{anchors{top:true;bottom:true;left:true;right:true}color:'
     metrics.append(dict(case=label,variation=rough,paneMean=statistics.mean(sum(pair['current'].getpixel((50,py)))/3 for py in range(260,height-50))))
    assert abs(metrics[0]['paneMean']-metrics[1]['paneMean'])>20,metrics
    (out/'result.json').write_text(json.dumps(metrics,indent=2));print('PASS actual frosted Finder: >90% less text-row bleed on light/dark and resized backgrounds, transparent color response and unchanged opaque files')
-  for name,enabled,strength in ([] if a.text_background else [('disabled',False,0),('flat',True,0),('refracted',True,2)]):
-   config.write_text(before+'\n'+material.replace('["refraction_strength"]=2.0','["refraction_strength"]='+str(strength))+'\n')
+  for name,enabled,strength in ([] if a.text_background else [('disabled',False,0),('flat',True,0),('refracted',True,.24)]):
+   config.write_text(before+'\n'+material.replace('["refraction_strength"]=0.24','["refraction_strength"]='+str(strength))+'\n')
    ctl('reload');time.sleep(.5)
    ctl('eval','hl.dispatch(hl.dsp.window.tag({tag="+hyprglass_preset_finder-optics-qa",window='+sel+'}));hl.dispatch(hl.dsp.window.tag({tag="'+('-' if enabled else '+')+'hyprglass_disabled",window='+sel+'}))')
    time.sleep(.5);subprocess.run(['grim',str(out/(name+'.png'))],env=env,check=True)

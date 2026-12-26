@@ -12,7 +12,7 @@ BOOTSTRAP = Path(__file__).resolve().parents[1] / 'modules/quickintosh/bootstrap
 
 class Finder(unittest.TestCase):
     def test_old_default_changes_once_and_keeps_user_choices(self):
-        for logo, expected in [('quickintosh', 'mac'), ('linux', 'linux'), ('image', 'image')]:
+        for logo, expected in [('mac', 'quickintosh'), ('quickintosh', 'quickintosh'), ('linux', 'linux'), ('image', 'image')]:
             with self.subTest(logo=logo), tempfile.TemporaryDirectory() as tmp:
                 path = Path(tmp)/'.config/quickintosh/shell-config.json'
                 path.parent.mkdir(parents=True)
@@ -22,8 +22,8 @@ class Finder(unittest.TestCase):
                 command = [sys.executable, BOOTSTRAP, '/wall.png']
                 subprocess.run(command, env=dict(os.environ, HOME=tmp), check=True)
                 config = json.loads(path.read_text())
-                self.assertEqual(config['topbar'], dict(bar, logoType=expected))
-                config['topbar']['logoType'] = 'quickintosh'
+                self.assertEqual(config['topbar'], dict(bar, logoType=expected, logoChoiceSaved=True))
+                config['topbar']['logoType'] = 'mac'
                 path.write_text(json.dumps(config))
                 subprocess.run(command, env=dict(os.environ, HOME=tmp), check=True)
                 self.assertEqual(json.loads(path.read_text()), config)

@@ -65,13 +65,17 @@ for path in [config,home/'.config/quickintosh/dock/dock-state.json']:
     if not path.exists(): continue
     data=json.loads(path.read_text()); changed=False
     apps=data.get('dock',{}).get('pinnedApps',[]) if path==config else data.get('pinnedApps',[])
-    # The old Filer pin identifies an upgrade, so a subsequent choice of
-    # Quickintosh is left alone. Preserve custom colors, imports and Linux.
-    if path == config and any(app.get('cmd') == 'quickintosh-finder' and app.get('name') == 'Filer' for app in apps):
-        topbar = data.get('topbar')
-        if (isinstance(topbar, dict) and topbar.get('logoType') == 'quickintosh'
-                and not topbar.get('logoSource') and topbar.get('logoColorMode', 'follow') == 'follow'):
-            topbar['logoType'] = 'mac'
+    if path == config:
+        bar = data.get('topbar')
+        if isinstance(bar, dict) and not bar.get('logoChoiceSaved'):
+            # Older profiles used 20 px and fresh installs used 18 px.
+            if (bar.get('logoType') == 'mac' and not bar.get('logoSource')
+                    and not bar.get('logoText') and bar.get('logoVisible', True)
+                    and bar.get('logoSize', 18) in (18, 20)
+                    and bar.get('logoColorMode', 'follow') == 'follow'
+                    and bar.get('logoColor', '#fafafa') == '#fafafa'):
+                bar['logoType'] = 'quickintosh'
+            bar['logoChoiceSaved'] = True
             changed = True
     for app in apps:
         if (app.get('cmd'), app.get('name')) in {('dolphin','Finder'), ('dolphin','Dolphin'), ('lickintosh-finder','Finder'), ('quickintosh-finder','Filer')}:

@@ -29,6 +29,7 @@ SettingsCard {
             picker.open()
             return
         }
+        options.logoChoiceSaved = true
         options.logoType = type
     }
     function importPicture(path) {

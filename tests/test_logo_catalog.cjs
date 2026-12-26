@@ -21,11 +21,11 @@ assert.equal(logo.source({logoType:'linux'}, '/shell', true, 20), 'file:///shell
 assert.equal(logo.color({logoType:'image', logoSource:'/a',logoColorMode:'original'},'#fff'),'');
 for (const type of ['apple', 'claude', 'chatgpt', 'gemini', 'text', 'future', undefined]) {
   const saved = {logoType:type, logoSource:'/saved/photo.png'};
-  assert.equal(logo.effectiveType(type), 'mac');
-  assert.equal(source(saved), 'file:///shell/components/logo/mac.png');
+  assert.equal(logo.effectiveType(type), 'quickintosh');
+  assert.equal(source(saved), 'file:///shell/components/logo/quickintosh.png');
   assert.equal(saved.logoSource, '/saved/photo.png');
 }
-assert.equal(source(null), 'file:///shell/components/logo/mac.png');
+assert.equal(source(null), 'file:///shell/components/logo/quickintosh.png');
 
 const color = (type, mode) => logo.color({logoType: type, logoColorMode: mode, logoColor: '#112233'}, '#fafafa');
 assert.equal(color('claude', 'follow'), '#fafafa');

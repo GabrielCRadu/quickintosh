@@ -46,11 +46,8 @@ def maximize(pid,title):
   chosen=candidates[0]
  address=chosen['address']
  if not re.fullmatch(r'0x[0-9a-fA-F]+',address):raise ValueError('Invalid window address')
- mode=current_window_mode()
- if mode=='macos':
-  result=command('eval','hl._quickintoshWM.zoom('+json.dumps(address)+',false)')
- else:
-  result=command('eval','hl.dispatch(hl.dsp.window.fullscreen({mode="maximized",action="toggle",window='+json.dumps('address:'+address)+'}))')
+ result=command('eval','if hl._quickintoshWM then hl._quickintoshWM.zoom('+json.dumps(address)+',false) else '
+                'hl.dispatch(hl.dsp.window.fullscreen({mode="maximized",action="toggle",window='+json.dumps('address:'+address)+'})) end')
  if 'error' in result.lower():raise RuntimeError('Compositor rejected Finder maximize')
 
 def minimize_target(pid,title):

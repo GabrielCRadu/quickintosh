@@ -27,6 +27,9 @@ BoxGlass {
     property bool bare: false          // The panel inside brings its own surface
 
     property bool lit: false
+    property bool available: true
+    property int travel: ShellMotion.spatial()
+    enabled: !ControlCatalog.isLeaving(widgetId) && (!covered || !!panel?.busy || editing)
     property bool hoverFx: true
     property bool isPressed: false
     property real zoom: 1
@@ -51,7 +54,7 @@ BoxGlass {
     color: tile.lit && !tile.bare ? "#fff" : "transparent"
     light: "transparent"
     z: tile.dragging ? 100 : 0
-    opacity: (tile.covered && !tile.panel?.busy) || ControlCatalog.isLeaving(tile.widgetId) || !tile.appeared ? 0 : 1
+    opacity: (tile.covered && !tile.panel?.busy) || ControlCatalog.isLeaving(tile.widgetId) || !tile.appeared ? 0 : tile.available || tile.editing ? 1 : 0.45
     visible: opacity > 0
     scale: tile.dragging ? 1.06 : tile.isPressed ? 0.97 : 1.0
     transformOrigin: Item.Top
@@ -70,11 +73,11 @@ BoxGlass {
 
     Behavior on anchors.leftMargin {
         enabled: !tile.followsWidth && !tile.dragging
-        Glide {}
+        Glide { duration: tile.travel }
     }
     Behavior on anchors.topMargin {
         enabled: !tile.dragging
-        Glide {}
+        Glide { duration: tile.travel }
     }
     Behavior on opacity { Fade { duration: ShellMotion.fade(0.8) } }
     Behavior on scale {
@@ -85,22 +88,30 @@ BoxGlass {
             easing.bezierCurve: ShellMotion.spatialCurve
         }
     }
-    Behavior on width { Glide {} }
-    Behavior on height { Glide {} }
-    Behavior on radius { Glide {} }
+    Behavior on width { Glide { duration: tile.travel } }
+    Behavior on height { Glide { duration: tile.travel } }
+    Behavior on radius { Glide { duration: tile.travel } }
 
     HoverHandler { id: hover }
     Rectangle {
         anchors.fill: parent
+        radius: tile.radius
+        visible: !!tile.panel?.busy
+        color: Qt.alpha(Theme.isLight ? "#f7f7fa" : "#202025", Theme.plainSurfaces ? 1 : 0.68)
+        border.width: 1
+        border.color: Qt.alpha(Theme.ink(tile, false), 0.14)
+    }
+    Rectangle {
+        anchors.fill: parent
         radius: Math.min(width / 2, height / 2, tile.radius)
         visible: !tile.backdrop?.glassReady && !tile.backdrop?.nativeOverride && !Theme.plainSurfaces && !tile.bare
-        color: "#550e3558"
+        color: Qt.alpha(Theme.isLight ? "#eeeeef" : "#242427", 0.46)
         border.color: Qt.rgba(1, 1, 1, 0.235 * tile.edgeReveal)
     }
     Rectangle {
         anchors.fill: parent
         radius: tile.radius
-        color: tile.isPressed && !tile.editing ? "#c00078ff" : Qt.rgba(1, 1, 1, tile.hoverFx && !tile.editing && hover.hovered ? 0.07 : 0)
+        color: tile.isPressed && !tile.editing ? Qt.alpha(Theme.accent, 0.76) : Qt.rgba(1, 1, 1, tile.hoverFx && !tile.editing && hover.hovered ? 0.07 : 0)
         Behavior on color { ColorAnimation { duration: ShellMotion.duration(tile.isPressed ? 55 : 150); easing.type: Easing.OutCubic } }
     }
 

@@ -1,6 +1,7 @@
 import qs.startup as Startup
 import qs as PadUI
 import QtQuick
+import QtQuick.Controls as Controls
 import Quickshell
 import Quickshell.Wayland
 import Quickshell.Io
@@ -41,8 +42,19 @@ Scope {
     ExpandingPanel { id: alarmPanel }
     ExpandingPanel { id: stopwatchPanel }
 
-    // The timer, alarm and stopwatch stay open when these close.
+    Connections {
+        target: ControlCatalog
+        function onRemoving(uid, type) {
+            const panel = ({timerWidget:timerPanel, alarmWidget:alarmPanel, stopwatchWidget:stopwatchPanel,
+                            wifiWidget:wifiPanel, btWidget:bluetoothPanel, darkWidget:themePanel, musicWidget:playerPanel})[type]
+            if (panel) { panel.opened = false; panel.finishClosing() }
+            if (type === 'controllersWidget') root.controllerExpanded = false
+            delete root._slots[uid]
+        }
+        function onGalleryOpenChanged() { if (ControlCatalog.galleryOpen) root.closeLargePanels() }
+    }
     function closeLargePanels() {
+        timerOpened = alarmOpened = stopwatchOpened = false
         wifiOpened = false
         btOpened = false
         themeOpened = false
@@ -51,7 +63,7 @@ Scope {
 
     readonly property int animationDur:root.opened ? ShellMotion.enter(.56):ShellMotion.exit(.55)
     readonly property int gridImplicitWidth: ControlCatalog.start(ControlCatalog.gridW)
-    readonly property int _visibleGridHeight: themePanel.busy ? Math.ceil(root.themePanelHeight) : ControlCatalog.start(ControlCatalog.shownRows)
+    readonly property int _visibleGridHeight: timerPanel.busy ? 334 : (alarmPanel.busy || stopwatchPanel.busy) ? ControlCatalog.start(2) : themePanel.busy ? Math.ceil(root.themePanelHeight) : ControlCatalog.start(ControlCatalog.shownRows)
 
     // A control that was just removed fades out where it was.
     property var _slots: ({})
@@ -134,7 +146,7 @@ Scope {
     property bool _ccWarmed: false
     Timer { interval: 1400; running: true; onTriggered: root._ccWarmed = true }
     onOpenedChanged: {
-        if (!opened) controllerExpanded=false
+        if (!opened) { controllerExpanded=false; closeLargePanels() }
         if (opened) {
             BrightnessController.refresh()
             retreat.stop()
@@ -295,6 +307,8 @@ Scope {
                     }
                     readonly property bool themed: false
                     width:  root.gridImplicitWidth
+                    transformOrigin: Item.TopRight
+                    scale: Math.min(1, (ccWindow.height - y - (root.gridCovered ? 8 : 52)) / Math.max(1, height))
                     height: root._visibleGridHeight
                     Behavior on height { ControlTile.Glide {} }
                     anchors.top: parent.top
@@ -537,12 +551,15 @@ Scope {
                         id: clock
                         default property alias content: body.data
                         property alias face: face.data
-                        property bool growsLeft: false  // From the grid's right side; when closing it is back in its column at once
+                        readonly property bool timer: clock.panel === timerPanel
                         Back { panel: clock.panel }
-                        followsWidth: growsLeft && clock.panel.busy
-                        leftEdge: growsLeft && clock.panel.opened && width !== restWidth ? ControlCatalog.start(4) - ControlCatalog.boxMargin - width : restLeft
+                        travel: ShellMotion.duration(225)
+                        leftEdge: clock.panel.opened ? ControlCatalog.boxMargin : clock.restLeft
+                        topEdge: clock.panel.opened ? ControlCatalog.boxMargin : clock.restTop
                         width: clock.panel.opened ? ControlCatalog.span(4) : clock.restWidth
-                        height: clock.panel.opened ? ControlCatalog.span(2) : clock.restHeight
+                        height: clock.panel.opened ? (timer ? 314 : ControlCatalog.span(2)) : clock.restHeight
+                        clip: clock.panel.busy
+                        hoverFx: !clock.panel.busy
                         radius: clock.panel.opened ? 30 : 32
                         z: clock.panel.busy ? 5 : 0
 
@@ -551,14 +568,15 @@ Scope {
                             id: body
                             anchors.fill: parent
                             anchors.margins: 14
-                            shown: clock.panel.contentReady
+                            enabled: clock.panel.opened
+                            shown: clock.panel.contentReady && clock.width >= ControlCatalog.span(4) - 4
                         }
                         PressArea {
                             enabled: !clock.panel.busy
                             onActivated: clock.panel.opened = true
                         }
                         Fading {
-                            shown: clock.panel.contentReady
+                            shown: !clock.timer && clock.panel.contentReady
                             width: 26
                             height: 26
                             anchors.top: parent.top
@@ -595,15 +613,25 @@ Scope {
                         Tile {
                             id: extra
                             readonly property string kind: ControlCatalog.typeOfUid(widgetId)
-                            CFVI {
+                            available: ExtraControls.available(kind)
+                            Accessible.name: ControlCatalog.infoOf(kind)?.title || ""
+                            Accessible.role: Accessible.Button
+                            GalleryPngIcon {
                                 anchors.centerIn: parent
                                 size: 25
-                                icon: ControlCatalog.infoOf(extra.kind)?.icon || ""
-                                color: ExtraControls.active(extra.kind) ? Theme.accent : "#ffffff"
+                                iconName: ControlCatalog.glyphs[extra.kind] || "settings"
+                                foreground: ExtraControls.active(extra.kind) ? Theme.accent : "#ffffff"
                             }
                             PressArea {
-                                enabled: ExtraControls.available(extra.kind)
-                                onActivated: ExtraControls.run(extra.kind)
+                                enabled: extra.available
+                                onActivated: {
+                                    if (extra.kind === "extra_color" || extra.kind === "extra_ocr")
+                                        ccActions.requestCapture(extra.kind.slice(6))
+                                    else {
+                                        if (extra.kind !== "extra_microphone") root.closing()
+                                        ExtraControls.run(extra.kind)
+                                    }
+                                }
                             }
                         }
                     }
@@ -1053,16 +1081,23 @@ Scope {
                     Tiles {
                         type: "nightShiftWidget"
                         Tile {
-                            lit: NightShift.enabled
-                            opacity: NightShift.available ? 1 : 0.45
-                            CFVI {
+                            id: night
+                            available: NightShift.available
+                            lit: NightShift.enabled && available && (!NightShift.runtimeOwner || NightShift.applied)
+                            Accessible.name: I18n.tr("Night Shift")
+                            Accessible.role: Accessible.CheckBox
+                            Accessible.checked: lit
+                            Accessible.onPressAction: NightShift.toggle()
+                            GalleryPngIcon {
                                 anchors.centerIn: parent
                                 size: 26
-                                icon: "notch/sunset.svg"
-                                color: NightShift.enabled ? Theme.accent : "#fff"
+                                iconName: ControlCatalog.glyphs.nightShiftWidget
+                                foreground: night.lit ? Theme.accent : "#fff"
                             }
                             PressArea {
-                                stillUnderPanel: true
+                                hoverEnabled: true
+                                Controls.ToolTip.visible: containsMouse && !night.available
+                                Controls.ToolTip.text: I18n.tr("Night Shift") + " · " + I18n.tr("Unavailable")
                                 onActivated: NightShift.toggle()
                             }
                         }
@@ -1072,7 +1107,7 @@ Scope {
                         Tile {
                             id: hotspotWidget
                             lit: Hotspot.active || Hotspot.starting
-                            opacity: Hotspot.available || Hotspot.active ? 1 : 0.45
+                            available: Hotspot.available || Hotspot.active
                             objectName: "control-hotspot"
                             Accessible.role: Accessible.Button
                             Accessible.name: I18n.tr("Mobile Hotspot")
@@ -1110,39 +1145,39 @@ Scope {
                         type: "timerWidget"
                         ClockTile {
                             panel: timerPanel
+                            id: timerTile
+                            Accessible.name: I18n.tr("Timer")
+                            Accessible.role: Accessible.Button
+                            Accessible.onPressAction: timerPanel.opened = true
+                            Controls.ToolTip.visible: timerHover.hovered && !timerPanel.busy
+                            Controls.ToolTip.delay: 350
+                            Controls.ToolTip.text: TimerState.firing ? I18n.tr("Done") : TimerState.totalMs > 0
+                                ? TimerState.formatRemaining(TimerState.remainingMs) : I18n.tr("Timer")
                             face: [
+                                HoverHandler { id: timerHover },
                                 Fading {
                                     anchors.fill: parent
                                     shown: !timerPanel.busy
+                                    TimerProgress {
+                                        anchors.centerIn: parent
+                                        width: 54; height: 54
+                                        visible: TimerState.totalMs > 0
+                                    }
                                     GalleryPngIcon {
                                         anchors.centerIn: parent
-                                        size: 22
-                                        iconName: 'countdown'
-                                        foreground: TimerState.running || TimerState.firing ? Theme.accent : "#fff"
-                                    }
-                                },
-                                Fading {
-                                    anchors.fill: parent
-                                    shown: !timerPanel.busy && (TimerState.running || TimerState.firing)
-                                    Rectangle {
-                                        width: 8
-                                        height: 8
-                                        radius: 4
-                                        color: TimerState.firing ? "#ff453a" : Theme.accent
-                                        anchors.top: parent.top
-                                        anchors.right: parent.right
-                                        anchors.margins: 10
+                                        size: 25
+                                        iconName: ControlCatalog.glyphs.timerWidget
+                                        foreground: TimerState.totalMs > 0 ? Theme.accent : "#fff"
                                     }
                                 }
                             ]
-                            TimerControls { anchors.fill: parent }
+                            TimerControls { anchors.fill: parent; onBack: timerPanel.opened = false }
                         }
                     }
                     Tiles {
                         type: "alarmWidget"
                         ClockTile {
                             panel: alarmPanel
-                            growsLeft: true
                             face: Fading {
                                 anchors.fill: parent
                                 shown: !alarmPanel.busy
@@ -1160,7 +1195,6 @@ Scope {
                         type: "stopwatchWidget"
                         ClockTile {
                             panel: stopwatchPanel
-                            growsLeft: true
                             face: Fading {
                                 anchors.fill: parent
                                 shown: !stopwatchPanel.busy

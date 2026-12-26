@@ -34,7 +34,7 @@ Item {
         const candidates = own.filter(c => c.title === root.window?.title)
         return candidates.length === 1 ? candidates[0] : null
     }
-    readonly property bool maximized: _maxTarget !== null ? _maxTarget : nativeClient ? Number(nativeClient.fullscreen) === 1 : !hyprlandSession && !!window && window.maximized
+    readonly property bool maximized: _maxTarget !== null ? _maxTarget : nativeClient ? Number(nativeClient.fullscreen) > 0 : !hyprlandSession && !!window && window.maximized
     readonly property bool compositorMinimized: String(nativeClient?.workspace?.name || '').startsWith('special:hidden_qimin_')
     readonly property bool minimized: _minimized || _minimizeRequested || compositorMinimized
     readonly property bool hovered: closeButton.hovered || minimizeButton.hovered || maximizeButton.hovered
@@ -69,7 +69,7 @@ Item {
         if (nativeClient) {
             const address = nativeClient.address
             if (nativeAddress !== address) Qt.callLater(function() { root.nativeAddress = address })
-            if (_maxTarget !== null && (Number(nativeClient.fullscreen) === 1) === _maxTarget) _maxTarget = null
+            if (_maxTarget !== null && (Number(nativeClient.fullscreen) > 0) === _maxTarget) _maxTarget = null
             if (!minimized && !maximized && !_restoreRequest && Number(nativeClient.fullscreen) === 0)
                 _normalGeometry = JSON.parse(JSON.stringify(nativeClient))
         }
@@ -187,17 +187,12 @@ Item {
     }
     function toggleMaximize() {
         if (!allowZoom) return
-        if(WindowManager.mode==='macos' && nativeClient){
-            dispatcher.script='if hl._quickintoshWM then hl._quickintoshWM.zoom('+JSON.stringify(nativeClient.address)+',false) end'
-            dispatcher.running=true;return
-        }
-
         if (!window || dispatcher.running || minimized) return
         if (nativeClient) {
             if (!maximized) _normalGeometry = JSON.parse(JSON.stringify(nativeClient))
             _maxTarget = !maximized
             _resizeRequest = null
-            dispatcher.script = 'hl.dispatch(hl.dsp.window.fullscreen({mode="maximized",action="toggle",window=' + JSON.stringify('address:' + nativeClient.address) + '}))'
+            dispatcher.script = 'if hl._quickintoshWM then hl._quickintoshWM.zoom(' + JSON.stringify(nativeClient.address) + ',false) else hl.dispatch(hl.dsp.window.fullscreen({mode="maximized",action="toggle",window=' + JSON.stringify('address:' + nativeClient.address) + '})) end'
             dispatcher.running = true
         } else {
             // Non-Hyprland compositors honor the native xdg state directly.

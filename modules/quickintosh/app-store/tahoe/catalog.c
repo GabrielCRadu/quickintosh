@@ -302,7 +302,7 @@ qi_card (BzWindow *self, BzEntryGroup *g, gboolean feature)
   GIcon *icon = bz_entry_group_get_mini_icon (g);
   GtkWidget *art = icon ? gtk_image_new_from_gicon (icon) : qi_icon ("categories", 50);
   BzResult *result = bz_entry_group_dup_ui_entry (g);
-  gtk_image_set_pixel_size (GTK_IMAGE (art), feature ? 116 : 56);
+  gtk_image_set_pixel_size (GTK_IMAGE (art), feature ? 126 : 68);
   if (result)
     {
       g_object_set_data_full (G_OBJECT (art), "qi-result", result, g_object_unref);
@@ -380,7 +380,7 @@ qi_grid (GtkWidget *box)
 {
   GtkWidget *grid = qi_add (box, gtk_grid_new (), NULL);
   gtk_grid_set_column_homogeneous (GTK_GRID (grid), TRUE);
-  gtk_grid_set_column_spacing (GTK_GRID (grid), 22);
+  gtk_grid_set_column_spacing (GTK_GRID (grid), 28);
   gtk_widget_set_hexpand (grid, TRUE);
   return grid;
 }
@@ -421,6 +421,18 @@ qi_page_dots (GtkWidget *box, AdwCarousel *slider)
 }
 
 static void
+qi_fit_hero (BzWindow *self, GtkWidget *banner)
+{
+  int height = gtk_widget_get_height (GTK_WIDGET (self->qi_scroll));
+  int target = height ? CLAMP ((int) (height * .38), 208, 404) : 268;
+  gtk_widget_set_size_request (banner, -1, target);
+  GtkWidget *face = gtk_button_get_child (GTK_BUTTON (gtk_widget_get_first_child (banner)));
+  GtkWidget *image = gtk_widget_get_last_child (face);
+  int width = gtk_widget_get_width (GTK_WIDGET (self->qi_scroll));
+  gtk_image_set_pixel_size (GTK_IMAGE (image), CLAMP (width / 5, 92, MIN (204, target - 52)));
+}
+
+static void
 qi_section (BzWindow *self, GHashTable *allowed, guint index, gboolean entire, gboolean featured)
 {
   guint limit = entire ? self->qi_limit : 6;
@@ -428,12 +440,13 @@ qi_section (BzWindow *self, GHashTable *allowed, guint index, gboolean entire, g
   g_autoptr(GPtrArray) rows = qi_collect (self, allowed, index, limit + skip + 1);
   if (!rows->len) return;
   GtkWidget *box = GTK_WIDGET (self->qi_catalog);
-  int cols = gtk_widget_get_width (GTK_WIDGET (self->qi_scroll)) < 630 ? 1 : 2;
+  int cols = gtk_widget_get_width (GTK_WIDGET (self->qi_scroll)) < 740 ? 1 : 2;
   if (featured && index == DISCOVER && rows->len >= 3)
     {
       skip = 3;
       qi_text (box, qi_title (index), "qi-discover-title");
-      qi_add (box, qi_card (self, rows->pdata[0], TRUE), "qi-hero");
+      GtkWidget *banner = qi_add (box, qi_card (self, rows->pdata[0], TRUE), "qi-hero");
+      qi_fit_hero (self, banner);
       GtkWidget *stories = qi_box (box, cols == 1, 16, "qi-stories");
       gtk_box_set_homogeneous (GTK_BOX (stories), TRUE);
       for (guint i = 1; i < skip; i++)
@@ -460,6 +473,8 @@ qi_section (BzWindow *self, GHashTable *allowed, guint index, gboolean entire, g
   if (!entire)
     {
       GtkWidget *line = qi_box (box, FALSE, 6, "qi-section");
+      if (self->qi_route == CATEGORIES)
+        gtk_widget_add_css_class (line, "qi-after-categories");
       qi_text (line, index == DISCOVER ? qi_local ("Trending", "Em alta", "Tendencias") : qi_title (index), "qi-heading");
       if (rows->len > limit + skip)
         {
@@ -490,7 +505,7 @@ qi_render (BzWindow *self)
   while ((child = gtk_widget_get_first_child (box))) gtk_box_remove (self->qi_catalog, child);
   if (route == LIBRARY || route == UPDATES) return;
   g_autoptr(GHashTable) allowed = qi_allowed (bz_state_info_get_filtered_entry_groups (self->state));
-  guint columns = gtk_widget_get_width (GTK_WIDGET (self->qi_scroll)) < 630 ? 1 : 2;
+  guint columns = gtk_widget_get_width (GTK_WIDGET (self->qi_scroll)) < 740 ? 1 : 2;
   g_object_set_data (G_OBJECT (self), "qi-columns", GUINT_TO_POINTER (columns));
   if (route == CATEGORIES)
     {
@@ -514,8 +529,26 @@ qi_render (BzWindow *self)
   else qi_section (self, allowed, route, TRUE, route < CATEGORIES && route != DISCOVER);
   if (!gtk_widget_get_first_child (box))
     {
-      qi_text (box, qi_local ("No apps available", "Nenhum app disponível", "No hay apps disponibles"), "qi-heading");
-      GtkWidget *refresh = qi_add (box, gtk_button_new_with_mnemonic (_("_Refresh")), "pill");
+      gboolean empty = !g_hash_table_size (allowed);
+      GtkWidget *status = qi_box (box, TRUE, 10, "qi-empty");
+      gtk_widget_set_vexpand (status, TRUE);
+      gtk_widget_set_valign (status, GTK_ALIGN_CENTER);
+      gtk_widget_set_halign (status, GTK_ALIGN_CENTER);
+      qi_add (status, qi_icon (empty ? "discover" : "categories", 54), "qi-glyph");
+      GtkWidget *title = qi_text (status, empty ?
+          qi_local ("No apps available", "Nenhum app disponível", "No hay apps disponibles") :
+          qi_local ("No apps in this category", "Nenhum app nesta categoria", "No hay apps en esta categoría"), "qi-heading");
+      GtkWidget *hint = qi_text (status, empty ?
+          qi_local ("Check your connection and refresh the catalog.", "Verifique a conexão e atualize o catálogo.", "Comprueba la conexión y actualiza el catálogo.") :
+          qi_local ("Try a different category or review your filters.", "Escolha outra categoria ou revise os filtros.", "Elige otra categoría o revisa los filtros."), "qi-desc");
+      gtk_label_set_xalign (GTK_LABEL (title), .5);
+      gtk_label_set_xalign (GTK_LABEL (hint), .5);
+      gtk_label_set_wrap (GTK_LABEL (hint), TRUE);
+      gtk_label_set_justify (GTK_LABEL (hint), GTK_JUSTIFY_CENTER);
+      gtk_label_set_ellipsize (GTK_LABEL (hint), PANGO_ELLIPSIZE_NONE);
+      GtkWidget *refresh = qi_add (status, gtk_button_new_with_label (
+          qi_local ("Try Again", "Tentar novamente", "Volver a intentar")), "pill");
+      gtk_widget_add_css_class (refresh, "suggested-action");
       gtk_widget_set_halign (refresh, GTK_ALIGN_CENTER);
       gtk_actionable_set_action_name (GTK_ACTIONABLE (refresh), "app.sync-remotes");
     }
@@ -633,7 +666,10 @@ qi_schedule (BzWindow *self)
 static void
 qi_size (BzWindow *self)
 {
-  guint columns = gtk_widget_get_width (GTK_WIDGET (self->qi_scroll)) < 630 ? 1 : 2;
+  guint columns = gtk_widget_get_width (GTK_WIDGET (self->qi_scroll)) < 740 ? 1 : 2;
+  GtkWidget *first = gtk_widget_get_first_child (GTK_WIDGET (self->qi_catalog));
+  GtkWidget *banner = first ? gtk_widget_get_next_sibling (first) : NULL;
+  if (banner && gtk_widget_has_css_class (banner, "qi-hero")) qi_fit_hero (self, banner);
   if (columns != GPOINTER_TO_UINT (g_object_get_data (G_OBJECT (self), "qi-columns")))
     qi_schedule (self);
 }
@@ -711,6 +747,7 @@ qi_setup (BzWindow *self)
   g_signal_connect_object (self->state, "notify::flathub", G_CALLBACK (qi_schedule), self, G_CONNECT_SWAPPED);
   g_signal_connect_object (self, "map", G_CALLBACK (qi_schedule), self, G_CONNECT_SWAPPED);
   g_signal_connect_object (gtk_scrolled_window_get_hadjustment (self->qi_scroll), "changed", G_CALLBACK (qi_size), self, G_CONNECT_SWAPPED);
+  g_signal_connect_object (gtk_scrolled_window_get_vadjustment (self->qi_scroll), "notify::page-size", G_CALLBACK (qi_size), self, G_CONNECT_SWAPPED);
   GListModel *sources[] = {bz_state_info_get_filtered_entry_groups (self->state),
                            bz_state_info_get_available_updates (self->state)};
   for (guint i=0; i<G_N_ELEMENTS (sources); ++i)

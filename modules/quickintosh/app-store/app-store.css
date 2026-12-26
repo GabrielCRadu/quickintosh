@@ -41,7 +41,7 @@ window.quickintosh-app-store .qi-sidebar {
   margin: 8px 0 8px 8px;
   padding: 0 10px 9px;
   background: alpha(@window_bg_color, .82);
-  border-radius: 19px;
+  border-radius: 22px;
   border: none;
   /* The reveal and the content must use the same theme color, even in backdrop. */
   box-shadow:
@@ -175,7 +175,7 @@ window.quickintosh-app-store .qi-heading {
   letter-spacing: -.4px;
 }
 window.quickintosh-app-store .qi-row {
-  min-height: 87px;
+  min-height: 103px;
   border-bottom: 1px solid alpha(currentColor,.09);
 }
 window.quickintosh-app-store .qi-row > button.flat {
@@ -308,15 +308,24 @@ window.quickintosh-app-store .qi-catalog button.qi-more {
 }
 
 window.quickintosh-app-store .qi-discover-title {
-  font-size: 32px;
+  font-size: 36px;
   font-weight: 750;
   margin-bottom: 16px;
 }
-window.quickintosh-app-store .qi-hero { min-height: 285px; }
+window.quickintosh-app-store .qi-hero { border-radius: 22px; }
+window.quickintosh-app-store .qi-hero > button { padding: 22px 32px; border-radius: 22px; }
+window.quickintosh-app-store .qi-hero .qi-desc { opacity: .92; font-size: 15px; }
+window.quickintosh-app-store .qi-hero .qi-kicker { opacity: .90; font-size: 12px; }
+window.quickintosh-app-store .qi-hero image { -gtk-icon-shadow: 0 9px 17px rgba(0,0,0,.24); }
+window.quickintosh-app-store .qi-section.qi-after-categories { border-top: none; padding-top: 0; }
+window.quickintosh-app-store .qi-empty { margin-top: 36px; }
+window.quickintosh-app-store .qi-empty .qi-glyph { opacity: .52; margin-bottom: 5px; }
+window.quickintosh-app-store .qi-empty .qi-desc { font-size: 14px; }
+window.quickintosh-app-store .qi-empty button { margin-top: 9px; padding: 9px 20px; }
 window.quickintosh-app-store .qi-hero label { color: white; }
-window.quickintosh-app-store .qi-hero .qi-big { font-size: 34px; }
-window.quickintosh-app-store .qi-stories { margin-top: 16px; }
-window.quickintosh-app-store .qi-stories .qi-feature { min-height: 168px; }
+window.quickintosh-app-store .qi-hero .qi-big { font-size: 39px; }
+window.quickintosh-app-store .qi-stories { margin-top: 22px; }
+window.quickintosh-app-store .qi-stories .qi-feature { min-height: 205px; }
 window.quickintosh-app-store.qi-pointer-focus .qi-preferences :focus,
 window.quickintosh-app-store.qi-pointer-focus button:focus {
   outline: none;

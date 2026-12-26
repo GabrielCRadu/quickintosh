@@ -13,7 +13,7 @@ Singleton{
   {id:'extra_notifications',title:I18n.tr('Notifications'),icon:'notch/bell.svg',category:'utilities',w:1,h:1,subtitle:''},
   {id:'extra_microphone',title:I18n.tr('Microphone'),icon:'notch/mic.svg',category:'media',w:1,h:1,subtitle:''},
   {id:'extra_ocr',title:I18n.tr('Copy Text from Screen'),icon:'search.svg',category:'screen',w:1,h:1,subtitle:''},
-  {id:'extra_color',title:I18n.tr('Color Picker'),icon:'settings/appearance.svg',category:'screen',w:1,h:1,subtitle:''},
+  {id:'extra_color',title:I18n.tr('Color Picker'),icon:'control-gallery/eyedropper.png',category:'screen',w:1,h:1,subtitle:''},
   {id:'extra_wallpaper',title:I18n.tr('Wallpaper'),icon:'notch/image.svg',category:'display',w:1,h:1,subtitle:''},
   {id:'extra_settings',title:I18n.tr('Settings'),icon:'settings/general.svg',category:'utilities',w:1,h:1,subtitle:''},
   {id:'extra_quicknote',title:I18n.tr('Quick Note'),icon:'notch/book.svg',category:'utilities',w:1,h:1,subtitle:''}

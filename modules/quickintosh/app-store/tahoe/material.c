@@ -75,7 +75,8 @@ qi_palette (BzWindow *self)
   JsonObject *all = qi_child (qi_child (a, "glassElements"), "*");
   const char *mode = a ? json_object_get_string_member_with_default (a, "mode", "auto") : "auto";
   gboolean solid = (perf && !json_object_get_boolean_member_with_default (perf, "glassEnabled", TRUE))
-    || (access && json_object_get_boolean_member_with_default (access, "reduceTransparency", FALSE));
+    || (access && (json_object_get_boolean_member_with_default (access, "reduceTransparency", FALSE)
+                   || json_object_get_boolean_member_with_default (access, "increaseContrast", FALSE)));
   AdwStyleManager *manager = adw_style_manager_get_default ();
   AdwColorScheme scheme = g_str_equal (mode, "light") ? ADW_COLOR_SCHEME_FORCE_LIGHT :
                           g_str_equal (mode, "auto") ? ADW_COLOR_SCHEME_DEFAULT : ADW_COLOR_SCHEME_FORCE_DARK;
@@ -93,11 +94,11 @@ qi_palette (BzWindow *self)
     }
   double tint = a ? json_object_get_double_member_with_default (a, dark ? "glassTintDark" : "glassTintLight", .42) : .42;
   if (all) tint = json_object_get_double_member_with_default (all, "tintAlpha", tint);
-  double opacity = (solid || adw_style_manager_get_high_contrast (manager)) ? 1 : (dark ? .60 : .78) + (dark ? .39 : .21) * CLAMP (tint, 0, 1);
+  double opacity = (solid || adw_style_manager_get_high_contrast (manager)) ? 1 : (dark ? .72 : .78) + (dark ? .24 : .20) * CLAMP (tint, 0, 1);
   char number[G_ASCII_DTOSTR_BUF_SIZE];
   g_ascii_formatd (number, sizeof number, "%.3f", opacity);
   g_autofree char *css = g_strdup_printf (
-    "window.quickintosh-app-store .qi-sidebar {background-color:alpha(%s,%s);}"
+    "window.quickintosh-app-store .qi-sidebar {background-color:alpha(%s,%s);border:1px solid alpha(@window_fg_color,.10);}"
     "window.quickintosh-app-store .qi-content {background-color:@view_bg_color;}"
     "window.quickintosh-app-store .qi-glyph { -gtk-icon-filter: %s; }",
     dark ? "#242529" : "#f5f6fa", number,
@@ -115,7 +116,7 @@ qi_palette (BzWindow *self)
   g_string_append_printf (rules,
       "window.quickintosh-app-store:backdrop .qi-controls:not(:hover) button {"
       "background-image:url('file://@QI_THEME@/%s/gtk-4.0/windows-assets/titlebutton-close-backdrop@2.png');}"
-      "window.quickintosh-app-store .qi-hero {background:linear-gradient(90deg,#102138,rgba(20,40,60,.12)),url('file://@QI_HERO@') center / cover;}", palette);
+      "window.quickintosh-app-store .qi-hero {background:linear-gradient(110deg,#a51f24,rgba(209,64,38,.92) 32%%,rgba(179,19,113,.84)),url('file://@QI_HERO@') center / cover;}", palette);
   gtk_css_provider_load_from_string (provider, rules->str);
 }
 

@@ -155,19 +155,45 @@ function M.install(hl, modeFor, applyMode, stateDirectory, managed)
         raise(w)
         return true
     end
+    wm.zoomFrames=wm.zoomFrames or {}
+    local function restoreFloating(w)
+        local saved=wm.zoomFrames[w.address]
+        wm.zoomFrames[w.address]=nil
+        local mon=w.monitor
+        maximize(w,false)
+        local target=selector(w)
+        hl.dispatch(hl.dsp.window.float({action='enable',window=target}))
+        if not mon then return end
+        local r=mon.reserved or {}
+        local left,top=mon.x+(r.left or 0),mon.y+(r.top or 0)
+        local width=math.floor(mon.width/(mon.scale or 1))-(r.left or 0)-(r.right or 0)
+        local height=math.floor(mon.height/(mon.scale or 1))-(r.top or 0)-(r.bottom or 0)
+        local sx=math.min(width,saved and saved.width or math.min(1100,math.floor(width*.76)))
+        local sy=math.min(height,saved and saved.height or math.min(780,math.floor(height*.78)))
+        local same=saved and saved.monitor==mon.name
+        local x=same and saved.x or left+(width-sx)/2
+        local y=same and saved.y or top+(height-sy)/2
+        hl.dispatch(hl.dsp.window.resize({x=sx,y=sy,window=target}))
+        hl.dispatch(hl.dsp.window.move({x=math.floor(math.max(left,math.min(x,left+width-sx))),
+            y=math.floor(math.max(top,math.min(y,top+height-sy))),window=target}))
+    end
     function wm.zoom(address,fullscreen)
         local w=window(address);if not w then return end
         if fullscreen then
             hl.dispatch(hl.dsp.window.fullscreen({mode='full',action='toggle',window=selector(w)}))
         else
-            maximize(w,w.fullscreen~=1)
+            if w.fullscreen~=0 then return restoreFloating(w) end
+            if w.floating and w.at and w.size and w.monitor then
+                wm.zoomFrames[address]={x=w.at.x,y=w.at.y,width=w.size.x,height=w.size.y,monitor=w.monitor.name}
+            end
+            maximize(w,true)
         end
     end
     hl.on('window.minimize',function(w,on)
         if on and normal(w) then wm.request(w.address,false) end
         if not on and w and wm.minimized[w.address] then wm.request(w.address,true) end
     end)
-    hl.on('window.close',function(w)if w then wm.minimized[w.address]=nil;wm.covered[w.address]=nil end end)
+    hl.on('window.close',function(w)if w then wm.minimized[w.address]=nil;wm.covered[w.address]=nil;wm.zoomFrames[w.address]=nil end end)
     -- An application can activate itself while minimized or hidden (a notification, a
     -- link opened elsewhere). Hyprland then opens its parking workspace as an overlay
     -- that keeps the focus, so return the window to the desktop. The timer leaves the

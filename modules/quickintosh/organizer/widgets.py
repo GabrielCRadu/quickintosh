@@ -281,12 +281,17 @@ def style(app):
     solid = accessibility.get("reduceTransparency") or accessibility.get(
         "increaseContrast"
     )
-    surface = (
-        bg if solid else ("rgba(34,34,37,235)" if dark else "rgba(255,255,255,244)")
-    )
-    relief = (
-        side if solid else ("rgba(96,98,112,60)" if dark else "rgba(148,151,174,38)")
-    )
+    try:
+        config = json.loads((Path(os.getenv("XDG_CONFIG_HOME", Path.home() / ".config")) / "quickintosh/shell-config.json").read_text())
+        appearance = config.get("appearance", {})
+        solid = solid or not config.get("performance", {}).get("glassEnabled", True)
+        tint = appearance.get("glassElements", {}).get("*", {}).get("tintAlpha", appearance.get("glassTintDark" if dark else "glassTintLight", .42))
+        tint = min(1, max(0, float(tint)))
+    except (ValueError, TypeError, OSError, AttributeError):
+        tint = .42
+    alpha = round(255 * (.72 + .24 * tint if dark else .78 + .2 * tint))
+    surface = bg if solid else "transparent"
+    relief = side if solid else (f"rgba(36,36,41,{alpha})" if dark else f"rgba(245,246,250,{alpha})")
     unchecked = (
         ROOT / "island-shelf/icons/review/circle.png"
         if dark
@@ -315,7 +320,8 @@ def style(app):
     QFrame#shade {{background:rgba(0,0,0,95);}}
     QFrame#panel,QDialog#sheet {{background:{bg};border-radius:17px;border:1px solid {line};}}
     QFrame#panel QPushButton:checked {{background:{wash};border:1px solid {accent};}}
-    QFrame#left {{background:{relief};border-radius:16px;}}
+    QFrame#organizerContent {{background:{bg};border-radius:15px;}}
+    QFrame#left {{background:{relief};border-radius:22px;border:1px solid {line};}}
     QLabel#heading {{font-family:"SF Pro Display";font-size:28px;font-weight:600;padding:2px;}}
     QLabel#subtitle {{font-size:11px;font-weight:600;color:{muted};}}
     QLabel#empty {{font-size:19px;color:{muted};}}

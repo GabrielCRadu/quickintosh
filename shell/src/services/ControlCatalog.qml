@@ -25,6 +25,8 @@ Singleton {
     property bool galleryOpen: false
     property var preview: null
     property var leaving: []
+    readonly property var glyphs:({mirrorWidget:'mirror',stageManagerWidget:'stageManager',workspacesWidget:'grid',wifiWidget:'wifi',btWidget:'bluetooth',adWidget:'wifi_tethering',focusWidget:'moon',stageWidget:'capture',shareWidget:'capture',displayWidget:'sun',volumeWidget:'volume',darkWidget:'contrast',calcWidget:'calculator',controllersWidget:'game',gameModeWidget:'game',timerWidget:'timer',alarmWidget:'alarm',stopwatchWidget:'stopwatch',keepAwakeWidget:'coffee',nightShiftWidget:'nightshift',hotspotWidget:'hotspot',musicWidget:'music',extra_clipboard:'clipboard',extra_notifications:'bell',extra_microphone:'microphone',extra_ocr:'document',extra_color:'eyedropper',extra_wallpaper:'image',extra_settings:'settings',extra_quicknote:'edit'})
+    signal removing(string uid, string type)
 
     readonly property var categories: [
         { key: "connectivity", title: I18n.tr("Connectivity"), icon: "notch/bluetooth.svg",  tint: Theme.accent },
@@ -310,6 +312,7 @@ Singleton {
             var pos = layout[it.uid]
             list.push(pos ? { uid: it.uid, type: it.type, x: pos.xPos, y: pos.yPos } : { uid: it.uid, type: it.type })
         }
+        root.removing(uid, type)
         root.leaving = root.leaving.concat([{ uid: uid, type: type }])
         leaveTimer.restart()
         ShellConfig.options.controlCenter.items = root.compact(list)

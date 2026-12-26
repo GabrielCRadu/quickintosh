@@ -116,7 +116,7 @@ class GlassTests(unittest.TestCase):
  def test_finder_material_preserves_global_window_overrides(self):
   baseline=glass.commands(Api,{})
   finder=next(c for c in baseline.split(';') if 'preset("quickintosh-finder"' in c)
-  self.assertIn('"refraction_strength"]=2.0',finder)
+  self.assertIn('"refraction_strength"]=0.24',finder)
   self.assertIn('"blur_strength"]=1.8',finder)
   self.assertIn('quickintosh-finder-material',baseline)
   custom=glass.commands(Api,{'native-glass:windows:blur_strength':2,'native-glass:windows:enabled':False})

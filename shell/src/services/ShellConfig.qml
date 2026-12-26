@@ -125,7 +125,8 @@ Singleton {
                 property string foregroundMode:"auto"
                 property string foregroundColor:"#fafafa"
                 property bool logoVisible:true
-                property string logoType:"mac"
+                property string logoType:"quickintosh"
+                property bool logoChoiceSaved:false
                 property string logoSource:""
                 property string logoText:""
                 property string logoColorMode:"follow"
@@ -422,6 +423,8 @@ Singleton {
                 property bool keepAwake: false
                 property double keepAwakeUntil: 0
                 property bool gameMode: false
+                property var countdown: ({})
+                property list<int> recentTimers: []
                 property bool nightShift: false
                 property int nightTemperature: 4000
                 property bool nightSchedule: false

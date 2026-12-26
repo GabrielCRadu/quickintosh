@@ -19,7 +19,7 @@ class ClockServices(unittest.TestCase):
             (home/".config/quickintosh/core").mkdir(parents=True)
             services = home/"services"
             services.mkdir()
-            names = ["AlarmState", "TimerState", "StopwatchState", "PomodoroState"]
+            names = ["ShellConfig", "AlarmState", "TimerState", "StopwatchState", "PomodoroState"]
             manifest = []
             for name in names:
                 manifest.append(f"singleton {name} {name}.qml")

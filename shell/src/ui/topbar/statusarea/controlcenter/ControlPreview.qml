@@ -9,7 +9,7 @@ Item {
  readonly property color foreground:"#ffffff"
  readonly property int unit:ControlCatalog.box
  readonly property int gap:ControlCatalog.boxMargin
- readonly property var glyphs:({mirrorWidget:'mirror',stageManagerWidget:'stageManager',workspacesWidget:'grid',wifiWidget:'wifi',btWidget:'bluetooth',adWidget:'wifi_tethering',focusWidget:'moon',stageWidget:'capture',shareWidget:'capture',displayWidget:'sun',volumeWidget:'volume',darkWidget:'contrast',calcWidget:'calculator',controllersWidget:'game',gameModeWidget:'game',timerWidget:'timer',alarmWidget:'alarm',stopwatchWidget:'stopwatch',keepAwakeWidget:'coffee',nightShiftWidget:'nightshift',hotspotWidget:'hotspot',musicWidget:'music',extra_clipboard:'clipboard',extra_notifications:'bell',extra_microphone:'microphone',extra_ocr:'document',extra_color:'eyedropper',extra_wallpaper:'image',extra_settings:'settings',extra_quicknote:'edit'})
+ readonly property var glyphs:ControlCatalog.glyphs
  readonly property string glyph:glyphs[info?.id] || 'settings'
  readonly property bool slider:info?.w===4
  readonly property bool media:info?.w===2 && info?.h===2

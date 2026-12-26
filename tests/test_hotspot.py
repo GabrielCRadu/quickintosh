@@ -588,7 +588,8 @@ class BuiltShell(unittest.TestCase):
         self.assertIn('Hotspot.toggle()', tile)
         self.assertIn('SettingsLauncher.open("hotspot")', tile)
         self.assertIn('"hotspotWidget"', self.read('services/ControlCatalog.qml'))
-        self.assertIn("hotspotWidget:'hotspot'", self.read('ui/topbar/statusarea/controlcenter/ControlPreview.qml'))
+        self.assertIn("hotspotWidget:'hotspot'", self.read('services/ControlCatalog.qml'))
+        self.assertIn("ControlCatalog.glyphs", self.read('ui/topbar/statusarea/controlcenter/ControlPreview.qml'))
 
     def test_hotspot_owns_only_its_colour_tile(self):
         catalog = json.loads(self.read('settingsapp/catalog.json'))

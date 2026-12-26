@@ -2,8 +2,16 @@
 { pkgs, shellFiles, tahoeGtk, tahoeIcons, quickLookPython, shelfPython, ... }:
 rec {
   finderNautilus = pkgs.nautilus.overrideAttrs (old: {
+    buildInputs = (old.buildInputs or []) ++ [ pkgs.libexif ];
     patches = (old.patches or [ ]) ++ [ ../quickintosh/finder/local-drag-move.patch ../quickintosh/finder/recent-trash.patch ../quickintosh/finder/locale-native.patch ../quickintosh/finder/favorites.patch ];
     postPatch = (old.postPatch or "") + ''
+      cp ${../quickintosh/finder/qi-library.inc} src/qi-library.inc
+      cp ${../quickintosh/finder/qi-lens.inc} src/qi-lens.inc
+      cp ${../quickintosh/finder/qi-picture.h} src/qi-picture.h
+      cp ${../quickintosh/finder/qi-gallery.inc} src/qi-gallery.inc
+      cp ${../quickintosh/finder/qi-toolbar.inc} src/qi-toolbar.inc
+      sed -i '1i#define QI_PNG "${finderImages}"' src/qi-picture.h
+      sed -i "/^libnautilus = static_library/i nautilus_deps += [dependency('libexif')]" src/meson.build
       cp ${../quickintosh/finder/locale-native.c} src/locale-native.c
       cp ${../quickintosh/finder/locale-native.h} src/locale-native.h
       cp ${../quickintosh/finder/locale-window.inc} src/locale-window.inc
@@ -11,14 +19,33 @@ rec {
       cp ${../quickintosh/finder/locale-view.inc} src/locale-view.inc
       cp ${../quickintosh/finder/locale-query.inc} src/locale-query.inc
       ${pkgs.python3}/bin/python3 ${../quickintosh/file-menu}/finder.py
+      ${pkgs.python3}/bin/python3 ${../quickintosh/finder/tahoe.py}
     '';
   });
+  finderImages = pkgs.runCommand "quickintosh-finder-png" {} ''
+    mkdir -p $out
+    cp ${../../shell/src/assets/organizer}/{visibility,arrow_upward,chevron_right}.png $out/
+    cp ${../../shell/src/assets/control-gallery}/{drive,grid,image}.png $out/
+    cp ${../quickintosh/finder/png}/*.png $out/
+    cp $out/layout-sidebar.png $out/view_sidebar.png
+    cp $out/info-circle.png $out/info.png
+    cp $out/upload.png $out/share.png
+    cp ${../../shell/src/ui/topbar/statusarea/spotlight/icons/star.png} $out/star.png
+  '';
+  # Use the same sandbox and freedesktop thumbnail cache as the image grid.
+  # Only local input is passed to ffmpeg, with no network protocols enabled.
+  finderVideo = pkgs.writeTextDir "share/thumbnailers/quickintosh-video.thumbnailer" ''
+    [Thumbnailer Entry]
+    TryExec=${pkgs.ffmpeg}/bin/ffmpeg
+    Exec=${pkgs.ffmpeg}/bin/ffmpeg -nostdin -loglevel error -protocol_whitelist file -threads 1 -i %i -an -frames:v 1 -vf scale=%s:%s:force_original_aspect_ratio=decrease -threads 1 -c:v png -f image2 -y %o
+    MimeType=video/mp4;video/webm;video/quicktime;video/x-matroska;video/x-msvideo;video/mpeg;video/ogg;
+  '';
   finderUi = pkgs.runCommand "quickintosh-finder-ui" { nativeBuildInputs = [ pkgs.glib.dev pkgs.python3 ]; } ''
     mkdir -p $out
     gresource extract ${finderNautilus}/bin/.nautilus-wrapped /org/gnome/nautilus/ui/nautilus-window.ui > window-original.ui
     gresource extract ${finderNautilus}/bin/.nautilus-wrapped /org/gnome/nautilus/ui/nautilus-history-controls.ui > history-original.ui
     gresource extract ${finderNautilus}/bin/.nautilus-wrapped /org/gnome/nautilus/ui/nautilus-toolbar.ui > toolbar-original.ui
-    python3 ${../quickintosh/finder/overlay.py} window-original.ui $out/nautilus-window.ui history-original.ui $out/nautilus-history-controls.ui toolbar-original.ui $out/nautilus-toolbar.ui
+    python3 ${../quickintosh/finder/overlay.py} window-original.ui $out/nautilus-window.ui history-original.ui $out/nautilus-history-controls.ui toolbar-original.ui $out/nautilus-toolbar.ui ${finderImages}
   '';
   finderThemeLive = pkgs.stdenv.mkDerivation {
     pname = "quickintosh-finder-theme-live"; version = "1";
@@ -48,7 +75,7 @@ rec {
         fi
       fi
       ${shelfPython}/bin/python3 ${../../shell/src/island-shelf/install_finder_services.py} ${shelfPython}/bin/python3 ${../../shell/src/island-shelf/finder_service.py}
-      export XDG_DATA_DIRS="${tahoeGtk}/share:${tahoeIcons}/share:''${XDG_DATA_DIRS:-/run/current-system/sw/share}"
+      export XDG_DATA_DIRS="${finderVideo}/share:${tahoeGtk}/share:${tahoeIcons}/share:''${XDG_DATA_DIRS:-/run/current-system/sw/share}"
       export GI_TYPELIB_PATH="${pkgs.glib.out}/lib/girepository-1.0:''${GI_TYPELIB_PATH:-}"
       export GIO_EXTRA_MODULES="${pkgs.gvfs}/lib/gio/modules:''${GIO_EXTRA_MODULES:-}"
       export LD_PRELOAD="${finderThemeLive}/lib/theme-live.so''${LD_PRELOAD:+:$LD_PRELOAD}"

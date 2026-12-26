@@ -1077,8 +1077,11 @@ if shellActions["switcher-next"] then
         glass.preset("quickintosh-island", {inherits="pomme",blur_strength=0.65,bevel_strength=0.18,specular_strength=0.22,dark={brightness=1.0,contrast=1.0,tint_color=0x00000000},light={brightness=1.0,contrast=1.0,tint_color=0x00000000}})
         -- GTK draws alpha only in its sidebar/toolbar; HyprGlass refracts the
         -- real background below those pixels. Opaque file content covers it.
-        glass.preset("quickintosh-finder", {inherits="pomme",refraction_strength=2.0,blur_strength=1.8,bevel_strength=0.18,specular_strength=0.22,dark={brightness=1.0,contrast=1.0,tint_color=0x00000000},light={brightness=1.0,contrast=1.0,tint_color=0x00000000}})
+        glass.preset("quickintosh-finder", {inherits="pomme",refraction_strength=0.24,refraction_flow=0.0,lens_distortion=0.0,chromatic_aberration=0.0,blur_strength=1.8,bevel_strength=0.08,specular_strength=0.10,dark={brightness=1.0,contrast=1.0,tint_color=0x00000000},light={brightness=1.0,contrast=1.0,tint_color=0x00000000}})
         hl.window_rule({name="quickintosh-finder-material",match={class="^org[.]gnome[.]Nautilus$"},tag="+hyprglass_preset_quickintosh-finder"})
+        hl.window_rule({name="quickintosh-organizer-material",match={class="^org[.]quickintosh[.](Calendar|Reminders|Mail|Accounts)$"},tag="+hyprglass_preset_quickintosh-finder"})
+        hl.window_rule({name="quickintosh-store-material",match={class="^io[.]github[.]kolunmi[.]Bazaar$"},tag="+hyprglass_preset_quickintosh-finder"})
+        hl.window_rule({name="quickintosh-calculator-material",match={title="^Quickintosh Calculator$"},tag="+hyprglass_preset_quickintosh-finder"})
         glass.layer("quickintosh-island-dashboard", {preset="quickintosh-island",mask_mode="alpha",mask_threshold=0.004,mask_feather=0.12,live_resample=true})
         glass.layer("quickintosh-sharing-panel", { mask_mode="contour", mask_threshold=0.18 })
         glass.layer("quickintosh-status-popover", { mask_mode="contour", mask_threshold=0.18 })

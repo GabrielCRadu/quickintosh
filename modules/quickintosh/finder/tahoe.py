@@ -1,0 +1,144 @@
+"""Checked hooks for the pinned Nautilus. Keep its slot, file model and DnD."""
+from pathlib import Path
+
+
+def replace(unit, old, new):
+    path = Path(f'src/nautilus-{unit}.c')
+    source = path.read_text()
+    if source.count(old) != 1:
+        raise ValueError(f'Unexpected {unit} template: {old}')
+    path.write_text(source.replace(old, new))
+
+
+def before(unit, marker, code):
+    replace(unit, marker, code + '\n' + marker)
+
+
+before('window', 'static void\nnautilus_window_init (NautilusWindow *window)',
+       'void qi_toolbar_install (NautilusToolbar *, AdwToolbarView *);')
+marker = '    gtk_widget_init_template (GTK_WIDGET (window));'
+replace('window', marker, marker + '''
+    qi_toolbar_install (NAUTILUS_TOOLBAR (window->toolbar),
+        ADW_TOOLBAR_VIEW (adw_overlay_split_view_get_content (ADW_OVERLAY_SPLIT_VIEW (window->split_view))));''')
+replace('window', '''    action = g_action_map_lookup_action (G_ACTION_MAP (window), "toggle-sidebar");
+    g_object_bind_property (window->split_view, "collapsed",
+                            action, "enabled", G_BINDING_SYNC_CREATE);''',
+        '    action = g_action_map_lookup_action (G_ACTION_MAP (window), "toggle-sidebar"); g_simple_action_set_enabled (G_SIMPLE_ACTION (action), TRUE);')
+before('pathbar', 'const GActionEntry path_bar_actions[] =', '''static void qi_path_action (GSimpleAction *action, GVariant *state, gpointer owner)
+{
+    NautilusPathBar *bar = owner;
+    if (!bar->context_menu_file) return;
+    g_autoptr(GFile) location = nautilus_file_get_location (bar->context_menu_file);
+    g_autofree char *path = g_file_get_path (location);
+    if (g_str_equal (g_action_get_name (G_ACTION (action)), "copy-path")) {
+        g_autofree char *uri = g_file_get_uri (location);
+        gdk_clipboard_set_text (gtk_widget_get_clipboard (GTK_WIDGET (bar)), path ? path : uri);
+    } else if (path) {
+        g_autoptr(GSubprocess) terminal = g_subprocess_new (G_SUBPROCESS_FLAGS_NONE, NULL,
+            "kitty", "--directory", path, NULL);
+    }
+}''')
+before('pathbar', '    { .name = "open-item-new-tab",', '''    { .name = "copy-path", .activate = qi_path_action },
+    { .name = "terminal", .activate = qi_path_action },''')
+before('pathbar', '    self->button_menu_popover = gtk_popover_menu_new_from_model', '''
+    g_autoptr(GMenu) paths = g_menu_new ();
+    g_menu_append (paths, _("Copy Location"), "pathbar.copy-path");
+    g_menu_append (paths, _("Open in Terminal"), "pathbar.terminal");
+    g_menu_append_section (self->button_menu, NULL, G_MENU_MODEL (paths));''')
+before('pathbar', '    gtk_popover_popup (GTK_POPOVER (self->button_menu_popover));', '''
+    g_autoptr(GFile) location = nautilus_file_get_location (self->context_menu_file);
+    g_simple_action_set_enabled (G_SIMPLE_ACTION (g_action_map_lookup_action (
+        G_ACTION_MAP (self->action_group), "terminal")), g_file_is_native (location));''')
+replace('pathbar', '''            if (g_file_equal (button_data->path, self->current_path))
+            {
+                break;
+            }
+            else
+''', '')
+replace('pathbar', 'separator_label = gtk_label_new (G_DIR_SEPARATOR_S);',
+        'separator_label = qi_picture ("chevron_right", 12);')
+replace('pathbar', 'gtk_image_set_from_gicon (GTK_IMAGE (button_data->image), icon);',
+        '''gtk_image_set_from_file (GTK_IMAGE (button_data->image), QI_PNG "/drive.png");
+        gtk_image_set_pixel_size (GTK_IMAGE (button_data->image), 15);''')
+replace('pathbar', 'child = gtk_box_new (GTK_ORIENTATION_HORIZONTAL, 2);',
+        'child = gtk_box_new (GTK_ORIENTATION_HORIZONTAL, 6);')
+before('pathbar', '            gtk_box_append (GTK_BOX (button_data->container), separator_label);',
+       '            gtk_box_append (GTK_BOX (child), qi_picture ("folder", 14));')
+before('pathbar', '#include "nautilus-pathbar.h"', '#include "qi-picture.h"')
+before('toolbar', 'G_DEFINE_TYPE (NautilusToolbar,', '#include "qi-picture.h"')
+with open('src/nautilus-toolbar.c', 'a') as stream:
+    stream.write('\n#include "qi-toolbar.inc"\n')
+before('files-view', 'const GActionEntry view_entries[] =', '#include "qi-gallery.inc"')
+before('files-view', '    { .name = "qi-file",', '''    { .name = "qi-mode", .activate = qi_mode, .parameter_type = "s" },
+''')
+before('files-view', '    /* Prepare empty page for reuse.', '    qi_leave_gallery (self);')
+replace('files-view', 'mode == NAUTILUS_MODE_BROWSE &&\n                                 app_info_mailto != NULL);',
+        'mode == NAUTILUS_MODE_BROWSE && selection != NULL && app_info_mailto != NULL);')
+before('toolbar', '    gtk_widget_class_bind_template_child (widget_class, NautilusToolbar, history_controls_stack);',
+       '    gtk_widget_class_bind_template_child_full (widget_class, "show_sidebar_button", FALSE, G_STRUCT_OFFSET (NautilusToolbar, sidebar_button));')
+before('grid-view', '    return get_icon_size_for_zoom_level (self->zoom_level);',
+       '''    guint size = GPOINTER_TO_UINT (g_object_get_data (G_OBJECT (self), "qi-size"));
+    if (size) return size;''')
+
+# All paths to zoom (toolbar, keyboard and the menu) use the same live scale.
+before('files-view', 'static void\nupdate_zoom_actions_state (NautilusFilesView *self)',
+       '''static void qi_load_dates (NautilusFilesView *);
+static void qi_leave_gallery (NautilusFilesView *);
+static gboolean qi_zoom_action (NautilusFilesView *, int);
+static void qi_zoom_state (NautilusFilesView *);''')
+before('files-view', '    gint zoom_level = nautilus_list_base_get_zoom_level (self->list_base);\n    GAction *action;',
+       '    if (g_object_get_data (G_OBJECT (self), "qi-gallery")) { qi_zoom_state (self); return; }')
+for operation, delta in [('zoom_level + 1', 20), ('zoom_level - 1', -20), ('view_info.zoom_level_standard', 0)]:
+    before('files-view', f'    nautilus_list_base_set_zoom_level (self->list_base, {operation});',
+           f'    if (qi_zoom_action (self, {delta})) return;')
+replace('files-view', '    self->in_destruction = TRUE;',
+        '    self->in_destruction = TRUE;\n    qi_leave_gallery (self);')
+before('files-view', '    g_signal_emit (self, signals[END_LOADING], 0, all_files_seen);',
+       '    if (all_files_seen && !self->in_destruction) qi_load_dates (self);')
+
+# Only gallery cells omit the normal filename and emblem gutters. Keep the
+# original item, accessible name, selection, drag controller and thumbnail.
+before('grid-cell', 'static void\nnautilus_grid_cell_measure (GtkWidget', '''
+static gboolean
+qi_media_cell (NautilusGridCell *cell)
+{
+    NautilusListBase *view = nautilus_view_cell_get_view (NAUTILUS_VIEW_CELL (cell));
+    return view && g_object_get_data (G_OBJECT (view), "qi-size");
+}''')
+before('grid-cell', '    width = EMBLEMS_BOX_WIDTH + icon_size + EMBLEMS_BOX_WIDTH;', '''
+    if (qi_media_cell (self)) {
+        gtk_widget_measure (self->icon, orientation, -1, &child_min, &child_nat, NULL, NULL);
+        *minimum = *natural = orientation == GTK_ORIENTATION_HORIZONTAL
+                             ? (int) icon_size : MAX (child_min, (int) icon_size * 2 / 3);
+        *min_baseline = *nat_baseline = -1;
+        return;
+    }''')
+before('grid-cell', '    /* Put the icon at the top. Center it horizontally, with', '''
+    gboolean gallery = qi_media_cell (self);
+    gtk_widget_set_child_visible (self->labels_box, !gallery);
+    gtk_widget_set_child_visible (self->emblems_box, !gallery);
+    if (gallery) {
+        child_allocation = (GtkAllocation) {0, 0, width, height};
+        gtk_widget_size_allocate (self->icon, &child_allocation, -1);
+        return;
+    }''')
+
+before('toolbar', 'static void\ntoolbar_update_appearance (NautilusToolbar *self)',
+       'void qi_sync_toolbar (GtkRoot *);')
+replace('toolbar', 'search_global ? self->history_controls_placeholder : self->history_controls);',
+        '''search_global ? self->history_controls_placeholder : self->history_controls);
+    qi_sync_toolbar (gtk_widget_get_root (GTK_WIDGET (self)));''')
+before('window','    qi_toolbar_install (NAUTILUS_TOOLBAR (window->toolbar),',
+       '''    g_object_set_data (G_OBJECT (window), "qi-toolbar", window->toolbar);
+    GtkWidget *places = GTK_WIDGET (window->places_sidebar);
+    AdwToolbarView *sidebar = ADW_TOOLBAR_VIEW (adw_overlay_split_view_get_sidebar (ADW_OVERLAY_SPLIT_VIEW (window->split_view)));
+    GtkWidget *stack = gtk_stack_new ();
+    gtk_stack_set_hhomogeneous (GTK_STACK (stack), FALSE);
+    gtk_stack_set_vhomogeneous (GTK_STACK (stack), FALSE);
+    g_object_ref (places);
+    adw_toolbar_view_set_content (sidebar, NULL);
+    gtk_stack_add_named (GTK_STACK (stack), places, "places");
+    g_object_unref (places);
+    adw_toolbar_view_set_content (sidebar, stack);
+    g_object_set_data (G_OBJECT (window), "qi-places", stack);''')
+before('files-view', '    /* Network view actions */', '    qi_selection_tools (self);')

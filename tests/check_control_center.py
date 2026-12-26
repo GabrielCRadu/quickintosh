@@ -1,9 +1,9 @@
 """Every control of Control Center: its place, how the panels grow out of the tiles frame by frame,
 what a controller and a screen reader find, and what a click does.
 
-tests/control_center.json is a recording of the desktop, oddities included: Night Shift and the hotspot stay
-visible under a panel, the hotspot is out of a controller's reach, and the stopwatch jumps back to its column
-as it closes. The test leaves a new recording beside its log."""
+The recording covers layout, accessibility and motion. Invariants below also
+protect the compact timer, hidden tiles and capture handoff independently.
+"""
 import json
 import os
 from pathlib import Path
@@ -28,7 +28,7 @@ PLACES = {
 }
 PANELS = {"wifiOpened": "wifiWidget", "btOpened": "btWidget", "themeOpened": "darkWidget", "playerExpanded": "musicWidget",
           "timerOpened": "timerWidget", "alarmOpened": "alarmWidget", "stopwatchOpened": "stopwatchWidget"}
-COMMANDS = ["quickintosh", "quickintosh-calculator", "localsend_app", "quickshell"]
+COMMANDS = ["hyprpicker", "quickintosh", "quickintosh-calculator", "localsend_app", "quickshell"]
 PROBE = """
 import QtQuick
 import QtTest
@@ -162,7 +162,7 @@ class ControlCenter(unittest.TestCase):
         config = Path(os.environ["XDG_CONFIG_HOME"], "quickintosh")
         config.mkdir(parents=True, exist_ok=True)
         items = [{"type": name, "uid": name, "x": x, "y": y} for name, (x, y) in PLACES.items()]
-        (config / "shell-config.json").write_text(json.dumps({"glass": {"captureWindows": False}, "controlCenter": {"keepAwakeSeeded": True, "items": items}}))
+        (config / "shell-config.json").write_text(json.dumps({"general": {"language": "en_US"}, "glass": {"captureWindows": False}, "controlCenter": {"keepAwakeSeeded": True, "items": items}}))
         # Animations and timers advance by one frame's worth of time per frame, however slow the machine is.
         self.environment = {**os.environ, "PATH": f"{programs}:{os.environ['PATH']}", "QSG_FIXED_ANIMATION_STEP": "1"}
 
@@ -209,9 +209,32 @@ class ControlCenter(unittest.TestCase):
         (OUTPUT / EXPECTED.name).write_text(text)
         expected = json.loads(EXPECTED.read_text())
         self.assertEqual(list(recording), list(expected))
+        for panel in PANELS:
+            last = recording[f"{panel} opening"][-1]
+            self.assertEqual(last["nightShift"], 0, panel)
+            self.assertEqual(last["calculator"], 0, panel)
+        timer = recording["timerOpened opening"][-1]
+        x, y, width, height = timer["tile"][:4]
+        self.assertGreaterEqual(min(x, y), 0)
+        self.assertLessEqual(x + width, 310)
+        self.assertLessEqual(y + height, timer["height"])
+        for name in ("extra_color", "extra_ocr"):
+            self.assertIn("Control Center", recording[f"click {name}"]["off"])
         for name in expected:
             with self.subTest(name):
-                self.assertEqual(recording[name], expected[name])
+                if name == "playerExpanded closing":
+                    # The media surface releases the grid on a queued callback.
+                    # Allow one 16 ms frame of phase difference in that fade.
+                    self.assertEqual(len(recording[name]), len(expected[name]))
+                    for frame, baseline in zip(recording[name], expected[name]):
+                        self.assertEqual(frame["calculator"], frame["nightShift"])
+                        for key, value in baseline.items():
+                            if key in ("calculator", "nightShift") and 0 < value < 1:
+                                self.assertAlmostEqual(frame[key], value, delta=.17)
+                            else:
+                                self.assertEqual(frame[key], value)
+                else:
+                    self.assertEqual(recording[name], expected[name])
 
 
 if __name__ == "__main__":

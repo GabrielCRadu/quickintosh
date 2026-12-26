@@ -11,7 +11,7 @@ var presets = [
 ]
 
 function effectiveType(type) {
-    return type === "image" || type === "linux" || type === "quickintosh" ? type : "mac"
+    return type === "image" || type === "linux" || type === "mac" ? type : "quickintosh"
 }
 
 function url(path) {
@@ -22,7 +22,7 @@ function maxBarSize(type) {
     return type === "linux" ? 20 : 28
 }
 
-// Older choices resolve to Mac without modifying the stored source.
+// Older choices resolve to Quickintosh without modifying the stored source.
 function source(options, shell, inBar = false, pixels = 0, home = "") {
     const type = effectiveType(options && options.logoType)
     if (type === "image" && options.logoSource) {

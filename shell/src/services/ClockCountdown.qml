@@ -34,7 +34,8 @@ Timer {
     }
 
     function freeze() {
-        if (running)
-            hold(Math.max(0, deadline - Date.now()))
+        if (!running) return
+        hold(Math.max(0, deadline - Date.now()))
+        if (held === 0) expired()
     }
 }

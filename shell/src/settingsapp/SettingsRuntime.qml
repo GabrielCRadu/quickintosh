@@ -32,7 +32,7 @@ Scope{
    BatteryHealthState.setLowPowerRule(rule)
  }
  function updateNight(time){
-  if(!enabled || !ShellConfig.ready)return
+  if(!enabled || !ShellConfig.ready || !NightShift.available)return
   const session=ShellConfig.options.session
   if(!session.nightSchedule){lastSchedule='';return}
   const start=minutes(session.nightFrom),end=minutes(session.nightTo)
@@ -40,9 +40,10 @@ Scope{
   const key=[start,end,active].join(':')
   if(lastSchedule===key)return
   lastSchedule=key
-  if(NightShift.available)NightShift.enabled=active
+  NightShift.enabled=active
  }
  Connections{target:BatteryHealthState;function onOnBatteryChanged(){Qt.callLater(root.updateEnergy)}}
+ Connections{target:NightShift;function onAvailableChanged(){if(NightShift.available)root.tick()}}
  Connections{target:ShellConfig.options.session
   function onNightScheduleChanged(){root.tick()}
   function onNightFromChanged(){root.tick()}

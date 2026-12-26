@@ -13,7 +13,7 @@ class Defaults(unittest.TestCase):
    self.assertFalse(value['capture']['autoSave'])
    self.assertTrue(value['dockAppearance']['showRecentFiles'])
    self.assertEqual(value['dockAppearance']['iconSize'],40)
-   self.assertEqual(value['topbar']['logoType'], 'mac')
+   self.assertEqual(value['topbar']['logoType'], 'quickintosh')
    self.assertFalse(value['topbar']['volumeVisible'])
    self.assertTrue(value['topbar']['trayOnArrowOnly'])
    self.assertEqual(value['appearance']['iconAppearance'],'auto')

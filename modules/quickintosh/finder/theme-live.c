@@ -26,8 +26,12 @@ static char *stylesheet;
 static guint pending;
 static gboolean reload_css(gpointer unused) {
     (void)unused; pending=0;
-    if(g_file_test(stylesheet,G_FILE_TEST_IS_REGULAR))
-        gtk_css_provider_load_from_path(provider,stylesheet);
+    g_autofree char *css=NULL;
+    if(g_file_get_contents(stylesheet,&css,NULL,NULL)){
+        g_object_set_data(G_OBJECT(gdk_display_get_default()),"qi-solid-gallery",
+                          GINT_TO_POINTER(strstr(css,"/* qi-solid-gallery */")!=NULL));
+        gtk_css_provider_load_from_string(provider,css);
+    }
     return G_SOURCE_REMOVE;
 }
 static void changed(GFileMonitor *m,GFile *file,GFile *other,GFileMonitorEvent event,gpointer unused) {

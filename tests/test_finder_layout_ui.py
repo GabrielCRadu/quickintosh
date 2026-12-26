@@ -64,7 +64,7 @@ def main():
    assert left[2:]==right[2:] and 28<=left[2]<=34 and left[3]==left[2],(left,right)
    gap=right[0]-left[0]-left[2];assert gap>=6,(left,right)
    assert size(plus)>size(before) and size(minus)==size(before),(size(before),size(plus),size(minus))
-   pane=bounds(before,'AdwBin','.sidebar-pane')[0];assert pane[0]==6 and pane[1]==6 and pane[1]+pane[3]==694,pane
+   pane=bounds(before,'AdwBin','.sidebar-pane')[0];assert pane[0]==8 and pane[1]==8 and pane[1]+pane[3]==692,pane
    cornerChecks=[]
    if a.verify_corners:
     from PIL import Image
@@ -85,8 +85,15 @@ def main():
     ctl('eval','hl.dispatch(hl.dsp.window.fullscreen_state({internal=1,client=0,action="set",layout_aware=false,window='+sel+'}))');time.sleep(1);check_frame('maximized')
     (out/'corner-metrics.json').write_text(json.dumps(cornerChecks,indent=2))
    (out/'metrics.json').write_text(json.dumps(dict(sidebar=pane,zoomOut=left,zoomIn=right,gap=gap,iconSizes=[size(before),size(plus),size(minus)]),indent=2))
+   command('gallery')
+   gallery=(out/'tree-gallery.txt').read_text()
+   assert len(bounds(gallery,'QiLens'))==5, 'gallery should have five groups'
+   current=next(line for line in gallery.splitlines() if '.current-dir' in line)
+   assert 'action=toolbar.edit-location' in current and not (int(current.split('state=')[-1]) & 8),current
+   command('edit-location',lambda text:bool(bounds(text,'NautilusToolbar')))
+   assert bounds((out/'tree-edit-location.txt').read_text(),'NautilusToolbar'), 'location entry did not open'
    log=(out/'finder.log').read_text();assert 'Theme parser error' not in log and 'Gtk-CRITICAL' not in log,log
-   print(f'PASS actual GTK: sidebar 6px gutter, equal square zoom buttons with {gap:g}px gap; real image allocations {size(before):g}→{size(plus):g}→{size(minus):g}; captured native drop-active state',flush=True)
+   print(f'PASS actual GTK: sidebar 8px gutter, equal square zoom buttons with {gap:g}px gap; real image allocations {size(before):g}→{size(plus):g}→{size(minus):g}; captured native drop-active state',flush=True)
   finally:
    for p in [app,keyboard,bus]:
     if p and p.poll() is None:p.terminate();p.wait(timeout=5)

@@ -1,0 +1,1 @@
+Original 240 px outline PNGs from [Tabler Icons 3.62.0](https://www.npmjs.com/package/@tabler/icons-png/v/3.62.0), MIT. The accompanying LICENSE covers these icons. Finder loads the raster files directly and applies the current foreground color in GTK.

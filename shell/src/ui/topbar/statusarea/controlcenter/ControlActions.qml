@@ -19,7 +19,7 @@ Scope {
     signal closeRequested()
 
     function requestCapture(kind) {
-        if (capturePending || (kind !== 'region' && kind !== 'fullscreen')) return
+        if (capturePending || (!['region', 'fullscreen', 'color', 'ocr'].includes(kind))) return
         pendingCapture = kind
         closeRequested()
         dispatchCapture()
@@ -31,12 +31,24 @@ Scope {
             if (root.overlayActive || !root.capturePending) return
             const kind = root.pendingCapture
             root.pendingCapture = ''
-            CaptureState.open(kind)
+            if (kind === 'color') picker.running = true
+            else if (kind === 'ocr') CaptureState.launch(kind)
+            else CaptureState.open(kind)
         })
     }
     onOverlayActiveChanged: {
         dispatchCapture()
         if (!overlayActive) dismissPhoneError()
+    }
+
+    // The bundled picker owns a surface on every output, so the pointer
+    // can cross outputs after the Control Center has disappeared.
+    Process {
+        id: picker
+        command: ["hyprpicker", "--format=hex", "--no-fancy", "--autocopy", "--notify"]
+        onExited: code => {
+            if (code !== 0 && code !== 1) console.warn("Color picker exited", code)
+        }
     }
 
     function openPhone() {

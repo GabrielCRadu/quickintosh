@@ -10,6 +10,27 @@ def patch_window(source, destination):
     if len(matches) != 1:
         raise ValueError('The Nautilus content toolbar template has changed; refusing an ambiguous overlay.')
     toolbar = matches[0]
+    split = tree.find(".//object[@id='split_view']")
+    if split is not None:
+        split.find("property[@name='sidebar-width-fraction']").text = "0.26"
+        header = split.find("property[@name='sidebar']//object[@class='AdwHeaderBar']")
+        title = header.find("property[@name='title-widget']")
+        title.clear()
+        title.set("name", "title-widget")
+        ET.SubElement(title, "object", {"class": "GtkBox"})
+        toggle = header.find("child[@type='start']")
+        toggle.set("type", "end")
+        menu = header.find("child/object[@class='GtkMenuButton']")
+        ET.SubElement(ET.SubElement(menu, "style"), "class", name="qi-primary")
+        button = toggle.find("object")
+        button.set("class", "GtkButton")
+        button.find("property[@name='action-name']").text = "win.toggle-sidebar"
+        button.find("property[@name='tooltip-text']").text = "Toggle Sidebar"
+        button.remove(button.find("property[@name='icon-name']"))
+        image = ET.SubElement(ET.SubElement(button, "property", name="child"), "object", {"class": "GtkImage"})
+        ET.SubElement(image, "property", name="file").text = str(Path(sys.argv[7]) / "view_sidebar.png") if len(sys.argv)>7 else "view_sidebar.png"
+        ET.SubElement(image, "property", name="pixel-size").text = "22"
+        ET.SubElement(ET.SubElement(image, "style"), "class", name="qi-picture")
     for name, value in [('extend-content-to-top-edge', 'false'), ('top-bar-style', 'flat')]:
         node = toolbar.find(f"property[@name='{name}']")
         if node is None:

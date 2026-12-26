@@ -147,6 +147,26 @@ def apply(theme_root,icon_root,color,first_entry=False):
  except (OSError,ValueError):tinted=False
  options=dict(options,wallpaperFileIcons=options.get('wallpaperFileIcons',False) or tinted,wallpaperTintedAccents=tinted)
  themed=prepare(HOME,theme_root,icon_root,color,options,palette)
+ def finder_material():
+  css=Path(__file__).with_name('finder-glass.css').read_text().replace('@FINDER_WINDOW_ASSETS@',(Path(theme_root)/'share/themes/MacTahoe-Dark/gtk-4.0/windows-assets').as_uri())
+  try:access=json.loads((CONFIG/'quickintosh/core/settings-preferences.json').read_text()).get('accessibility',{})
+  except (OSError,ValueError):access={}
+  try:perf=json.loads((CONFIG/'quickintosh/shell-config.json').read_text()).get('performance',{})
+  except (OSError,ValueError):perf={}
+  solid=access.get('reduceTransparency') or access.get('increaseContrast') or not perf.get('glassEnabled',True)
+  tint=options.get('glassElements',{}).get('*',{}).get('tintAlpha',options.get('glassTint'+color.title(),.42))
+  tint=min(1,max(0,tint)) if isinstance(tint,(int,float)) else .42
+  opacity=1 if solid else (.72+.24*tint if color=='dark' else .78+.20*tint)
+  from wallpaper_theme import HEX
+  accent=options.get('accentOverride') or palette.get(color,{}).get('primary')
+  if isinstance(accent,str) and HEX.fullmatch(accent):
+   css=css.replace('@accent_color',accent)
+  css=css.replace('alpha(@window_bg_color, 0.82)',f'alpha(@window_bg_color, {opacity:.3f})')
+  if color=='dark':
+   css=css.replace('alpha(@window_bg_color, 0.', 'alpha(#1d1b21, 0.')
+  if solid:
+   css+='\n/* qi-solid-gallery */\n'
+  return css+'\nwindow.nautilus-window .qi-picture { -gtk-icon-filter: '+('brightness(0) invert(1)' if color=='dark' else 'brightness(0)')+'; }\n'
  theme=themed['gtkTheme'];icons=themed['iconTheme']
  # Availability does not select the theme in any other rice.
  for source,dest in [(Path(theme_root)/'share/themes',HOME/'.local/share/themes'),(Path(icon_root)/'share/icons',HOME/'.local/share/icons')]:
@@ -166,7 +186,7 @@ def apply(theme_root,icon_root,color,first_entry=False):
   css=(HOME/'.local/share/themes'/theme/version/'gtk.css') if themed['gtkEnabled'] else Path(theme_root)/'share/themes'/theme/version/'gtk.css'
   stylesheet='@import url("'+str(css)+'");\n'
   if version=='gtk-4.0':
-   material=(Path(__file__).with_name('finder-glass.css')).read_text().replace('@FINDER_WINDOW_ASSETS@',(Path(theme_root)/'share/themes/MacTahoe-Dark/gtk-4.0/windows-assets').as_uri())
+   material=finder_material()
    stylesheet+=material+'\n'+material.replace('window.nautilus-window','#NautilusFileChooser')
    stylesheet+='\n'+Path(__file__).with_name('app-store.css').read_text()
   write(CONFIG/version/'gtk.css',stylesheet.encode())
@@ -175,7 +195,7 @@ def apply(theme_root,icon_root,color,first_entry=False):
    if themed['gtkEnabled']:
     from wallpaper_theme import gtk_accent_overrides
     live+=gtk_accent_overrides((Path(theme_root)/'share/themes'/('MacTahoe-'+color.title())/version/'gtk.css').read_text())
-   material=(Path(__file__).with_name('finder-glass.css')).read_text().replace('@FINDER_WINDOW_ASSETS@',(Path(theme_root)/'share/themes/MacTahoe-Dark/gtk-4.0/windows-assets').as_uri())
+   material=finder_material()
    live+=material+'\n'+material.replace('window.nautilus-window','#NautilusFileChooser')
    write(CONFIG/version/'quickintosh-live.css',live.encode())
  for schema,key,value in [('org.gnome.desktop.interface','font-name','SF Pro Text 10'),('org.gnome.desktop.interface','document-font-name','SF Pro Text 10'),('org.gnome.desktop.interface','monospace-font-name','SF Mono 10'),('org.gnome.desktop.interface','gtk-theme',theme),('org.gnome.desktop.interface','icon-theme',icons),('org.gnome.desktop.interface','color-scheme','prefer-light' if color=='light' else 'prefer-dark'),('org.gnome.desktop.wm.preferences','button-layout','close,minimize,maximize:')]:run('gsettings','set',schema,key,value)

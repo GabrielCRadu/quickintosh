@@ -16,9 +16,40 @@ static GtkWidget *find(GtkWidget *w,const char *kind,const char *action){
  if((!kind || !strcmp(G_OBJECT_TYPE_NAME(w),kind)) && (!action || (GTK_IS_ACTIONABLE(w) && !g_strcmp0(gtk_actionable_get_action_name(GTK_ACTIONABLE(w)),action))))return w;
  for(GtkWidget *c=gtk_widget_get_first_child(w);c;c=gtk_widget_get_next_sibling(c)){GtkWidget *hit=find(c,kind,action);if(hit)return hit;}return NULL;
 }
+static GtkWidget *by_class(GtkWidget *w, const char *name){
+ if(gtk_widget_has_css_class(w,name))return w;
+ for(GtkWidget *c=gtk_widget_get_first_child(w);c;c=gtk_widget_get_next_sibling(c)){
+  GtkWidget *hit=by_class(c,name);if(hit)return hit;
+ }
+ return NULL;
+}
 static void command(void){
  char *path=g_strconcat(g_getenv("QI_LAYOUT_DUMP"),".command",NULL),*text=NULL;
  if(g_file_get_contents(path,&text,NULL,NULL)){unlink(path);
+  if(!strcmp(text,"gallery") || !strcmp(text,"list") || !strcmp(text,"grid"))
+   gtk_widget_activate_action(window,"view.qi-mode","s",text);
+  if(!strcmp(text,"months") || !strcmp(text,"years") || !strcmp(text,"all")){
+   GtkWidget *view=find(window,"NautilusFilesView",NULL);
+   GtkWidget *periods=view?by_class(view,"qi-periods"):NULL;
+   if(periods){
+    GtkWidget *button=gtk_widget_get_first_child(periods);
+    int n=!strcmp(text,"years") ? 0 : !strcmp(text,"months") ? 1 : 2;
+    while(n-- && button)button=gtk_widget_get_next_sibling(button);
+    if(GTK_IS_TOGGLE_BUTTON(button))gtk_toggle_button_set_active(GTK_TOGGLE_BUTTON(button),TRUE);
+   }
+  }
+  if(!strncmp(text,"section-",8)){
+   GtkWidget *list=by_class(window,"qi-library");
+   if(list){
+    GtkListBoxRow *row=gtk_list_box_get_row_at_index(GTK_LIST_BOX(list),atoi(text+8));
+    if(row)gtk_list_box_select_row(GTK_LIST_BOX(list),row);
+   }
+  }
+  if(!strcmp(text,"edit-location")){
+   GtkWidget *current=by_class(window,"current-dir");
+   if(current && gtk_widget_is_sensitive(current))gtk_widget_activate(current);
+  }
+  if(!strcmp(text,"search-gallery"))gtk_widget_activate_action(window,"slot.search-visible",NULL);
   if(!strcmp(text,"menu")){GtkWidget *controls=find(window,"NautilusViewControls",NULL),*button=controls?find(controls,"GtkMenuButton",NULL):NULL;if(button)gtk_menu_button_popup(GTK_MENU_BUTTON(button));}
   if(!strcmp(text,"closemenu")){GtkWidget *controls=find(window,"NautilusViewControls",NULL),*popover=controls?find(controls,"GtkPopoverMenu",NULL):NULL;if(popover)gtk_popover_popdown(GTK_POPOVER(popover));}
   if(!strcmp(text,"drop")){GtkWidget *view=find(window,"NautilusGridView",NULL);if(view)gtk_widget_set_state_flags(view,GTK_STATE_FLAG_DROP_ACTIVE,FALSE);}

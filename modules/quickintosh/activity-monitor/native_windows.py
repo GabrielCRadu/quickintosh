@@ -224,11 +224,12 @@ class NativeWindow(C.QObject):
             client = self.client()
             # xdg/Qt's maximized hint is permanently set by Hyprland. Use its
             # actual mode and target only this address, never the active window.
-            target = 0 if client.get('fullscreen') == 1 else 1
+            target = 0 if client.get('fullscreen') else 1
             selector = json.dumps('address:'+client['address'])
-            self.command('eval', 'hl.dispatch(hl.dsp.window.fullscreen_state({internal='+str(target)+
+            self.command('eval', 'if hl._quickintoshWM then hl._quickintoshWM.zoom('+json.dumps(client['address'])+
+                         ',false) else hl.dispatch(hl.dsp.window.fullscreen_state({internal='+str(target)+
                          ',client=0,action="set",layout_aware=false,window='+selector+'}));'
-                         'hl.dispatch(hl.dsp.window.set_prop({prop="sync_fullscreen",value="1",window='+selector+'}))')
+                         'hl.dispatch(hl.dsp.window.set_prop({prop="sync_fullscreen",value="1",window='+selector+'})) end')
             self.set_maximized(bool(target))
             self.refresh_maximized()
         except (OSError, ValueError, RuntimeError, subprocess.SubprocessError) as error:

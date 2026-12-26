@@ -14,3 +14,4 @@ AlarmControls AlarmControls.qml
 StopwatchControls StopwatchControls.qml
 ClockButton ClockButton.qml
 ControlTile ControlTile.qml
+TimerProgress TimerProgress.qml

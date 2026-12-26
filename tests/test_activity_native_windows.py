@@ -113,10 +113,11 @@ class NativeActions(unittest.TestCase):
 
     def test_maximize_uses_compositor_mode_not_qt_hint(self):
         with patch.dict(os.environ, HYPRLAND_INSTANCE_SIGNATURE='private-test'):
-            for mode, expected in [(0, 'internal=1'), (1, 'internal=0'), (2, 'internal=1')]:
+            for mode, expected in [(0, 'internal=1'), (1, 'internal=0'), (2, 'internal=0')]:
                 with patch.object(self.control, 'client', return_value=dict(self.client, fullscreen=mode)), patch.object(self.control, 'command') as command:
                     self.control.toggle_maximize()
                     script = command.call_args.args[1]
+                    self.assertIn('hl._quickintoshWM.zoom("0x123",false)', script)
                     self.assertIn(expected, script); self.assertIn('client=0', script)
                     self.assertIn('address:0x123', script); self.assertNotIn('activewindow', script)
 

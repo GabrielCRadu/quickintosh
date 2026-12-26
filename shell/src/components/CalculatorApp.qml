@@ -234,7 +234,19 @@ Scope {
     else if(event.key===Qt.Key_H){app.historyShown=!app.historyShown;event.accepted=true}
    }
 
-   color:Theme.plainSurfaces ? (app.light ? '#e8e8eb':'#292b31'):(app.light ? '#85e8e8ed':'#50232730')
+   color:window.sidebarWidth > 0 ? "transparent" : Theme.plainSurfaces ? (app.light ? '#e8e8eb':'#292b31'):(app.light ? '#85e8e8ed':'#50232730')
+   Rectangle {
+    anchors.fill:parent;anchors.leftMargin:window.sidebarWidth
+    visible:window.sidebarWidth>0
+    radius:19;color:app.light ? '#f6f6f8':'#222225'
+   }
+   Rectangle {
+    x:8;y:8;width:Math.max(0,window.sidebarWidth-16);height:parent.height-16
+    visible:width>0;radius:22
+    color:Qt.alpha(app.light ? '#f5f6fa':'#242429',Theme.plainSurfaces || SettingsPreferences.accessibility.increaseContrast || SettingsPreferences.accessibility.reduceTransparency ? 1 :
+         (app.light ? .78 : .72) + (app.light ? .20 : .24) * (ShellConfig.options.appearance.glassElements?.['*']?.tintAlpha ?? (app.light ? ShellConfig.options.appearance.glassTintLight : ShellConfig.options.appearance.glassTintDark)))
+    border.width:1;border.color:app.light ? '#19000000':'#20ffffff'
+   }
    border.width:1;border.color:app.light ? '#50000000':'#55ffffff'
    Item {
     id:keyboard;anchors.fill:parent;focus:true
@@ -281,7 +293,6 @@ Scope {
    Item {
     id:sidebar;visible:width>0;width:window.sidebarWidth;Behavior on width{NumberAnimation{duration:app.motion ? 200:0;easing.type:Easing.OutCubic}}
     anchors{left:parent.left;top:titlebar.bottom;bottom:parent.bottom}
-    Rectangle{anchors{right:parent.right;top:parent.top;bottom:parent.bottom}width:1;color:app.light ? '#22000000':'#40000000'}
     Text{visible:app.state.history.length===0;anchors.centerIn:parent;text:app.tr('No calculations yet');color:app.secondaryInk;font.family:'SF Pro Text';font.pixelSize:13}
     ListView{
      id:history;anchors{fill:parent;margins:16;topMargin:35;bottomMargin:15}clip:true;spacing:0
