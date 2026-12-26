@@ -33,8 +33,7 @@ class DistributionNotices(unittest.TestCase):
 
     def test_shader_sources(self):
         folder = SHELL / "assets/shaders"
-        # GlassRim still needs this single precompiled fragment.
-        self.assertEqual([p.name for p in folder.rglob("*.qsb")], ["grxframe.frag.qsb"])
+        self.assertEqual(list(folder.rglob("*.qsb")), [])
         entries = json.loads((ROOT / "shell/shaders.json").read_text())
         sources = {ROOT / "shell" / entry["source"] for entry in entries}
         for path in folder.rglob("*"):
@@ -43,7 +42,7 @@ class DistributionNotices(unittest.TestCase):
         if BUILT:
             compiled = Path(BUILT) / "assets/shaders"
             expected = {entry["output"] for entry in entries if entry["output"].startswith("assets/shaders/")}
-            expected.add("assets/shaders/grxframe.frag.qsb")
+            self.assertIn("assets/shaders/grxframe.frag.qsb", expected)
             self.assertEqual({p.relative_to(BUILT).as_posix() for p in compiled.rglob("*.qsb")}, expected)
 
     def test_widget_fonts(self):

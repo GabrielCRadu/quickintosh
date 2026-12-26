@@ -7,6 +7,15 @@ class BakedGlass(unittest.TestCase):
  def dump(self,name):
   p=Path(SOURCE)/'assets/shaders/liquidglass'/name
   return subprocess.check_output([QSB,'--dump',str(p)+'.frag.qsb'],text=True)
+ def test_rim_uses_the_compiled_single_radius_material(self):
+  path=Path(SOURCE)/'assets/shaders/grxframe.frag.qsb'
+  dump=subprocess.check_output([QSB,'--dump',str(path)],text=True)
+  reflection=dump.split('Reflection info:',1)[1].split('Shader 0:',1)[0]
+  for name in ('extent','illumination','rounding','band','fillTint','reflection'):
+   self.assertIn('"name": "'+name+'"',reflection)
+  self.assertNotIn('sampler2D',reflection)
+  for profile in ('GLSL 100 es','GLSL 150','GLSL 440'):
+   self.assertIn(profile,dump)
  def test_vertex_texture_coordinates(self):
   shaders=Path(SOURCE)/'assets/shaders'
   direct=['liquidglass/'+name for name in ('GlyphGlass','LiquidGlassBlur','SplitLiquidGlass','WindowAlpha')]

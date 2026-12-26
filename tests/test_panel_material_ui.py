@@ -15,7 +15,27 @@ import "comparison" as Comparison
 ShellRoot{
  id:qa
  TestCase{id:pointer;when:false;name:'PanelControls'}
- Comparison.FlatBackdrop{id:flat;color:'#1d456b'}
+ // The fixture is the texture. Record the consumers of the shared panel material.
+ ShaderEffectSource {
+  id:flat
+  sourceItem:Rectangle {width:16; height:16; color:'#1d456b'}
+  width:sourceItem.width; height:sourceItem.height
+  visible:false
+  hideSource:true
+  readonly property Item blurSource:flat
+  readonly property size screenSize:Qt.size(4096,4096)
+  readonly property point windowPosition:Qt.point(scene.x,scene.y)
+  readonly property string element:''
+  readonly property bool ready:!!sourceItem
+  readonly property bool captureSettled:ready
+  readonly property bool instantReveal:ready
+  readonly property bool flat:true
+  property var consumers:new Set()
+  property int updates:0
+  function registerQuad(item){consumers.add(item)}
+  function unregisterQuad(item){consumers.delete(item)}
+  function invalidateRegion(){++updates}
+ }
  PanelWindow{id:window;anchors{top:true;left:true}implicitWidth:760;implicitHeight:310;color:'#102437'
   Item{id:scene;anchors.fill:parent
   Rectangle{anchors.fill:parent;color:'#102437'}
@@ -46,7 +66,7 @@ ShellRoot{
  property int moves:0
  function props(item){return {height:item.height,radius:item.radius,color:String(item.color),light:String(item.light),rim:item.rimStrength}}
  IpcHandler{target:'panelQA'
-  function state():string{return JSON.stringify({widgets:qa.props(widgets),controls:qa.props(controls),value:slider.value,moves:qa.moves,handleWidth:slider.handle.width,handleHeight:slider.handle.height,shineStart:pointer.findChild(slider,'slider-handle-highlight').startX,shineEnd:pointer.findChild(slider,'slider-handle-highlight-end').x,curveRenderer:pointer.findChild(slider,'slider-handle-curves').rendererType,expectedRenderer:Shape.CurveRenderer,lowReady:low.children[0].status===Image.Ready,highReady:high.children[0].status===Image.Ready,lowSize:low.children[0].sourceSize.width,highSize:high.children[0].sourceSize.width})}
+  function state():string{return JSON.stringify({consumers:flat.consumers.size,updates:flat.updates,widgets:qa.props(widgets),controls:qa.props(controls),value:slider.value,moves:qa.moves,handleWidth:slider.handle.width,handleHeight:slider.handle.height,shineStart:pointer.findChild(slider,'slider-handle-highlight').startX,shineEnd:pointer.findChild(slider,'slider-handle-highlight-end').x,curveRenderer:pointer.findChild(slider,'slider-handle-curves').rendererType,expectedRenderer:Shape.CurveRenderer,lowReady:low.children[0].status===Image.Ready,highReady:high.children[0].status===Image.Ready,lowSize:low.children[0].sourceSize.width,highSize:high.children[0].sourceSize.width})}
   function drag():void{pointer.mousePress(slider,slider.width*.2,slider.height/2);pointer.mouseMove(slider,slider.width*.8,slider.height/2,60);pointer.mouseRelease(slider,slider.width*.8,slider.height/2)}
   function press():void{pointer.mousePress(slider,slider.width*.51,slider.height/2)}
   function release():void{pointer.mouseRelease(slider,slider.width*.51,slider.height/2)}
@@ -62,9 +82,12 @@ def main():
   root=Path(directory);runtime=root/'runtime';runtime.mkdir(mode=0o700);app=root/'app';app.mkdir()
   for item in a.source.iterdir():
    if item.name!='shell.qml':(app/item.name).symlink_to(item)
-  (app/'comparison').mkdir();(app/'comparison/qmldir').write_text('BeforeSlider BeforeSlider.qml\nFlatBackdrop FlatBackdrop.qml\n');(app/'comparison/FlatBackdrop.qml').write_text((Path(__file__).parent/'fixtures/FlatBackdrop.qml').read_text());(app/'comparison/BeforeSlider.qml').write_text((a.baseline/'components/TahoeSlider.qml').read_text())
+  comparison=app/'comparison'
+  comparison.mkdir()
+  (comparison/'qmldir').write_text('BeforeSlider BeforeSlider.qml\n')
+  (comparison/'BeforeSlider.qml').write_text((a.baseline/'components/TahoeSlider.qml').read_text())
   (app/'shell.qml').write_text(QML)
-  env=dict(os.environ,**json.loads(a.environment.read_text()));env.update(HOME=directory,XDG_RUNTIME_DIR=str(runtime),XDG_CONFIG_HOME=directory+'/config',XDG_CACHE_HOME=directory+'/cache',XDG_STATE_HOME=directory+'/state',XDG_DATA_HOME=directory+'/data',DBUS_SESSION_BUS_ADDRESS='unix:path=/nonexistent',DBUS_SYSTEM_BUS_ADDRESS='unix:path=/nonexistent',QT_QPA_PLATFORM='wayland',QT_SCALE_FACTOR=a.scale,QT_QPA_PLATFORMTHEME='',WLR_BACKENDS='headless',WLR_RENDERER='gles2',WLR_RENDER_DRM_DEVICE='/dev/dri/renderD128',WLR_LIBINPUT_NO_DEVICES='1')
+  env=dict(os.environ,**json.loads(a.environment.read_text()));env.update(HOME=directory,XDG_RUNTIME_DIR=str(runtime),XDG_CONFIG_HOME=directory+'/config',XDG_CACHE_HOME=directory+'/cache',XDG_STATE_HOME=directory+'/state',XDG_DATA_HOME=directory+'/data',DBUS_SESSION_BUS_ADDRESS='unix:path=/nonexistent',DBUS_SYSTEM_BUS_ADDRESS='unix:path=/nonexistent',QT_QPA_PLATFORM='wayland',QT_HASH_SEED='0',QSG_RENDER_LOOP='basic',QT_SCALE_FACTOR=a.scale,QT_QPA_PLATFORMTHEME='',WLR_BACKENDS='headless',WLR_RENDERER='gles2',WLR_RENDER_DRM_DEVICE='/dev/dri/renderD128',WLR_LIBINPUT_NO_DEVICES='1')
   for key in ['DISPLAY','WAYLAND_DISPLAY','SWAYSOCK','HYPRLAND_INSTANCE_SIGNATURE']:env.pop(key,None)
   (root/'sway.conf').write_text(f'output * mode {round(1000*float(a.scale))}x{round(500*float(a.scale))}\n')
   processes=[]
@@ -89,6 +112,7 @@ def main():
      time.sleep(.1)
     assert state and state['lowReady'] and state['highReady'],state
     assert state['widgets']==state['controls'],state
+    assert state['consumers'] >= 3 and state['updates'] > 0,state
     time.sleep(.4)
     for phase in ['normal','hover','focus','pressed']:
      if phase=='hover':ipc('hover')

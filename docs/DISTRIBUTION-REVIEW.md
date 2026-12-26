@@ -20,7 +20,7 @@ Este roteiro complementa o [registro de terceiros](../THIRD_PARTY.md). Ele disti
 | Recursos gráficos e áudio | Registre a origem e a permissão para cada conjunto de ícones, cursores, fundos, sons e toques. A licença de um conversor ou tema não resolve automaticamente os direitos de todas as artes incluídas. |
 | Configurações pessoais | Confira os arquivos adicionados ao índice e os destinos dos links simbólicos. Exclua cópias privadas, credenciais, caches, configurações pessoais e capturas não destinadas à publicação. |
 
-O contorno de `GlassRim.qml` usa `shell/src/assets/shaders/grxframe.frag.qsb`. A fonte correspondente ainda precisa ser localizada e os termos de redistribuição verificados. A compilação de `splitglass.frag` agora usa o manifesto de shaders. A revisão removeu os binários sem consumidores de `lgxframe` e `vertex.vert`, além das variantes antigas de chuva, desfoque e vidro que a shell não carregava. Os efeitos de clima continuam em `assets/shaders/weather` e o vidro ativo mantém os caminhos registrados no manifesto.
+O contorno de `GlassRim.qml` é compilado de [rim.frag](../shell/shaders/rim.frag) pelo [manifesto](../shell/shaders.json). O nome de saída `assets/shaders/grxframe.frag.qsb` foi mantido para o carregador. O teste de distribuição rejeita binários QSB em `shell/src/assets/shaders` e compara os arquivos instalados com as saídas declaradas. A compilação de `splitglass.frag` agora usa o manifesto de shaders. A revisão removeu os binários sem consumidores de `lgxframe` e `vertex.vert`, além das variantes antigas de chuva, desfoque e vidro que a shell não carregava. Os efeitos de clima continuam em `assets/shaders/weather` e o vidro ativo mantém os caminhos registrados no manifesto.
 
 ## Testes reproduzíveis
 
