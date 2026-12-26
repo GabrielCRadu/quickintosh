@@ -476,3 +476,17 @@ A comparação integral detectou os novos PNGs em todos os 200 quadros. Fora dos
 Passaram os 220 testes e as operações de instalação limpa, atualização e restauração em diretórios temporários. Os 44 shaders compilados permaneceram idênticos.
 
 No tema escuro a 150%, a cena avançou a letra a cada 25 capturas. Medimos 600 intervalos entre retornos de `grabToImage` por pacote, descartando 50 por execução e invertendo a ordem na segunda série. A mediana caiu de 21 para 20 ms e a média de 23,56 para 21,01 ms. O percentil 95 subiu de 34 para 36 ms. A variação entre execuções não permite excluir uma regressão nos quadros mais lentos.
+
+## Wi-Fi e inventário de arquivos em c3b1d86c
+
+A referência anterior à troca do serviço é o commit `c3b1d86c4842cd84054710c2f3565253cd424277`. O SHA-256 de `NetworkManager.qml` era `db8a7b260705176c611f70b5396ba24b09bf16c746f56d508b8d59f89b751b75`. O manifesto de imagens da referência tem SHA-256 `b4ef696e2cdd4e82760cd2fe0f4900b44799c415ea1349a55adeae1c2906eac0`.
+
+O serviço passa a indexar pontos de acesso por SSID. A rede ativa tem prioridade sobre sinais mais fortes com o mesmo nome. A atualização reaproveita os objetos da lista e descarta respostas de detalhes que chegam depois da troca de seleção. Uma falha de conexão preserva o perfil salvo. A exclusão exige a ação de esquecer a rede.
+
+A cena `WifiReview` usa o painel da Central de Controle em modo de prévia. Foram idênticas as 160 capturas de conexão, troca de rede, ausência de conexão e rádio desligado, nos temas claro e escuro e escalas de 100%, 125%, 150% e 200%. Os cinco pontos de cada transição de 250 ms correspondem a 0, 63, 125, 188 e 250 ms. A página dos Ajustes não entrou nessa comparação.
+
+Em seis lotes de 40 atualizações por tamanho, com dois pontos por SSID e endereços escapados, as medianas por lote passaram de 11 para 8,5 ms com 10 redes, de 135 para 51 ms com 80 e de 800,5 para 174 ms com 240. A medição cobre a atualização da lista em memória. Os testes de conexão usaram serviços simulados, sem avaliar hardware, autenticação real ou latência de rede.
+
+A opção `--repository --all-files` de `tools/reviews/source_inventory.py` compara arquivos regulares, excluindo links simbólicos dos dois lados. Na referência, havia 21.748 arquivos iguais aos da árvore `6e8f51b8`, incluindo 21.122 do tema de ícones do desktop. Na árvore `a4144b3d`, os cinco resultados eram duas licenças, dois arquivos vazios e um ícone do tema. A igualdade de conteúdo não estabelece autoria. A busca também não identifica adaptações por si só. Os avisos de procedência permanecem.
+
+Passaram 233 testes no ambiente isolado, além de `node tests/test_network_snapshot.cjs`. O pacote passou pela instalação limpa, atualização e restauração em diretórios temporários. Os 44 shaders compilados ficaram idênticos aos da referência.

@@ -30,6 +30,7 @@ MENU_STEPS = (0, 25, 50, 75, 'browser', 'chat', 'design', 'fallback', 'ide', 'im
 
 
 SCENES = {
+    'WifiReview': tuple(f'{mode}-{t}' for mode in ('on', 'switch', 'idle', 'off') for t in range(0, 101, 25)),
     'ForecastSymbolsReview': tuple(range(0, 101, 25)),
     'InstallerWindowReview': ('install', *(f'switch-{t}' for t in range(0, 101, 25)), 'update', 'doctor',
                               'tools', 'uninstall', 'about', 'back', 'forward', 'filter', 'empty', 'branch'),
@@ -80,7 +81,7 @@ def capture(source, output, scale, plugins, scene, steps):
         subprocess.run(['ffmpeg', '-nostdin', '-loglevel', 'error', '-f', 'lavfi', '-i',
                         'color=c=0x2080ee:s=320x180:r=24:d=2', '-an', '-c:v', 'mpeg4',
                         str(output / 'preview clip.mp4')], check=True, timeout=10)
-    for theme in (('light', 'dark') if scene in ('InstallerWindowReview', 'ForecastSymbolsReview', 'RimReview', 'DateWidgetsReview', 'PlayerWidgetReview', 'TrackHeaderReview', 'CachedCueReview', 'CueReview', 'LockGlassReview', 'MediaBackdropReview', 'PlacementReview', 'WeatherReview', 'MediaButtonsReview', 'WidgetSymbolsReview', 'PlaybackReview', 'AlbumReview', 'TransportReview', 'GlassReview', 'DashboardReview', 'ChatReview', 'InstallerReview', 'BackdropReview', 'MenuReview', 'EditorReview', 'TitleReview', 'GlowReview') else ('both',)):
+    for theme in (('light', 'dark') if scene in ('WifiReview', 'InstallerWindowReview', 'ForecastSymbolsReview', 'RimReview', 'DateWidgetsReview', 'PlayerWidgetReview', 'TrackHeaderReview', 'CachedCueReview', 'CueReview', 'LockGlassReview', 'MediaBackdropReview', 'PlacementReview', 'WeatherReview', 'MediaButtonsReview', 'WidgetSymbolsReview', 'PlaybackReview', 'AlbumReview', 'TransportReview', 'GlassReview', 'DashboardReview', 'ChatReview', 'InstallerReview', 'BackdropReview', 'MenuReview', 'EditorReview', 'TitleReview', 'GlowReview') else ('both',)):
         render(source, output, scale, plugins, scene, theme)
     check_frames(output, scale, scene, steps)
 
@@ -346,6 +347,12 @@ def check_frames(output, scale, scene, steps):
                         frames.add(hashlib.sha256(frame.tobytes()).digest())
                 if len(frames) != 5:
                     raise ValueError(f'Stalled clock animation: {theme} {mode}')
+        return
+    if scene == 'WifiReview':
+        for theme in ('light', 'dark'):
+            for mode in ('on', 'off'):
+                if len({(output / f'{theme}-{mode}-{step}.png').read_bytes() for step in range(0, 101, 25)}) < 3:
+                    raise ValueError(f'Stalled Wi-Fi switch in {theme} {mode}')
         return
     if scene == 'PlayerWidgetReview':
         for theme in ('light', 'dark'):
