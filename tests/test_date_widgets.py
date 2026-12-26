@@ -98,3 +98,69 @@ Scope {
 }''')
             self.assertIn("DATES_OK", output)
             self.assertNotRegex(output, "TypeError|ReferenceError|Binding loop|failed step|Unable to assign")
+
+    def test_expanded_calendar(self):
+        with tempfile.TemporaryDirectory() as directory:
+            app = Path(directory)
+            original = SOURCE / "ui/topbar/notch/dashboard/CalendarExpanded.qml"
+            (app / original.name).write_text(original.read_text().replace(
+                "today: new Date()", "today: new Date(2024, 1, 29)"))
+            (app / "CtrlButton.qml").write_text(
+                "import QtQuick\nItem { property string icon; property int size; signal clicked() }")
+            services = app / "services"
+            services.mkdir()
+            for name, body in {
+                "I18n": 'property string lang: "pt_BR"; function tr(text) { return text }',
+                "Theme": 'property color accent: "blue"',
+                "CalendarState": "property bool available: true; property var events: []",
+            }.items():
+                (services / (name + ".qml")).write_text("pragma Singleton\nimport QtQuick\nQtObject {" + body + "}")
+            (services / "qmldir").write_text("".join(
+                f"singleton {path.stem} {path.name}\n" for path in services.glob("*.qml")))
+            output = qml.Interface.run_qml(self, directory, '''import QtQuick
+import Quickshell
+Scope {
+    CalendarExpanded { id: month; width: 800; height: 220 }
+    function leaves(item, result) {
+        if (item instanceof Text && /^[0-9]{1,2}$/.test(item.text)) result.push(item)
+        for (const child of item.children) leaves(child, result)
+    }
+    function verify(offset) {
+        month.monthOffset = offset
+        const start = new Date(2024, 1 + offset, 1)
+        const end = new Date(2024, 2 + offset, 0)
+        const cursor = new Date(start)
+        while (cursor.getDay() !== 1) cursor.setDate(cursor.getDate() - 1)
+        const labels = []
+        leaves(month, labels)
+        if (labels.length !== 7 * month.rows) return false
+        for (const label of labels) {
+            if (+label.text !== cursor.getDate() ||
+                label.font.bold !== (cursor.getTime() === month.today.getTime())) return false
+            cursor.setDate(cursor.getDate() + 1)
+        }
+        cursor.setDate(cursor.getDate() - 1)
+        const limit = new Date(end)
+        limit.setDate(limit.getDate() + 7)
+        return cursor.getDay() === 0 && cursor >= end && cursor < limit
+    }
+    Timer {
+        running: true
+        interval: 80
+        onTriggered: {
+            for (let offset = -48; offset <= 48; ++offset) {
+                if (!verify(offset)) { console.error("Incorrect month", offset); Qt.exit(2); return }
+            }
+            for (let batch = 0; batch < 7; ++batch) {
+                const start = Date.now()
+                for (let k = -18; k < 18; ++k) month.monthOffset = k
+                console.log("MONTHS", Date.now() - start)
+            }
+            Qt.quit()
+        }
+    }
+}''')
+            timings = [int(line.split()[-1]) for line in output.splitlines() if "MONTHS " in line]
+            self.assertEqual(len(timings), 7, output[-500:])
+            self.assertNotRegex(output, "TypeError|ReferenceError|Binding loop|Unable to assign")
+            print("Calendar navigation (ms)", timings[1:])

@@ -3,241 +3,191 @@ import QtQuick.Layouts
 import qs.services
 
 Item {
-    id: root
-
+    id: calendar
     signal closeRequested()
-
     property int monthOffset: 0
-
     readonly property date today: new Date()
-    readonly property date shown: new Date(root.today.getFullYear(), root.today.getMonth() + root.monthOffset, 1)
-    readonly property int firstOffset: (root.shown.getDay() + 6) % 7
-    readonly property int daysInMonth: new Date(root.shown.getFullYear(), root.shown.getMonth() + 1, 0).getDate()
-    readonly property int rows: Math.ceil((root.firstOffset + root.daysInMonth) / 7)
-    readonly property var weekdays: ["L", "M", "M", "J", "V", "S", "D"]
+    readonly property var page: monthPage(today, monthOffset)
+    readonly property int rows: page.weeks
     readonly property var events: CalendarState.available ? CalendarState.events.slice(0, 4) : []
-    readonly property string monthTitle: {
-        var n = Qt.locale(I18n.lang).monthName(root.shown.getMonth(), Locale.LongFormat)
-        return n.charAt(0).toUpperCase() + n.slice(1)
+    readonly property color muted: "#8A8A8A"
+    readonly property color weekend: "#EC4899"
+
+    // Use civil day numbers. Adding 24-hour intervals across a DST change can skip a date.
+    function monthPage(anchor, offset) {
+        const year = anchor.getFullYear()
+        const month = anchor.getMonth() + offset
+        const start = new Date(year, month, 1)
+        const previous = new Date(year, month, 0).getDate()
+        const count = new Date(year, month + 1, 0).getDate()
+        const padding = start.getDay() || 7
+        return {
+            year: start.getFullYear(), month: start.getMonth(),
+            previous: previous, first: 2 - padding, last: count,
+            weeks: Math.ceil((padding - 1 + count) / 7),
+            highlight: offset === 0 ? anchor.getDate()
+                : offset === 1 ? anchor.getDate() - previous
+                : offset === -1 ? count + anchor.getDate() : null
+        }
     }
 
-    component Divider: Rectangle {
+    component Caption: Text {
+        font { family: "SF Pro Text"; pixelSize: 12 }
+        color: "white"
+    }
+    component Rule: Rectangle {
+        color: "#262626"
         Layout.preferredWidth: 1
         Layout.fillHeight: true
         Layout.topMargin: 4
         Layout.bottomMargin: 4
-        color: "#262626"
     }
-
-    component NavButton: Item {
-        id: nav
-        property string label: ""
-        property bool pill: false
-        signal clicked()
-
-        implicitWidth: navText.implicitWidth + (nav.pill ? 16 : 8)
+    component Move: Rectangle {
+        id: control
+        required property string label
+        required property int delta
         implicitHeight: 24
-
-        Rectangle {
-            anchors.fill: parent
-            radius: 12
-            color: nav.pill ? "#1F1F1F" : "transparent"
-        }
-        Text {
-            id: navText
+        implicitWidth: title.implicitWidth + (delta ? 8 : 16)
+        color: delta ? "transparent" : "#1F1F1F"
+        radius: height / 2
+        Caption {
+            id: title
+            text: control.label
+            font.pixelSize: control.delta ? 18 : 12
             anchors.centerIn: parent
-            text: nav.label
-            color: "#FFFFFF"
-            font.pixelSize: nav.pill ? 12 : 18
-            font.family: "SF Pro Text"
         }
         MouseArea {
-            anchors.fill: parent
             cursorShape: Qt.PointingHandCursor
-            onClicked: nav.clicked()
+            anchors.fill: parent
+            onClicked: calendar.monthOffset = control.delta ? calendar.monthOffset + control.delta : 0
         }
+    }
+
+    component Side: ColumnLayout {
+        required property int extent
+        Layout.preferredWidth: extent
+        Layout.maximumWidth: extent
+        Layout.fillWidth: false
+        Layout.fillHeight: true
     }
 
     RowLayout {
-        anchors.fill: parent
-        anchors.margins: 8
         spacing: 14
-
-        ColumnLayout {
-            Layout.preferredWidth: 170
-            Layout.maximumWidth: 170
-            Layout.fillWidth: false
-            Layout.fillHeight: true
+        anchors { fill: parent; margins: 8 }
+        Side {
+            extent: 170
             spacing: 2
-
             Item { Layout.fillHeight: true }
-
-            Text {
-                Layout.fillWidth: true
-                text: root.monthTitle
-                color: "#FFFFFF"
-                font.pixelSize: 28
-                font.bold: true
-                font.family: "SF Pro Text"
+            Caption {
+                text: {
+                    const name = Qt.locale(I18n.lang).monthName(calendar.page.month, Locale.LongFormat)
+                    return name.slice(0, 1).toUpperCase() + name.slice(1)
+                }
+                font { bold: true; pixelSize: 28 }
                 elide: Text.ElideRight
+                Layout.fillWidth: true
             }
-            Text {
-                text: root.shown.getFullYear()
-                color: "#8A8A8A"
-                font.pixelSize: 15
-                font.family: "SF Pro Text"
-            }
-
+            Caption { text: calendar.page.year; font.pixelSize: 15; color: calendar.muted }
             RowLayout {
-                Layout.topMargin: 8
                 spacing: 4
-
-                NavButton { label: I18n.tr("‹"); onClicked: root.monthOffset -= 1 }
-                NavButton { label: I18n.tr("Aujourd'hui"); pill: true; onClicked: root.monthOffset = 0 }
-                NavButton { label: I18n.tr("›"); onClicked: root.monthOffset += 1 }
+                Layout.topMargin: 8
+                Move { delta: -1; label: I18n.tr("‹") }
+                Move { delta: 0; label: I18n.tr("Aujourd'hui") }
+                Move { delta: 1; label: I18n.tr("›") }
             }
-
             Item { Layout.fillHeight: true }
         }
-
-        Divider {}
-
+        Rule {}
         Item {
-            id: gridArea
+            id: table
             Layout.fillWidth: true
-            Layout.preferredWidth: 1
             Layout.fillHeight: true
-
-            readonly property real cellH: gridArea.height / (root.rows + 1)
-
+            Layout.preferredWidth: 1
+            readonly property real line: height / (1 + calendar.rows)
+            readonly property real column: width / 7
             Row {
-                id: header
-                anchors.left: parent.left
-                anchors.right: parent.right
-                anchors.top: parent.top
-                height: gridArea.cellH
-
                 Repeater {
-                    model: root.weekdays
-
-                    delegate: Item {
-                        required property string modelData
+                    model: ["L", "M", "M", "J", "V", "S", "D"]
+                    Item {
+                        id: heading
                         required property int index
-                        width: header.width / 7
-                        height: header.height
-
-                        Text {
+                        required property string modelData
+                        width: table.column
+                        height: table.line
+                        Caption {
+                            text: heading.modelData
+                            font { pixelSize: 11; bold: true }
+                            color: heading.index < 5 ? calendar.muted : calendar.weekend
                             anchors.centerIn: parent
-                            text: parent.modelData
-                            color: parent.index >= 5 ? "#EC4899" : "#8A8A8A"
-                            font.pixelSize: 11
-                            font.bold: true
-                            font.family: "SF Pro Text"
                         }
                     }
                 }
             }
-
             Grid {
-                id: grid
-                anchors.left: parent.left
-                anchors.right: parent.right
-                anchors.top: header.bottom
-                anchors.bottom: parent.bottom
+                y: table.line
                 columns: 7
-
                 Repeater {
-                    model: root.rows * 7
-
-                    delegate: Item {
-                        id: cell
+                    model: 7 * calendar.rows
+                    Item {
+                        id: day
                         required property int index
-                        readonly property date cellDate: new Date(root.shown.getFullYear(), root.shown.getMonth(), 1 - root.firstOffset + cell.index)
-                        readonly property bool inMonth: cell.cellDate.getMonth() === root.shown.getMonth()
-                        readonly property bool isToday: cell.cellDate.toDateString() === root.today.toDateString()
-                        readonly property bool isWeekend: (cell.index % 7) >= 5
-
-                        width: grid.width / 7
-                        height: gridArea.cellH
-
+                        readonly property int number: calendar.page.first + index
+                        readonly property bool selected: number === calendar.page.highlight
+                        readonly property bool adjacent: number < 1 || number > calendar.page.last
+                        width: table.column
+                        height: table.line
                         Rectangle {
-                            anchors.centerIn: parent
-                            width: Math.min(parent.height, 24)
+                            visible: day.selected
+                            color: Theme.accent
+                            width: Math.min(24, table.line)
                             height: width
                             radius: width / 2
-                            color: Theme.accent
-                            visible: cell.isToday
-                        }
-                        Text {
                             anchors.centerIn: parent
-                            text: cell.cellDate.getDate()
-                            color: cell.isToday ? "#FFFFFF" : (!cell.inMonth ? "#4A4A4A" : (cell.isWeekend ? "#EC4899" : "#FFFFFF"))
-                            font.pixelSize: 12
-                            font.bold: cell.isToday
-                            font.family: "SF Pro Text"
+                        }
+                        Caption {
+                            text: day.number < 1 ? calendar.page.previous + day.number
+                                : day.number > calendar.page.last ? day.number - calendar.page.last : day.number
+                            font.bold: day.selected
+                            color: day.selected ? "white" : day.adjacent ? "#4A4A4A"
+                                : day.index % 7 < 5 ? "white" : calendar.weekend
+                            anchors.centerIn: parent
                         }
                     }
                 }
             }
         }
-
-        Divider {}
-
-        ColumnLayout {
-            Layout.preferredWidth: 190
-            Layout.maximumWidth: 190
-            Layout.fillWidth: false
-            Layout.fillHeight: true
+        Rule {}
+        Side {
+            extent: 190
             spacing: 6
-
             RowLayout {
                 Layout.fillWidth: true
-
-                Text {
-                    text: I18n.tr("Agenda")
-                    color: "#8A8A8A"
-                    font.pixelSize: 12
-                    font.bold: true
-                    font.family: "SF Pro Text"
-                }
+                Caption { color: calendar.muted; font.bold: true; text: I18n.tr("Agenda") }
                 Item { Layout.fillWidth: true }
                 CtrlButton {
-                    icon: "notch/minimize-2.svg"
                     size: 14
-                    onClicked: root.closeRequested()
+                    icon: "notch/minimize-2.svg"
+                    onClicked: calendar.closeRequested()
                 }
             }
-
-            Text {
-                Layout.fillWidth: true
-                visible: root.events.length === 0
-                text: I18n.tr("Rien de prévu aujourd'hui")
+            Caption {
                 color: "#C0C0C0"
-                font.pixelSize: 12
-                font.family: "SF Pro Text"
+                text: I18n.tr("Rien de prévu aujourd'hui")
+                visible: !calendar.events.length
                 elide: Text.ElideRight
+                Layout.fillWidth: true
             }
-
             Repeater {
-                model: root.events
-
-                delegate: Item {
+                model: calendar.events
+                Caption {
                     required property var modelData
+                    text: [modelData.time, modelData.title].join("  ")
+                    verticalAlignment: Text.AlignVCenter
+                    elide: Text.ElideRight
                     Layout.fillWidth: true
-                    implicitHeight: 18
-
-                    Text {
-                        anchors.fill: parent
-                        text: parent.modelData.time + "  " + parent.modelData.title
-                        color: "#FFFFFF"
-                        font.pixelSize: 12
-                        font.family: "SF Pro Text"
-                        elide: Text.ElideRight
-                        verticalAlignment: Text.AlignVCenter
-                    }
+                    Layout.preferredHeight: 18
                 }
             }
-
             Item { Layout.fillHeight: true }
         }
     }

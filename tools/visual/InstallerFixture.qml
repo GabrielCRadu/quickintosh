@@ -16,4 +16,14 @@ QtObject {
     function openPath(path) { action = path }
     function doctor() { action = "doctor" }
     function update() { action = "update" }
+    property bool planBusy: false
+    property var plan: null
+    property int missing: 2
+    property string depsLog: ""
+    property string depsResult: ""
+    property bool depsRunning: false
+    property var groups: [{name: "System", pkgs: ["installed", "skipped", "alpha", "beta"]},
+                          {name: "Desktop", pkgs: ["package-with-a-long-name-".repeat(4)]}]
+    function stateOf(name) { return name }
+    function installDeps() { action = "install"; depsRunning = true }
 }

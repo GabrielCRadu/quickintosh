@@ -40,6 +40,8 @@ SCENES = {
     'RimReview': tuple(range(0, 101, 25)),
     'LockGlassReview': tuple(range(0, 101, 25)),
     'CueReview': tuple(f'{mode}-{t}' for mode in ('open', 'advance', 'side', 'plain') for t in range(0, 101, 25)),
+    'CalendarAndDepsReview': ('intro', 'busy', 'error', 'groups', 'unsupported', 'ready', 'current',
+                              'cancelled', 'failed', 'remaining', 'done', *(f'run-{t}' for t in range(0, 101, 25))),
     'DateWidgetsReview': tuple(f'{mode}-{t}' for mode in ('tick', 'midnight', 'events') for t in range(0, 101, 25)),
     'PlayerWidgetReview': ('idle-0', *(f'{mode}-{t}' for mode in ('play', 'captions', 'return') for t in range(0, 101, 25)), 'seek-0'),
     'TrackHeaderReview': tuple(f'{mode}-{t}' for mode in ('title', 'expand', 'artist', 'collapse') for t in range(0, 101, 25)),
@@ -84,7 +86,7 @@ def capture(source, output, scale, plugins, scene, steps):
         subprocess.run(['ffmpeg', '-nostdin', '-loglevel', 'error', '-f', 'lavfi', '-i',
                         'color=c=0x2080ee:s=320x180:r=24:d=2', '-an', '-c:v', 'mpeg4',
                         str(output / 'preview clip.mp4')], check=True, timeout=10)
-    for theme in (('light', 'dark') if scene in ('ThemeReview', 'WifiDialogsReview', 'WifiReview', 'InstallerWindowReview', 'ForecastSymbolsReview', 'RimReview', 'DateWidgetsReview', 'PlayerWidgetReview', 'TrackHeaderReview', 'CachedCueReview', 'CueReview', 'LockGlassReview', 'MediaBackdropReview', 'PlacementReview', 'WeatherReview', 'MediaButtonsReview', 'WidgetSymbolsReview', 'PlaybackReview', 'AlbumReview', 'TransportReview', 'GlassReview', 'DashboardReview', 'ChatReview', 'InstallerReview', 'BackdropReview', 'MenuReview', 'EditorReview', 'TitleReview', 'GlowReview') else ('both',)):
+    for theme in (('light', 'dark') if scene in ('CalendarAndDepsReview', 'ThemeReview', 'WifiDialogsReview', 'WifiReview', 'InstallerWindowReview', 'ForecastSymbolsReview', 'RimReview', 'DateWidgetsReview', 'PlayerWidgetReview', 'TrackHeaderReview', 'CachedCueReview', 'CueReview', 'LockGlassReview', 'MediaBackdropReview', 'PlacementReview', 'WeatherReview', 'MediaButtonsReview', 'WidgetSymbolsReview', 'PlaybackReview', 'AlbumReview', 'TransportReview', 'GlassReview', 'DashboardReview', 'ChatReview', 'InstallerReview', 'BackdropReview', 'MenuReview', 'EditorReview', 'TitleReview', 'GlowReview') else ('both',)):
         render(source, output, scale, plugins, scene, theme)
     check_frames(output, scale, scene, steps)
 
@@ -159,8 +161,20 @@ def render(source, output, scale, plugins, scene, theme):
             if scene == 'DashboardReview' and item.name == 'services':
                 from dashboard_fixture import prepare
                 prepare(source, app)
-            elif scene == 'DateWidgetsReview' and item.name == 'services':
+            elif scene == 'CalendarAndDepsReview' and item.name == 'ui':
+                name = 'CalendarExpanded.qml'
+                origin, target = fixture_directory(source, app, ('ui', 'topbar', 'notch', 'dashboard', name))
+                content, count = re.subn(r'today: new Date\(\)', 'today: CalendarState.queryStart',
+                                         (origin / name).read_text())
+                if count != 1:
+                    raise ValueError('Cannot pin the date of the expanded calendar')
+                (target / name).write_text(content)
+            elif scene in ('DateWidgetsReview', 'CalendarAndDepsReview') and item.name == 'services':
                 _, services = fixture_directory(source, app, ('services', 'CalendarState.qml'))
+                if scene == 'CalendarAndDepsReview':
+                    state = services / 'InstallerState.qml'
+                    state.unlink()
+                    state.write_bytes(Path(__file__).with_name('InstallerFixture.qml').read_bytes())
                 (services / 'CalendarState.qml').write_text('''pragma Singleton
 import QtQuick
 import Quickshell
@@ -285,7 +299,7 @@ def check_frames(output, scale, scene, steps):
                     red = image.getpixel((446 * scale // 100, y * scale // 100))[0]
                     if abs((red - background) / (ink - background) - expected) > .02:
                         raise ValueError(f'Incorrect edge opacity in {frame} at {y}: {red}')
-            w, h = (800, 680) if scene == 'InstallerReview' else (480, 560)
+            w, h = (800, 680) if scene in ('InstallerReview', 'CalendarAndDepsReview') else (480, 560)
             if scene == "WifiDialogsReview":
                 w, h = 600, 720
             if scene == "WifiReview":
@@ -474,6 +488,12 @@ def check_frames(output, scale, scene, steps):
             states = [(output / f'{theme}-{step}.png').read_bytes() for step in steps]
             if len(set(states[1:6])) != 5 or len(set(states[10:11] + states[13:15])) != 3:
                 raise ValueError(f'Missing navigation transition or search in {theme}')
+        return
+    if scene == 'CalendarAndDepsReview':
+        for theme in ('light', 'dark'):
+            states = [(output / f'{theme}-{step}.png').read_bytes() for step in steps]
+            if len(set(states[:11])) != 11 or len(set(states[11:])) < 4:
+                raise ValueError(f'Missing calendar or installer states in {output}')
         return
     if scene == 'InstallerReview':
         for theme in ('light', 'dark'):

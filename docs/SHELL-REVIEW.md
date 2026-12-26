@@ -577,3 +577,23 @@ Na triagem contra os mesmos 309 arquivos do Lickintosh e 128 do MacShell, o bloc
 As 40 capturas da abertura do chat foram idênticas pixel a pixel nos temas claro e escuro, a 100%, 125%, 150% e 200% de escala, nos pontos 0%, 25%, 50%, 75% e 100% da animação. A mediana de 18 lotes de 20.000 leituras de chave em memória, descartado o aquecimento de cada cenário, ficou em 9 ms nos dois pacotes. Essa medição não inclui a latência do cofre nem a inferência de modelos.
 
 A compilação Arch passou, os 44 shaders permaneceram idênticos e os 259 testes selecionados passaram. A instalação limpa, a atualização e a reversão em diretórios temporários preservaram as preferências, incluindo `ai.json`.
+
+## Calendário expandido e instalação guiada em a06a4f53
+
+A referência é `a06a4f536ee05dc77d2a169b6df447db940e8f7b`. Os arquivos originais e as capturas da cena `CalendarAndDepsReview` foram registrados antes da alteração.
+
+| Arquivo | SHA-256 |
+| --- | --- |
+| `CalendarExpanded.qml` | `74d676f88c60b5f8967f6c0152b8a6000de5fe6e2f03442c479628b8cb60f6fc` |
+| `DepsStepper.qml` | `bce2d06ae3a37164ae6035f4503d5be2778cf591f70c110eb65e010f8288d451` |
+| Manifesto das 128 capturas | `31c6ef682a309ac8b76c6cf7b8b026f542597376ce63bd7783f35a6bec3c4f3f` |
+
+O calendário calcula o início, o fim e o destaque do mês uma vez por página. A grade usa números de dias civis, inclusive para as datas visíveis dos meses vizinhos. O teste percorre 97 meses em torno de 29 de fevereiro de 2024 e confere os números das células, o negrito da data atual e os limites das semanas. A cena inclui fevereiro de 2021 e setembro de 2024 para cobrir quatro e seis semanas, o limite de quatro compromissos e o fechamento da agenda.
+
+No instalador, as etapas têm nomes e uma única função controla o avanço. O estado dos pacotes determina a ação disponível. A cena usa um serviço simulado e verifica os botões de retorno, avanço, instalação e reinício, a passagem ao resumo após sucesso e o bloqueio durante a instalação. Exercita também plano ausente, distribuição sem instalação automática, cancelamento, falha com log longo e resumo com pendências.
+
+Na comparação com o Lickintosh, os blocos de 78 e 99 linhas normalizadas deram lugar a uma única sequência de quatro propriedades de layout do separador do calendário. São a largura de 1, o preenchimento vertical e as margens de 4. A triagem não encontrou correspondências nesses dois arquivos contra o MacShell. Os demais componentes ainda exigem análise de procedência.
+
+Os 128 quadros do pacote compilado foram idênticos pixel a pixel nos temas claro e escuro, em escalas de 100%, 125%, 150% e 200%. A barra de progresso foi amostrada a 0%, 25%, 50%, 75% e 100% do ciclo de 1.100 ms. Foram preservadas as 27 chaves literais de tradução dos dois arquivos.
+
+Em seis lotes isolados de 36 mudanças de mês após aquecimento, a mediana passou de 322,5 ms para 130 ms. O teste mede a atualização síncrona dos componentes, sem esperar pela GPU. Passaram os 260 testes selecionados, a compilação Arch, a instalação limpa, a atualização e a reversão em diretórios temporários. Os 44 shaders permaneceram idênticos.
