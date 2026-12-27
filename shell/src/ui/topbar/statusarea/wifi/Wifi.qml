@@ -40,8 +40,9 @@ Item {
         layer.textureSize: Qt.size(Math.ceil(width*Screen.devicePixelRatio*4), Math.ceil(height*Screen.devicePixelRatio*4))
 
         source: "../../../../assets/icons/wifi/" + networkIcon
-        width: root.iconSize
-        height: root.iconSize
+        width: root.iconSize * MenuBarMetrics.wifiSize / MenuBarMetrics.controlIconSize
+        height: width
+        anchors.verticalCenterOffset: -width * 2 / 96
         anchors.centerIn: parent
         smooth: true
             layer.enabled:true

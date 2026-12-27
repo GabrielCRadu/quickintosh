@@ -3,7 +3,6 @@ import QtQuick
 import "../../../island-shelf"
 import QtQuick.Layouts
 import QtQuick.Controls
-import QtQuick.VectorImage
 import QtQuick.Effects
 import Quickshell
 import qs.components
@@ -111,7 +110,7 @@ GridLayout {
             anchors.centerIn: parent
             width: MenuBarMetrics.controlIconSize
             height: MenuBarMetrics.controlIconSize
-            source: Qt.resolvedUrl(Quickshell.shellDir + "/assets/icons/display-sun.svg")
+            source: Qt.resolvedUrl(Quickshell.shellDir + "/assets/control-gallery/sun.png")
             sourceSize: Qt.size(256, 256)
             fillMode: Image.PreserveAspectFit
             smooth: true
@@ -153,7 +152,7 @@ GridLayout {
         Layout.alignment:Qt.AlignVCenter
         visible:(ShellConfig.options.topbar.volumeVisible && (!ShellConfig.options.topbar.soundActiveOnly || AudioActivity.busy))
         MouseArea{anchors.fill:parent;onClicked:root.toggleVolume(parent.mapToItem(null,parent.width/2,0).x)}
-        BarMenuHighlight{active:Panels.volumeOpened}
+        BarMenuHighlight { active: Panels.volumeOpened; width: parent.width }
         Volume {
             id: volumeIcon
             z:1;anchors.centerIn:parent
@@ -181,7 +180,7 @@ GridLayout {
         ConnectionIcon {
             anchors.centerIn: parent
             icon: "ethernet.png"
-            size: MenuBarMetrics.controlIconSize
+            size: MenuBarMetrics.symbolHeight
             color: TopBarStyle.colorFor(QsWindow.window ? QsWindow.window.screen : null,"right")
             opacity: Wired.first?.connected || Wired.cableError ? 1 : 0.4
             anchors.horizontalCenterOffset: Wired.cableError ? -2 : 0
@@ -215,11 +214,23 @@ GridLayout {
         Accessible.name: I18n.tr("Notifications")
         BarMenuHighlight { active: Panels.notifCenterOpened }
 
-        CFVI {
+        Image {
             anchors.centerIn: parent
-            icon: "notch/bell.svg"
-            size: MenuBarMetrics.controlIconSize
-            color: TopBarStyle.colorFor(QsWindow.window ? QsWindow.window.screen : null, "right")
+            width: MenuBarMetrics.controlIconSize
+            height: width
+            source: Quickshell.shellDir + "/assets/control-gallery/bell.png"
+            fillMode: Image.PreserveAspectFit
+            smooth: true
+            mipmap: true
+            layer.enabled: true
+            layer.smooth: true
+            layer.mipmap: true
+            layer.textureSize: Qt.size(Math.ceil(width*Screen.devicePixelRatio*4), Math.ceil(height*Screen.devicePixelRatio*4))
+            layer.effect: ShaderEffect {
+                property var source
+                property color tint: TopBarStyle.colorFor(QsWindow.window?.screen ?? null, "right")
+                fragmentShader: Quickshell.shellDir + "/components/bar-tint.frag.qsb"
+            }
         }
 
         Rectangle {
@@ -312,7 +323,7 @@ GridLayout {
             anchors.centerIn: parent
             anchors.horizontalCenterOffset:-controlCenterButton.extra/2
             width:MenuBarMetrics.controlIconSize;height:MenuBarMetrics.controlIconSize
-            source:Qt.resolvedUrl(Quickshell.shellDir+"/assets/icons/controlcenter.svg")
+            source:Qt.resolvedUrl(Quickshell.shellDir+"/assets/icons/settings-png/controlcenter-menubar.png")
             sourceSize: Qt.size(256,256); fillMode:Image.PreserveAspectFit; smooth: true; mipmap: true
             layer.enabled: true;layer.smooth: true;layer.textureSize: Qt.size(Math.ceil(width*Screen.devicePixelRatio*4), Math.ceil(height*Screen.devicePixelRatio*4))
             layer.effect:ShaderEffect {property var source;property color tint:TopBarStyle.colorFor(QsWindow.window ? QsWindow.window.screen : null,"right");fragmentShader:Quickshell.shellDir+"/components/bar-tint.frag.qsb"}
@@ -331,8 +342,10 @@ GridLayout {
         property bool hovered: false
 
         Image {
-            anchors.centerIn:parent;width:MenuBarMetrics.controlIconSize;height:MenuBarMetrics.controlIconSize
-            source: Qt.resolvedUrl(Quickshell.shellDir + "/assets/icons/ai-assistance.svg")
+            anchors.centerIn: parent
+            width: MenuBarMetrics.assistantSize
+            height: width
+            source: Qt.resolvedUrl(Quickshell.shellDir + "/assets/icons/settings/menubar/ai.png")
             sourceSize: Qt.size(Math.ceil(width*Screen.devicePixelRatio*4), Math.ceil(height*Screen.devicePixelRatio*4))
             fillMode:Image.PreserveAspectFit; smooth: true; mipmap: true
         }
@@ -364,6 +377,7 @@ GridLayout {
         BarMenuHighlight{active:Panels.bluetoothOpened}
         Bluetooth {
             id: btIcon
+            iconSize: MenuBarMetrics.controlIconSize
             z:1;anchors.centerIn:parent
             MouseArea {
                 anchors.fill: parent
@@ -390,6 +404,7 @@ GridLayout {
         BarMenuHighlight{active:Panels.wifiOpened}
         Wifi {
             id: wifiIcon
+            iconSize: MenuBarMetrics.controlIconSize
             z:1;anchors.centerIn:parent
             MouseArea {
                 anchors.fill: parent

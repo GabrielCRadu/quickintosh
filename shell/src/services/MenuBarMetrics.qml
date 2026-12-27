@@ -26,6 +26,11 @@ QtObject {
     readonly property int controlHeight: 26
     readonly property int controlButtonWidth: 30
     readonly property int controlIconSize: 16
+    // Spotlight and Control Center use 218 of 256 pixels. Match their visible
+    // height, keeping padded image textures independent of the hit target.
+    readonly property int symbolHeight: Math.round(controlIconSize * 218 / 256)
+    readonly property int assistantSize: Math.round(symbolHeight * 256 / 138)
+    readonly property int wifiSize: Math.round(symbolHeight * 96 / 64)
     readonly property int controlPadding: 7
     readonly property int actionMenuWidth: 300
     readonly property int controlGap: 4

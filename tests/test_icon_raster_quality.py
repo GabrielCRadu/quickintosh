@@ -22,8 +22,8 @@ class RasterQuality(unittest.TestCase):
         return found
 
     def test_tinted_menu_bar_icons_oversample_their_layer(self):
-        for name, source in [('StatusArea.qml', 'search-menubar.png'), ('StatusArea.qml', 'controlcenter.svg'),
-                             ('StatusArea.qml', 'display-sun.svg'),
+        for name, source in [('StatusArea.qml', 'search-menubar.png'), ('StatusArea.qml', 'controlcenter-menubar.png'),
+                             ('StatusArea.qml', 'control-gallery/sun.png'), ('StatusArea.qml', 'control-gallery/bell.png'),
                              ('bluetooth/Bluetooth.qml', 'connections/bluetooth.png'), ('wifi/Wifi.qml', 'networkIcon')]:
             for block in self.icon(name, source):
                 with self.subTest(source=source):

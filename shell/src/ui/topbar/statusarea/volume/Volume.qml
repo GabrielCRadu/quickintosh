@@ -28,13 +28,14 @@ RowLayout {
 
     Item {
         id: _volBtn
-        width: 16
-        height: 16
+        width: MenuBarMetrics.controlIconSize
+        height: width
         Layout.alignment: Qt.AlignVCenter
 
         SoundLevelIcon {
             objectName:'menubar-sound-png'
-            anchors.fill:parent;size:16
+            anchors.fill: parent
+            size: muted ? MenuBarMetrics.symbolHeight : MenuBarMetrics.controlIconSize
             pixelAligned:true
             muted:root.muted || root.volume===0
             level:root.volume<.33 ? 'low':root.volume<.66 ? 'medium':'high'
@@ -46,7 +47,7 @@ RowLayout {
             anchors.margins: -4
             cursorShape: Qt.PointingHandCursor
             acceptedButtons:Qt.LeftButton | Qt.RightButton
-            onClicked: root.toggleVolume(_volBtn.mapToItem(null, _volBtn.width / 2, 0).x)
+            onClicked: root.toggleVolume(root.mapToItem(null, root.width / 2, 0).x)
         }
     }
 

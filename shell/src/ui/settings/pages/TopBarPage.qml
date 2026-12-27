@@ -35,6 +35,58 @@ ContentPage {
 
         readonly property var currentOrder: StatusAreaOrder.normalizeOrder(ShellConfig.options.topbar.itemOrder)
 
+        // Keep the Repeater stable until release so the pointer grab survives moves.
+        property int sourceIndex: -1
+        property int targetIndex: -1
+        property real pointerY: 0
+        property real offset: 0
+        property real grabY: 0
+        readonly property bool dragging: sourceIndex >= 0
+        property real step: 0
+        onCurrentOrderChanged: cancelDrag()
+        onVisibleChanged: if (!visible) cancelDrag()
+
+        function cancelDrag() {
+            sourceIndex = -1
+            targetIndex = -1
+            offset = 0
+        }
+
+        function updateDrag() {
+            if (!dragging || step <= 0) return
+            const row = rows.itemAt(sourceIndex)
+            const dy = row.mapFromItem(root, 0, pointerY).y - grabY
+            offset = Math.max(-sourceIndex * step, Math.min((rows.count - 1 - sourceIndex) * step, dy))
+            targetIndex = sourceIndex + Math.round(offset / step)
+        }
+
+        function releaseDrag(id, valid) {
+            const delta = targetIndex - sourceIndex
+            cancelDrag()
+            if (valid && delta) movePanelItem(id, delta)
+        }
+
+        Shortcut {
+            sequence: "Escape"
+            enabled: panelLayoutSection.dragging
+            onActivated: panelLayoutSection.cancelDrag()
+        }
+
+        Timer {
+            interval: 16
+            repeat: true
+            running: panelLayoutSection.dragging
+            onTriggered: {
+                const y = panelLayoutSection.pointerY
+                const speed = y < 32 ? -6 : y > root.height - 32 ? 6 : 0
+                if (!speed || (speed < 0 && panelLayoutSection.targetIndex === 0)
+                    || (speed > 0 && panelLayoutSection.targetIndex === rows.count - 1)) return
+                const view = root.contentItem
+                view.contentY = Math.max(0, Math.min(root.contentHeight - root.availableHeight, view.contentY + speed))
+                panelLayoutSection.updateDrag()
+            }
+        }
+
         function movePanelItem(id, delta) {
             ShellConfig.options.topbar.itemOrder = StatusAreaOrder.moveItem(panelLayoutSection.currentOrder, id, delta)
         }
@@ -49,7 +101,27 @@ ContentPage {
             }
         }
 
+        component MoveButton: TahoeButton {
+            required property string arrow
+            settingsAction: true
+            implicitWidth: 28
+            implicitHeight: 24
+            Image {
+                anchors.centerIn: parent
+                width: 14
+                height: 14
+                source: Quickshell.shellDir + "/assets/organizer/" + parent.arrow + ".png"
+                layer.enabled: true
+                layer.effect: ShaderEffect {
+                    property var source
+                    property color tint: Theme.textPrimary
+                    fragmentShader: Quickshell.shellDir + "/components/bar-tint.frag.qsb"
+                }
+            }
+        }
+
         Repeater {
+            id: rows
             model: panelLayoutSection.currentOrder
             delegate: Item {
                 id: orderRow
@@ -60,8 +132,43 @@ ContentPage {
                 Layout.fillWidth: true
                 implicitHeight: 40
 
-                RowLayout {
+                objectName: "panel-row-" + modelData
+                readonly property bool held: panelLayoutSection.sourceIndex === index
+                readonly property int shift: {
+                    const from = panelLayoutSection.sourceIndex
+                    const to = panelLayoutSection.targetIndex
+                    if (from < 0) return 0
+                    if (index > from && index <= to) return -1
+                    if (index < from && index >= to) return 1
+                    return 0
+                }
+                z: held ? 2 : 0
+
+                Rectangle {
                     anchors.fill: parent
+                    visible: panelLayoutSection.targetIndex === orderRow.index
+                    radius: 7
+                    color: Qt.alpha(Theme.accent, 0.16)
+                }
+
+                Rectangle {
+                    anchors.fill: rowContent
+                    anchors.leftMargin: -6
+                    anchors.rightMargin: -6
+                    visible: orderRow.held
+                    radius: 7
+                    color: Qt.tint(Theme.isLight ? "#ffffff" : "#252529", Qt.alpha(Theme.accent, 0.18))
+                }
+
+                RowLayout {
+                    id: rowContent
+                    width: parent.width
+                    height: parent.height
+                    y: orderRow.held ? panelLayoutSection.offset : orderRow.shift * panelLayoutSection.step
+                    Behavior on y {
+                        enabled: !orderRow.held && !SettingsPreferences.accessibility.reduceMotion
+                        NumberAnimation { duration: 120; easing.type: Easing.OutCubic }
+                    }
                     spacing: 10
 
                     Text {
@@ -73,25 +180,20 @@ ContentPage {
                         elide: Text.ElideRight
                     }
 
-                    TahoeButton {
-                        settingsAction: true
+                    MoveButton {
+                        id: upButton
+                        arrow: "arrow_upward"
                         objectName: "panel-move-up-" + orderRow.modelData
-                        text: "↑"
                         enabled: orderRow.index > 0
                         Accessible.name: I18n.tr("Move Up")
-                        implicitWidth: 28
-                        implicitHeight: 24
                         onClicked: panelLayoutSection.movePanelItem(orderRow.modelData, -1)
                     }
 
-                    TahoeButton {
-                        settingsAction: true
+                    MoveButton {
+                        arrow: "arrow_downward"
                         objectName: "panel-move-down-" + orderRow.modelData
-                        text: "↓"
                         enabled: orderRow.index < panelLayoutSection.currentOrder.length - 1
                         Accessible.name: I18n.tr("Move Down")
-                        implicitWidth: 28
-                        implicitHeight: 24
                         onClicked: panelLayoutSection.movePanelItem(orderRow.modelData, 1)
                     }
 
@@ -116,10 +218,38 @@ ContentPage {
                     }
                 }
 
-                Rectangle {
-                    anchors { left: parent.left; right: parent.right; bottom: parent.bottom }
-                    height: 1
-                    color: Theme.isLight ? "#10000000" : "#18ffffff"
+                MouseArea {
+                    width: upButton.x
+                    height: parent.height
+                    preventStealing: true
+                    cursorShape: orderRow.held ? Qt.ClosedHandCursor : Qt.OpenHandCursor
+                    property real startY: 0
+                    property bool armed: false
+                    onPressed: mouse => {
+                        startY = mouse.y
+                        armed = true
+                    }
+                    onPositionChanged: mouse => {
+                        if (!pressed) return
+                        if (armed && Math.abs(mouse.y - startY) >= Qt.styleHints.startDragDistance) {
+                            armed = false
+                            panelLayoutSection.step = rows.itemAt(1).y - rows.itemAt(0).y
+                            panelLayoutSection.grabY = startY
+                            panelLayoutSection.sourceIndex = orderRow.index
+                        }
+                        if (!orderRow.held) return
+                        panelLayoutSection.pointerY = mapToItem(root, mouse.x, mouse.y).y
+                        panelLayoutSection.updateDrag()
+                    }
+                    onReleased: mouse => {
+                        armed = false
+                        if (!orderRow.held) return
+                        const point = mapToItem(root, mouse.x, mouse.y)
+                        panelLayoutSection.pointerY = point.y
+                        panelLayoutSection.updateDrag()
+                        panelLayoutSection.releaseDrag(orderRow.modelData, root.contains(point))
+                    }
+                    onCanceled: panelLayoutSection.cancelDrag()
                 }
             }
         }

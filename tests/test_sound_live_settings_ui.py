@@ -38,7 +38,9 @@ fixture='''  (root/'.config/quickintosh/core').mkdir(parents=True,exist_ok=True)
 source=source.replace("  (app/'shell.qml').write_text(qml)",fixture+"  (app/'shell.qml').write_text(qml)")
 checks=audio.checks+'''    barResults=[]
     for mode,expected in [('dark','#17171a'),('light','#fafafa')]:
-     ipc('barMode',mode);time.sleep(.15);bar=json.loads(ipc('barState'));assert bar['color']==expected and bar['size']==14 and bar['opacity']==1 and bar['pixelAligned'] and not bar['mipmap'] and abs(bar['sourceWidth']-bar['pngWidth']*scale)<.001,bar
+     ipc('barMode',mode);time.sleep(.15);bar=json.loads(ipc('barState'));assert bar['color']==expected and bar['size']==16 and bar['opacity']==1 and bar['pixelAligned'] and not bar['mipmap'] and abs(bar['sourceWidth']-bar['pngWidth']*scale)<.001,bar
+     # The high-volume PNG uses 304 of its 512 rows. Check the visible height.
+     assert bar['level']=='high' and abs(bar['pngWidth']*304/512-14)<=1,bar
      assert all(abs(bar[k]*scale-round(bar[k]*scale))<.001 for k in ['pngWidth','pngX','pngY']),bar;barResults.append(bar)
      subprocess.run(['grim',str(a.output/f'menubar-sound-{scale}-{mode}.png')],env=e,check=True,stderr=subprocess.DEVNULL,timeout=8)
     def settingsIPC(method,*args):return subprocess.check_output([qs,'-p',str(app/'settings.qml'),'ipc','call','settingsWindow',method,*map(str,args)],env=e,text=True,stderr=subprocess.DEVNULL,timeout=5).strip()

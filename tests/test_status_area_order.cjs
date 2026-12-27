@@ -44,4 +44,14 @@ assert.strictEqual(ctx.toggleKeyFor('notifications'), 'showNotifications');
 assert.strictEqual(ctx.defaultVisibleFor('display'), false);
 assert.strictEqual(ctx.defaultVisibleFor('ethernet'), true);
 
+
+// Dragging commits a single multi-position delta, including for hidden rows.
+for (const [index, id] of defaults.entries()) {
+    for (let target = 0; target < defaults.length; target++) {
+        const moved = Array.from(ctx.moveItem(defaults, id, target - index));
+        assert.strictEqual(moved[target], id);
+        assert.deepStrictEqual(moved.filter(key => key !== id), defaults.filter(key => key !== id));
+        assert.deepStrictEqual(Array.from(ctx.moveItem(moved, id, index - target)), defaults);
+    }
+}
 console.log('PASS StatusAreaOrder');
