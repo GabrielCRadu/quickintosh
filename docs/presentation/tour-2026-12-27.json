@@ -124,21 +124,28 @@
     },
     {
       "poster": "controllers.webp",
-      "source": "game-single.mp4",
-      "posterSeconds": 12.7,
+      "source": "xbox-new.mp4",
+      "posterSeconds": 2.65,
       "crop": "864:972:528:0",
       "video": "controllers.mp4",
       "startSeconds": 0,
-      "durationLimitSeconds": null
+      "durationLimitSeconds": null,
+      "append": [
+        "radial.mp4"
+      ],
+      "sourceCommit": "9bd8b66b",
+      "device": "Virtual Xbox Wireless Controller (Series X|S), SDL 045e:0b12"
     },
     {
       "poster": "state-controller.webp",
-      "source": "game-single.mp4",
+      "source": "connect.mp4",
       "posterSeconds": 2.7,
-      "crop": "700:200:610:0",
+      "crop": "820:310:550:0",
       "video": "state-controller.mp4",
       "startSeconds": 0,
-      "durationLimitSeconds": 5.9
+      "durationLimitSeconds": null,
+      "sourceCommit": "1252c668",
+      "device": "Virtual Xbox Wireless Controller (Series X|S), SDL 045e:0b12"
     },
     {
       "poster": "installer.webp",
@@ -215,11 +222,13 @@
     {
       "poster": "finder.webp",
       "source": "finder.mp4",
-      "posterSeconds": 0.9,
+      "posterSeconds": 1.0,
       "crop": "1280:834:320:98",
       "video": "finder.mp4",
       "startSeconds": 0,
-      "durationLimitSeconds": null
+      "durationLimitSeconds": null,
+      "theme": "MacTahoe Dark",
+      "sourceCommit": "cf8f9c17"
     },
     {
       "poster": "drives.webp",

@@ -6,7 +6,9 @@ As capturas anteriores foram feitas em uma cópia isolada da shell, com o perfil
 
 Os vídeos da página foram gravados com GPU Screen Recorder na sessão gráfica autorizada a 1920×1080 e 30 FPS. A exportação mantém a cadência original em H.264 sem áudio. A foto de bloqueio foi capturada à parte com o componente nativo em um compositor isolado. O avatar de Alex usa o PNG branco do Quickintosh com margem transparente.
 
-Os perfis de apresentação usam arquivos, notas, tempos de uso e eventos de exemplo. Um controle virtual aciona o reconhecimento de dispositivo. A demonstração de instalação percorre o assistente até a seleção de apps e termina antes da confirmação.
+Os perfis de apresentação usam arquivos, notas, tempos de uso e eventos de exemplo. A demonstração de instalação percorre o assistente até a seleção de apps e termina antes da confirmação.
+
+O Finder usa o tema MacTahoe escuro, os três botões de janela à esquerda e arquivos de exemplo. A demonstração dos controles usa um Xbox Wireless Controller virtual da família Series X|S via SDL. A Dynamic Island e os Ajustes mostram a foto do modelo identificado. O vídeo acompanha os botões, os analógicos, os gatilhos, os perfis e a navegação no menu radial. A captura usa a correção de foco e o ícone de iluminação de `9bd8b66b`.
 
 Consulte o [inventário com hashes](assets-manifest.json) e os [recortes e tempos da produção](tour-2026-12-27.json). O [registro anterior](renewal-media.json) documenta a produção de 13 de dezembro. Os originais ficam fora do repositório.
 
