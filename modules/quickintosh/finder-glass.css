@@ -190,7 +190,6 @@ window.nautilus-window .content-pane headerbar:backdrop {
   box-shadow: none;
   border: none;
 }
-window.nautilus-window .content-pane headerbar button,
 window.nautilus-window .content-pane headerbar .quickintosh-glass-navigation,
 window.nautilus-window .content-pane headerbar .linked,
 window.nautilus-window .content-pane headerbar .mc-toggle-group,
@@ -418,13 +417,6 @@ window.nautilus-window .qi-breadcrumbs .nautilus-path-button:hover {background: 
 window.nautilus-window .qi-periods scale highlight,
 window.nautilus-window .qi-periods scale slider { background: @accent_color; }
 window.nautilus-window .qi-periods scale trough { min-height: 4px; }
-window.nautilus-window .content-pane headerbar .qi-zoom button.image-button {
-  min-width: 32px;
-  min-height: 32px;
-  padding: 0;
-  margin: 2px 0;
-}
-
 /* The gallery header floats over the thumbnails. Keep its five groups
  * independent so the tint follows the pixels behind each one. */
 window.nautilus-window .qi-gallery-row { margin: 0 12px 0 18px; }
@@ -449,8 +441,7 @@ window.nautilus-window .qi-gallery-row .qi-lens button.text-button {
   font-size: 14px;
   font-weight: 600;
 }
-window.nautilus-window .qi-gallery-row .qi-lens button:first-child { margin-left: 3px; }
-window.nautilus-window .qi-gallery-row .qi-lens button:last-child { margin-right: 3px; }
+
 window.nautilus-window .qi-gallery-row .qi-lens button:hover:not(:disabled) { background: alpha(@window_fg_color,.14); }
 window.nautilus-window .qi-gallery-row .qi-caption label {
   color: @window_fg_color;
@@ -467,7 +458,7 @@ window.nautilus-window .qi-gallery-row.qi-compact .qi-lens button {
 }
 window.nautilus-window .qi-gallery-row.qi-compact .qi-lens button.text-button {
   font-size: 12px;
-  padding: 0 4px;
+  padding: 0 3px;
 }
 window.nautilus-window .qi-library {
   background: transparent;
@@ -658,9 +649,7 @@ window.nautilus-window .content-pane headerbar .qi-view-options > menubutton > b
   min-width: 34px;
   min-height: 30px;
 }
-window.nautilus-window .content-pane headerbar .qi-capsule > button:first-child { margin-left: 3px; }
-window.nautilus-window .content-pane headerbar .qi-capsule > button:last-child,
-window.nautilus-window .content-pane headerbar .qi-view-options { margin-right: 3px; }
+
 window.nautilus-window .content-pane headerbar .qi-capsule > button.qi-current,
 window.nautilus-window .qi-gallery-row .qi-lens button:checked {
   background: alpha(@window_fg_color,.20);
@@ -709,7 +698,7 @@ window.nautilus-window .content-pane headerbar windowcontrols button {
   background-size: 16px 16px;
   min-width: 16px; min-height: 16px; padding: 0; margin: 0 4px;
 }
-window.nautilus-window .qi-gallery-row windowcontrols button image { opacity: 0; }
+window.nautilus-window .content-pane windowcontrols button image { opacity: 0; }
 window.nautilus-window .qi-library > row > button.qi-album,
 window.nautilus-window .qi-library > row > button.qi-albums {
   background: transparent; border: none; box-shadow: none;
