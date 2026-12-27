@@ -519,8 +519,7 @@ def main():
         with Desktop(options, environment, name, **config) as desktop:
             scenario(desktop, provider)
             transcripts[name] = normalized({"steps": desktop.steps, "files": desktop.files()}, desktop)
-        if scenario is not cancelling:  # What still arrives for a closed window finds nobody and says so.
-            errors += re.findall(r".*(?:ReferenceError|TypeError|Binding loop|Unable to assign).*", (options.output / f"{name}.log").read_text())
+        errors += re.findall(r".*(?:ReferenceError|TypeError|Binding loop|Unable to assign).*", (options.output / f"{name}.log").read_text())
 
     actual = shortened(transcripts)
     (options.output / EXPECTED.name).write_text(actual)

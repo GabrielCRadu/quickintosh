@@ -11,8 +11,9 @@ QtObject {
     signal finished(string format, var calls)
     signal failed(string message)
 
-    property var _xhr: null
-    property bool _aborted: false
+    // Tool results can start overlapping replies in the same conversation.
+    readonly property var streams: new Set()
+    Component.onDestruction: abort()
 
     readonly property var _builtin: [
         { id: "anthropic", endpoint: "https://api.anthropic.com/v1/messages",            format: "anthropic" },
@@ -58,10 +59,9 @@ QtObject {
         }
         const xhr = _post(target, true, adapter.body(target.model, system, messages, target.tools))
         let taken = 0, rest = ""
-        root._aborted = false
-        root._xhr = xhr
+        root.streams.add(xhr)
         xhr.onreadystatechange = () => {
-            if (xhr.readyState < XMLHttpRequest.LOADING || root._aborted) return
+            if (!root || !root.streams.has(xhr) || xhr.readyState < XMLHttpRequest.LOADING) return
             const done = xhr.readyState === XMLHttpRequest.DONE
             const lines = (rest + xhr.responseText.substring(taken)).split("\n")
             taken = xhr.responseText.length
@@ -71,7 +71,7 @@ QtObject {
                 try { adapter.read(JSON.parse(line.substring(adapter.prefix.length)), reply) } catch (error) {}
             }
             if (!done) return
-            root._xhr = null
+            root.streams.delete(xhr)
             if (xhr.status !== 200) {
                 root.failed(_explain(target, xhr))
                 return
@@ -82,9 +82,10 @@ QtObject {
     }
 
     function abort() {
-        root._aborted = true
-        if (root._xhr) root._xhr.abort()
-        root._xhr = null
+        // Invalidate all callbacks before abort() can deliver a final notification.
+        const active = Array.from(root.streams)
+        root.streams.clear()
+        for (const stream of active) stream.abort()
     }
 
     function toolResults(format, results) {

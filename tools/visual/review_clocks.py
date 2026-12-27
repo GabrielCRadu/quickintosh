@@ -39,6 +39,7 @@ SCENES = {
                               'tools', 'uninstall', 'about', 'back', 'forward', 'filter', 'empty', 'branch'),
     'RimReview': tuple(range(0, 101, 25)),
     'LockGlassReview': tuple(range(0, 101, 25)),
+    'LockShadeReview': tuple(range(0, 101, 25)),
     'CueReview': tuple(f'{mode}-{t}' for mode in ('open', 'advance', 'side', 'plain') for t in range(0, 101, 25)),
     'HistoryReview': tuple(f'{mode}-{t}' for mode in ('hover', 'press', 'release', 'forward', 'leave', 'glass', 'rest')
                            for t in range(0, 101, 25)),
@@ -97,7 +98,7 @@ def capture(source, output, scale, plugins, scene, steps):
         subprocess.run(['ffmpeg', '-nostdin', '-loglevel', 'error', '-f', 'lavfi', '-i',
                         'color=c=0x2080ee:s=320x180:r=24:d=2', '-an', '-c:v', 'mpeg4',
                         str(output / 'preview clip.mp4')], check=True, timeout=10)
-    for theme in (('light', 'dark') if scene in ('HistoryReview', 'ListReview', 'MeterReview', 'OsdReview', 'CalendarAndDepsReview', 'ThemeReview', 'WifiDialogsReview', 'WifiReview', 'InstallerWindowReview', 'ForecastSymbolsReview', 'RimReview', 'DateWidgetsReview', 'PlayerWidgetReview', 'TrackHeaderReview', 'CachedCueReview', 'CueReview', 'LockGlassReview', 'MediaBackdropReview', 'PlacementReview', 'WeatherReview', 'MediaButtonsReview', 'WidgetSymbolsReview', 'PlaybackReview', 'AlbumReview', 'TransportReview', 'GlassReview', 'DashboardReview', 'CommandReview', 'ActionReview', 'ChatReview', 'InstallerReview', 'BackdropReview', 'MenuReview', 'EditorReview', 'TitleReview', 'GlowReview') else ('both',)):
+    for theme in (('light', 'dark') if scene in ('HistoryReview', 'ListReview', 'MeterReview', 'OsdReview', 'CalendarAndDepsReview', 'ThemeReview', 'WifiDialogsReview', 'WifiReview', 'InstallerWindowReview', 'ForecastSymbolsReview', 'RimReview', 'DateWidgetsReview', 'PlayerWidgetReview', 'TrackHeaderReview', 'CachedCueReview', 'CueReview', 'LockGlassReview', 'LockShadeReview', 'MediaBackdropReview', 'PlacementReview', 'WeatherReview', 'MediaButtonsReview', 'WidgetSymbolsReview', 'PlaybackReview', 'AlbumReview', 'TransportReview', 'GlassReview', 'DashboardReview', 'CommandReview', 'ActionReview', 'ChatReview', 'InstallerReview', 'BackdropReview', 'MenuReview', 'EditorReview', 'TitleReview', 'GlowReview') else ('both',)):
         render(source, output, scale, plugins, scene, theme)
     check_frames(output, scale, scene, steps)
 
@@ -149,6 +150,71 @@ def chat_fixture(source, app):
     messages = [dict(role='user', content='Onde estão os arquivos?'),
                 dict(role='assistant', content='Na pasta **Documentos**.\nA revisão está concluída.')]
     (history / 'chat_1_2.json').write_text(json.dumps(dict(messages=messages)))
+
+
+def lock_shade_fixture(source):
+    """Keep the packaged background and fade, replacing only the wallpaper and video inputs."""
+    surface = (source / 'ui/lockscreen/LockSurface.qml').read_text()
+    template = Path(__file__).with_name('LockShadeReview.qml').read_text()
+    if '    LockBackdrop {\n        id: background\n' in surface:
+        # Exercise the real backdrop with an isolated video registration and synthetic wallpaper.
+        inputs = template.split('// BACKGROUND_START')[1].split('// BACKGROUND_END')[0]
+        scene = template.split('// BACKGROUND_START')[0] + '''
+            LockBackdrop {
+                id: background
+                anchors.fill: parent
+                monitor: "display-a"
+                pixelRatio: 1
+                reduceMotion: false
+                session: QtObject {
+                    property url wallpaperSource: ""
+                    property bool videoReady: false
+                    property var primaryVideoOutput: null
+                    property var videoSink: null
+                    property string registered: ""
+                    function registerVideoOutput(name, output) {
+                        if (registered) Qt.exit(7)
+                        registered = name
+                        primaryVideoOutput = output
+                    }
+                    function unregisterVideoOutput(name, output) {
+                        if (name !== registered || output !== primaryVideoOutput) Qt.exit(8)
+                        registered = ""
+                        primaryVideoOutput = null
+                    }
+                }
+                Item {
+                    anchors.fill: parent
+                    z: -1
+                    ''' + inputs + '''
+                }
+            }
+        ''' + template.split('// BACKGROUND_END')[1]
+        scene = scene.replace('background.opacity = 1', '''
+                if (background.session.registered !== "display-a") { Qt.exit(9); return }
+                background.monitor = "display-b"
+                if (background.session.registered !== "display-b") { Qt.exit(10); return }
+                const owner = background.session
+                background.session = null
+                if (owner.registered || owner.primaryVideoOutput) { Qt.exit(11); return }
+                background.session = owner
+                if (owner.registered !== "display-b") { Qt.exit(12); return }
+                owner.videoReady = true
+        ''')
+        return 'import qs.ui.lockscreen\n' + scene
+    start = '    Item {\n        id: background\n'
+    wallpaper = '        Image {\n            id: wallpaperImage\n'
+    ready = '            function onVideoReadyChanged(){if(root.context.videoReady)background.opacity=1}\n        }\n'
+    end = '\n    }\n\n    Item {\n        id: content\n'
+    markers = ('// BACKGROUND_START', '// BACKGROUND_END')
+    if any(surface.count(key) != 1 for key in (start, wallpaper, ready, end)) or any(
+            template.count(key) != 1 for key in markers):
+        raise ValueError('Cannot isolate the lock background unambiguously')
+    a, b, c, d = (surface.index(key) for key in (start, wallpaper, ready, end))
+    head, shade = surface[a:b], surface[c + len(ready):d]
+    if not (a < b < c < d and 'Behavior on opacity' in head and shade.strip()):
+        raise ValueError('Missing lock shade or background animation')
+    return template.replace(markers[0], head).replace(markers[1], shade + '\n    }')
 
 
 def render(source, output, scale, plugins, scene, theme):
@@ -264,7 +330,9 @@ Singleton {
         fixture = 'MenuReview' if scene == 'EditorReview' else scene
         if scene in ('TrackHeaderReview', 'CachedCueReview', 'CueReview', 'MediaBackdropReview', 'PlacementReview', 'PlaybackReview'):
             fixture = 'AlbumReview'
-        if scene == 'InstallerWindowReview':
+        if scene == 'LockShadeReview':
+            (app / 'shell.qml').write_text(lock_shade_fixture(source))
+        elif scene == 'InstallerWindowReview':
             (app / 'InstallerWindowReview.qml').write_bytes(Path(__file__).with_name(fixture + '.qml').read_bytes())
             (app / 'qmldir').unlink()
             (app / 'qmldir').write_text((source / 'qmldir').read_text() + '\nInstallerWindowReview InstallerWindowReview.qml\n')
@@ -303,6 +371,12 @@ def check_frames(output, scale, scene, steps):
     for frame in output.glob('*-*.png'):
         with Image.open(frame) as image:
             image.load()
+            if scene == 'LockShadeReview' and frame.stem.endswith('-100'):
+                # The white half exposes the black overlay's alpha independently of the theme.
+                for y, opacity in ((0, .22), (.175, .11), (.35, 0), (.5, 0), (.72, 0), (.86, .15), (1, .30)):
+                    rgb = image.getpixel((image.width // 4, round(y * (image.height - 1))))[:3]
+                    if any(abs(channel - 255 * (1 - opacity)) > 2 for channel in rgb):
+                        raise ValueError(f'Wrong lock shade in {frame} at {y}: {rgb}')
             if scene == 'CoverReview':
                 progress = int(frame.stem.split('-')[-1])
                 background = image.getpixel((0, 0))

@@ -3,8 +3,6 @@ pragma ComponentBehavior: Bound
 import qs.services as RenderPolicy
 import QtQuick
 import QtQuick.Effects
-import QtMultimedia
-import Quickintosh.Render
 import Quickshell
 import Quickshell.Io
 import Quickshell.Wayland
@@ -86,75 +84,13 @@ WlSessionLockSurface {
         }
     }
 
-    Item {
+    LockBackdrop {
         id: background
         anchors.fill: parent
-        opacity: 0
-
-        Behavior on opacity {
-            NumberAnimation { duration: root.reduceMotion ? 1 : 200; easing.type: Easing.OutCubic }
-        }
-
-        Image {
-            id: wallpaperImage
-            anchors.fill: parent
-            source: root.context.wallpaperSource
-            fillMode: Image.PreserveAspectCrop
-            asynchronous: true
-            cache: true
-            smooth: true
-
-            sourceSize: Qt.size(root.width * (root.screen?.devicePixelRatio ?? 1),
-                                 root.height * (root.screen?.devicePixelRatio ?? 1))
-
-            onStatusChanged: {
-                if (status === Image.Ready) background.opacity = 1
-            }
-
-            scale: root.reduceMotion ? 1 : 1.04
-            Behavior on scale {
-                NumberAnimation { duration: root.reduceMotion ? 1 : 900; easing.type: Easing.OutCubic }
-            }
-            Component.onCompleted: {
-                wallpaperImage.scale = 1
-            }
-        }
-
-        VideoOutput {
-            id: lockVideoOutput
-            anchors.fill: wallpaperImage
-            scale: wallpaperImage.scale
-            fillMode: VideoOutput.PreserveAspectCrop
-            visible: root.context.videoReady
-            property string registrationKey: ""
-            readonly property string outputName: root.screen?.name || ""
-            function registerOutput() {
-                if(!root.context || registrationKey===outputName)return
-                if(registrationKey)root.context.unregisterVideoOutput(registrationKey, lockVideoOutput)
-                registrationKey=outputName
-                if(registrationKey)root.context.registerVideoOutput(registrationKey, lockVideoOutput)
-            }
-            onOutputNameChanged: registerOutput()
-            Component.onCompleted: registerOutput()
-            Component.onDestruction: if(root.context)root.context.unregisterVideoOutput(registrationKey, lockVideoOutput)
-        }
-        VideoFrameRelay {
-            source: root.context.primaryVideoOutput===lockVideoOutput ? null : root.context.videoSink
-            destination: lockVideoOutput.videoSink
-        }
-        Connections {
-            target: root.context
-            function onVideoReadyChanged(){if(root.context.videoReady)background.opacity=1}
-        }
-        Rectangle {
-            anchors.fill: parent
-            gradient: Gradient {
-                GradientStop { position: 0.0; color: Qt.rgba(0, 0, 0, 0.22) }
-                GradientStop { position: 0.35; color: Qt.rgba(0, 0, 0, 0.0) }
-                GradientStop { position: 0.72; color: Qt.rgba(0, 0, 0, 0.0) }
-                GradientStop { position: 1.0; color: Qt.rgba(0, 0, 0, 0.30) }
-            }
-        }
+        session: root.context
+        monitor: root.screen?.name || ""
+        pixelRatio: root.screen?.devicePixelRatio ?? 1
+        reduceMotion: root.reduceMotion
     }
 
     Item {
