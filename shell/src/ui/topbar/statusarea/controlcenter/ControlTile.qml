@@ -19,6 +19,8 @@ BoxGlass {
     readonly property real restTop: ControlCatalog.start(yPos)
 
     // A panel that covers the grid hides every tile but the one it grew from.
+    property int returnDuration: 0
+    property bool returning: false
     property bool restoring: false
     property bool covered: false
     property ExpandingPanel panel: null
@@ -30,7 +32,7 @@ BoxGlass {
     property bool lit: false
     property bool available: true
     property int travel: ShellMotion.spatial()
-    enabled: !ControlCatalog.isLeaving(widgetId) && (!covered || !!panel?.busy || editing)
+    enabled: !returning && !ControlCatalog.isLeaving(widgetId) && (!covered || !!panel?.busy || editing)
     property bool shadePanel: true
     property bool hoverFx: true
     property bool isPressed: false
@@ -47,6 +49,11 @@ BoxGlass {
 
     component Fade: NumberAnimation { duration: ShellMotion.fade(); easing.type: Easing.BezierSpline; easing.bezierCurve: ShellMotion.effectsCurve }
     component Glide: NumberAnimation { duration: ShellMotion.spatial(); easing.type: Easing.BezierSpline; easing.bezierCurve: ShellMotion.spatialCurve }
+
+    component Travel: Glide {
+        duration: tile.returning ? tile.returnDuration : tile.travel
+        easing.type: tile.returning ? Easing.OutCubic : Easing.BezierSpline
+    }
 
     objectName: "control-item-" + widgetId
     Component.onCompleted: tile.appeared = true
@@ -75,13 +82,20 @@ BoxGlass {
 
     Behavior on anchors.leftMargin {
         enabled: !tile.restoring && !tile.followsWidth && !tile.dragging
-        Glide { duration: tile.travel }
+        Travel {}
     }
     Behavior on anchors.topMargin {
         enabled: !tile.restoring && !tile.dragging
-        Glide { duration: tile.travel }
+        Travel {}
     }
-    Behavior on opacity { enabled: !tile.restoring; Fade { duration: ShellMotion.fade(0.8) } }
+    // Let the outgoing text clear before the grid comes back into view.
+    Behavior on opacity {
+        enabled: !tile.restoring
+        Fade {
+            duration: tile.returnDuration || ShellMotion.fade(0.8)
+            easing.type: tile.returnDuration ? Easing.InOutCubic : Easing.BezierSpline
+        }
+    }
     Behavior on scale {
         NumberAnimation {
             duration: tile.dragging ? ShellMotion.spatial() : 200
@@ -90,9 +104,9 @@ BoxGlass {
             easing.bezierCurve: ShellMotion.spatialCurve
         }
     }
-    Behavior on width { enabled: !tile.restoring; Glide { duration: tile.travel } }
-    Behavior on height { enabled: !tile.restoring; Glide { duration: tile.travel } }
-    Behavior on radius { enabled: !tile.restoring; Glide { duration: tile.travel } }
+    Behavior on width { enabled: !tile.restoring; Travel {} }
+    Behavior on height { enabled: !tile.restoring; Travel {} }
+    Behavior on radius { enabled: !tile.restoring; Travel {} }
 
     HoverHandler { id: hover }
     Rectangle {

@@ -71,7 +71,7 @@ ShellRoot {
             const step = qa.cycle %% 4
             if (step === 0) cc[route] = true
             if (step === 2) cc[route] = false
-            if (step >= 2 && qa.grid() !== qa.original) {
+            if (step >= 2 && !cc.returningToGrid && qa.grid() !== qa.original) {
                 qa.failure = route + " cycle " + qa.cycle + " grid " + qa.grid()
                 qa.cycle = -1
                 return
@@ -105,7 +105,7 @@ ShellRoot {
             cc.opened = true
         }
         function interruptOpenings(): void { qa.original = qa.grid(); qa.cycle = 0 }
-        function cycleStatus(): string { return qa.cycle >= 0 ? "running" : qa.failure || "ok" }
+        function cycleStatus(): string { return qa.cycle >= 0 || cc.returningToGrid ? "running" : qa.failure || (qa.grid() === qa.original ? "ok" : qa.grid()) }
         function still(): void { SettingsPreferences.accessibility.reduceMotion = true }
         function turn(panel: string): void {
             qa.panel = panel
@@ -275,7 +275,14 @@ class ControlCenter(unittest.TestCase):
         for name in expected:
             with self.subTest(name):
                 if name.endswith(" closing"):
-                    self.assertEqual(recording[name], [expected[name]] * 41)
+                    frames = recording[name]
+                    self.assertEqual(frames[-1], expected[name])
+                    self.assertTrue(any(0 < f["calculator"] < 1 for f in frames))
+                    if name == "themeOpened closing":
+                        self.assertTrue(any(0 < f["themes"] < 1 for f in frames))
+                    else:
+                        width = expected[name]["tile"][2]
+                        self.assertTrue(any(width < f["tile"][2] < frames[0]["tile"][2] for f in frames))
                 elif name.endswith(" opening"):
                     frames, reference = recording[name], expected[name]
                     self.assertEqual(len(frames), 81 if name == "playerExpanded opening" else 41)

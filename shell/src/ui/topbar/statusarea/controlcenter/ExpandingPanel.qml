@@ -2,7 +2,7 @@ import QtQuick
 import Quickshell
 import qs.services
 
-// Let the grid disable motion before any geometry or content bindings reset.
+// Let the grid choose the return transition before any geometry or content bindings reset.
 Scope {
     id: root
     property bool opened: false

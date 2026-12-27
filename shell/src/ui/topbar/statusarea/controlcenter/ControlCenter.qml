@@ -34,9 +34,34 @@ Scope {
     readonly property bool subOpened: panels.some(panel => panel.opened && panel !== playerPanel)
 
     property bool restoringGrid: false
+    property ExpandingPanel returningPanel: null
+    property real returnProgress: 0
+    readonly property bool returningToGrid: returningPanel !== null
+    readonly property int returnDuration: ShellMotion.duration(220)
+    NumberAnimation {
+        id: shrink
+        target: root
+        property: "returnProgress"
+        from: 0
+        to: 1
+        duration: root.returnDuration
+        easing.type: Easing.OutCubic
+        onFinished: root.returningPanel = null
+    }
+    function cancelReturn() {
+        shrink.stop()
+        returningPanel = null
+    }
     function resumeMotion() { restoringGrid = false }
     component GridPanel: ExpandingPanel {
+        onOpenedChanged: if (opened) root.cancelReturn()
         onReturning: {
+            // Dismissing the entire window or editing the grid still resets immediately.
+            if (root.opened && !ControlCatalog.galleryOpen && root.returnDuration > 0) {
+                root.returningPanel = this
+                shrink.restart()
+                return
+            }
             root.restoringGrid = true
             Qt.callLater(root.resumeMotion)
         }
@@ -140,7 +165,7 @@ Scope {
     property bool _ccWarmed: false
     Timer { interval: 1400; running: true; onTriggered: root._ccWarmed = true }
     onOpenedChanged: {
-        if (!opened) { controllerExpanded=false; closeLargePanels() }
+        if (!opened) { cancelReturn(); controllerExpanded=false; closeLargePanels() }
         if (opened) {
             retreat.stop()
             ccActions.pendingCapture = ''
@@ -303,7 +328,13 @@ Scope {
                     transformOrigin: Item.TopRight
                     scale: Math.min(1, (ccWindow.height - y - (root.gridCovered ? 8 : 52)) / Math.max(1, height))
                     height: root._visibleGridHeight
-                    Behavior on height { enabled: !root.restoringGrid; ControlTile.Glide {} }
+                    Behavior on height {
+                        enabled: !root.restoringGrid
+                        ControlTile.Glide {
+                            duration: root.returningToGrid ? root.returnDuration : ShellMotion.spatial()
+                            easing.type: root.returningToGrid ? Easing.OutCubic : Easing.BezierSpline
+                        }
+                    }
                     anchors.top: parent.top
                     anchors.right: parent.right
                     anchors.topMargin: controlPrivacyBadge.visible ? MenuBarMetrics.tooltipTop+26+MenuBarMetrics.panelGap:MenuBarMetrics.panelTop
@@ -444,6 +475,9 @@ Scope {
                         yPos: root.slotOf(gridTile.widgetId).yPos
                         backdrop: ccBackdrop
                         restoring: root.restoringGrid
+                        returnDuration: root.returningToGrid ? root.returnDuration : 0
+                        returning: root.returningToGrid && root.returningPanel === gridTile.panel
+                        clip: returning
                         covered: root.gridCovered
                         zoom: root.tileZoom
                         edgeReveal: root.edgeReveal
@@ -473,8 +507,12 @@ Scope {
                     component Fading: Item {
                         property bool shown: false
                         visible: opacity > 0
+                        enabled: shown
                         opacity: shown ? 1 : 0
-                        Behavior on opacity { enabled: !root.restoringGrid; ControlTile.Fade {} }
+                        Behavior on opacity {
+                            enabled: !root.restoringGrid
+                            ControlTile.Fade { duration: root.returningToGrid ? ShellMotion.duration(shown ? 180 : 100) : ShellMotion.fade() }
+                        }
                     }
                     component Back: PanelBack {
                         shown: root.opened
@@ -495,7 +533,7 @@ Scope {
                         radius: radio.panel.busy ? 12 : 32
                         leftEdge: radio.panel.busy ? 0 : radio.restLeft
                         topEdge: radio.panel.busy ? ControlCatalog.boxMargin : radio.restTop
-                        z: radio.panel.busy ? 100 : 0
+                        z: (radio.panel.busy || returning) ? 100 : 0
                         hoverFx: !radio.panel.opened
                         bare: radio.panel.busy
 
@@ -552,10 +590,10 @@ Scope {
                         topEdge: clock.panel.busy ? ControlCatalog.boxMargin : clock.restTop
                         width: clock.panel.busy ? ControlCatalog.span(4) : clock.restWidth
                         height: clock.panel.busy ? (timer ? root.timerHeight : ControlCatalog.span(2)) : clock.restHeight
-                        clip: clock.panel.busy
+                        clip: clock.panel.busy || clock.returning
                         hoverFx: !clock.panel.busy
                         radius: clock.panel.busy ? 30 : 32
-                        z: clock.panel.busy ? 5 : 0
+                        z: (clock.panel.busy || returning) ? 5 : 0
 
                         Item { id: face; anchors.fill: parent }
                         Fading {
@@ -792,10 +830,10 @@ Scope {
                             radius: playerPanel.busy ? 24 : 32
                             hoverFx: false
                             // It grows to the left: its right side stays in place.
-                            followsWidth: playerPanel.busy
-                            leftEdge: playerPanel.busy ? restLeft + restWidth - width : restLeft
+                            followsWidth: playerPanel.busy || returning
+                            leftEdge: followsWidth ? restLeft + restWidth - width : restLeft
                             topEdge: playerPanel.busy ? ControlCatalog.boxMargin : restTop
-                            z: playerPanel.busy ? 100 : 0
+                            z: (playerPanel.busy || returning) ? 100 : 0
 
                             Fading {
                                 width: musicWidget.restWidth
@@ -992,6 +1030,14 @@ Scope {
                     }
 
                     ThemeFan {
+                        // This panel lives outside its tile. Aim at the current grid slot.
+                        readonly property var originSlot: root.slotOf(ControlCatalog.instancesOfType("darkWidget")[0]?.uid ?? "")
+                        readonly property real collapse: root.returningPanel === themePanel ? root.returnProgress : 0
+                        transformOrigin: Item.TopLeft
+                        scale: 1 - collapse * (1 - ControlCatalog.span(1) / width)
+                        x: collapse * ControlCatalog.start(originSlot.xPos)
+                        y: collapse * (ControlCatalog.start(originSlot.yPos) + (ControlCatalog.span(1) - height * ControlCatalog.span(1) / width) / 2)
+                        dismissing: root.returningPanel === themePanel
                         Back { panel: themePanel }
                         width: root.gridImplicitWidth
                         height: implicitHeight
