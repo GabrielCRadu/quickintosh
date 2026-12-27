@@ -30,10 +30,21 @@ FocusScope {
     readonly property bool railVisible:!consoleMode && details && width>=Math.max(926,790+145*factor)
     readonly property real railWidth:railVisible ? Math.min(width*.252,Math.max(236,226*factor)):0
     readonly property var photo:consoleMode ? studio?.photo : heroPhoto
+    // Connecting a pad does not mean the user is navigating Settings with it.
+    // Keep this local to the panel: the last input may belong to another page.
+    property bool navigationStarted: false
+    readonly property bool followNavigation: consoleMode || (embedded
+        ? navigationStarted : Controllers.method==="controller")
+    function endNavigation() {
+        navigationStarted=false
+        nav.engaged=false
+        nav.adjusting=false
+        nav.current=null
+    }
     onActiveClientChanged: if(activeClient) {
         ControllerPhotos.reload()
         Qt.callLater(initialFocus)
-    }
+    } else if(embedded && !consoleMode) endNavigation()
     component ProductRow:ControllerRow {
         label:"Controller photos"
         description:ControllerPhotos.failed ? "Some photos are unavailable. You can keep using the controls." :
@@ -74,7 +85,7 @@ FocusScope {
         function onHasProfilesChanged() {if(panel.section==="profiles")Qt.callLater(panel.checkSelection)}
     }
     function checkSelection() {
-        if(section!=="profiles" || typing || Controllers.method!=="controller" || nav.targets().includes(nav.current))return
+        if(section!=="profiles" || typing || !followNavigation || nav.targets().includes(nav.current))return
         nav.current=null
         initialFocus()
     }
@@ -149,14 +160,14 @@ FocusScope {
     }
     function initialFocus() {
         if(consoleMode && !studio)return
-        if(!visible || !activeClient || studio?.ownsPage || (!consoleMode && (Controllers.method!=="controller" || !Controllers.pad)) || typing || nav.current || Controllers.preview) return
+        if(!visible || !activeClient || studio?.ownsPage || !followNavigation || (!consoleMode && !Controllers.pad && Controllers.method!=="keyboard") || typing || nav.current || Controllers.preview) return
         const first=section==="setup" && wizard.step===0 ? wizard.nextAction : nav.targets()[0]
         if(first)nav.select(first)
     }
     Component.onCompleted: Qt.callLater(initialFocus)
     function restoreFocus() {
         forceActiveFocus()
-        if(!studio?.ownsPage && (consoleMode || Controllers.method==="controller") && !nav.select(nav.current)) Qt.callLater(initialFocus)
+        if(!studio?.ownsPage && followNavigation && !nav.select(nav.current)) Qt.callLater(initialFocus)
     }
     function open(name) {
         if(section===name) return
@@ -179,7 +190,7 @@ FocusScope {
             section=saved.name
             Qt.callLater(()=>{
                 viewport.contentY=Math.max(0,Math.min(saved.y,viewport.contentHeight-viewport.height))
-                if(saved.focus && (consoleMode || Controllers.method==="controller") && nav.targets().includes(saved.focus)) nav.select(saved.focus)
+                if(saved.focus && followNavigation && nav.targets().includes(saved.focus)) nav.select(saved.focus)
             })
         } else if (!overview && !returnOnBack) section="overview"
         else closeRequested()
@@ -241,7 +252,23 @@ FocusScope {
         if(code===3 && device && !device.conflict && section!=="setup") {open("setup");return}
         nav.navigate(code)
     }
-    TapHandler { onTapped:{Controllers.method="pointer";nav.engaged=false} }
+    // A passive handler tracks mouse/touch without intercepting child controls.
+    Item {
+        anchors.fill:parent
+        z:1001
+        readonly property bool padIgnore:true
+        PointHandler {
+            enabled:panel.embedded && !panel.consoleMode
+            onActiveChanged: if(active) {
+                panel.endNavigation()
+                Controllers.method="pointer"
+            }
+        }
+    }
+    TapHandler {
+        enabled:!panel.embedded || panel.consoleMode
+        onTapped:{Controllers.method="pointer";nav.engaged=false}
+    }
     Keys.onEscapePressed: back()
     Keys.onPressed: event=>{
         Controllers.method="keyboard"
@@ -264,6 +291,7 @@ FocusScope {
         }
         if(consoleMode && event.key===Qt.Key_Space)action=0
         if(action>=0) {
+            navigationStarted=true
             if(!consoleMode || !event.isAutoRepeat || action>=11) padAction(action)
             event.accepted=true
         }
@@ -279,7 +307,9 @@ FocusScope {
             viewport.contentY=Math.max(0,Math.min(viewport.contentHeight-viewport.height,viewport.contentY+value*42))
         }
         function onRawMove(code) {
-            if(!panel.capture && !mapping.listening && !mapping.settling) panel.padAction(code)
+            if(panel.capture || mapping.listening || mapping.settling) return
+            panel.navigationStarted=true
+            panel.padAction(code)
         }
         function onRawButton(code,down) {
             if(!down && (code===0 || code===1 || code===2))panel.studio?.tuning?.stopTest(code)
@@ -300,6 +330,7 @@ FocusScope {
             panel.fail(I18n.tr(reasons[Controllers.lastFailure] || "Action unavailable"))
         }
         function onDevicesChanged() {
+            if(panel.embedded && !panel.consoleMode && !Controllers.pad) panel.endNavigation()
             // Finish the repeater update before choosing a replacement for a
             // removed focused item. Never move selection on a battery update.
             if(panel.section==="buttons")panel.selectAvailable()
