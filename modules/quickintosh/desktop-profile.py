@@ -158,7 +158,11 @@ def apply(theme_root,icon_root,color,first_entry=False):
   tint=min(1,max(0,tint)) if isinstance(tint,(int,float)) else .42
   opacity=1 if solid else (.72+.24*tint if color=='dark' else .78+.20*tint)
   from wallpaper_theme import HEX
-  accent=options.get('accentOverride') or palette.get(color,{}).get('primary')
+  primary=palette.get(color,{}).get('primary')
+  # Follow the wallpaper in search filters even with a custom desktop accent.
+  if isinstance(primary,str) and HEX.fullmatch(primary):
+   css=css.replace('@define-color qi_filter_accent @accent_color;',f'@define-color qi_filter_accent {primary};')
+  accent=options.get('accentOverride') or primary
   if isinstance(accent,str) and HEX.fullmatch(accent):
    css=css.replace('@accent_color',accent)
   css=css.replace('alpha(@window_bg_color, 0.82)',f'alpha(@window_bg_color, {opacity:.3f})')
