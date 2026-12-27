@@ -95,6 +95,11 @@ def show(name, ground):
     evaluate(f'hl.dispatch(hl.dsp.focus({{window="address:{clients()[name]["address"]}"}}))')
     eventually(lambda: clients()[name]['at'] == [X, y + BAR], 'place')
     image = settled((X, y, X + WIDTH, y + HEIGHT))
+    # A second pair of rounded corners here exposes the wallpaper between
+    # the title and the client. Check both sides on a non-Kitty application.
+    if name == 'qi.opaque':
+        for x in (1, WIDTH - 2):
+            assert image.getpixel((x, BAR + 1)) == CONTENT, (show.label, ground, x, 'title seam')
     bar = image.crop((0, 0, WIDTH, BAR))
     bar.save(OUT / f'{show.label}-{name}-{ground}.png')
     return bar, image.crop((400, BAR + 100, WIDTH - 20, BAR + 110))
