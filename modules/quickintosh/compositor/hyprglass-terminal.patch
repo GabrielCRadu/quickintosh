@@ -61,7 +61,7 @@
  #include <hyprland/src/helpers/Color.hpp>
  #include <hyprland/src/config/ConfigManager.hpp>
  #include <hyprland/src/config/supplementary/propRefresher/PropRefresher.hpp>
-@@ -572,6 +574,40 @@
+@@ -572,6 +574,43 @@
      if (!el || el->type() != EK_SURFACE) {
          callOriginalRenderPassAdd(pass, std::move(el));
          return;
@@ -91,7 +91,10 @@
 +                square.clipBox = top;
 +                square.dontRound = true;
 +                // Keep the original rounding inset for conservative occlusion.
-+                callOriginalRenderPassAdd(pass, makeUnique<CSurfacePassElement>(square));
++                auto strip = makeUnique<CSurfacePassElement>(square);
++                // This direct insertion bypasses IHyprRenderer::addPassElement.
++                strip->workspaceClip = el->workspaceClip;
++                callOriginalRenderPassAdd(pass, std::move(strip));
 +            }
 +            if (!pixels.empty()) {
 +                d.clipBox = pixels;
