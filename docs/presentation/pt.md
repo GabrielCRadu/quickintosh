@@ -127,4 +127,4 @@ O Quickintosh usa código do [Lickintosh](https://github.com/kelian-4/lickintosh
 
 O Quickintosh é um projeto independente para Linux, sem vínculo, patrocínio ou endosso da Apple Inc. Apple e macOS são [marcas da Apple Inc.](https://www.apple.com/legal/intellectual-property/trademark/appletmlist.html). A [licença do Quickintosh](../../LICENSE) não concede direitos sobre fontes, ícones ou outras obras da Apple.
 
-[Licenças de terceiros](../../THIRD_PARTY.md)
+[<img src="icons/licenses.png" width="32" align="absmiddle" alt=""> Licenças de terceiros](../../THIRD_PARTY.md)

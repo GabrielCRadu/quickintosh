@@ -133,4 +133,4 @@ Quickintosh builds on code from [Lickintosh](https://github.com/kelian-4/lickint
 
 Quickintosh is an independent Linux project. Apple Inc. does not develop, sponsor or endorse it. Apple and macOS are [trademarks of Apple Inc.](https://www.apple.com/legal/intellectual-property/trademark/appletmlist.html). The [Quickintosh license](LICENSE) does not grant rights to Apple’s fonts, icons or other artwork.
 
-[Third-party licenses](THIRD_PARTY.md)
+[<img src="docs/presentation/icons/licenses.png" width="32" align="absmiddle" alt=""> Third-party licenses](THIRD_PARTY.md)
