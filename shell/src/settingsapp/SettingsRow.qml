@@ -6,8 +6,12 @@ import QtQuick.Layouts
 import QtQuick.Controls.impl as ControlsImpl
 import qs.components
 import qs.services
-Item{
+Control{
  id:root
+ padding:0
+ background:null
+ readonly property int focusOutset:controllerPage ? 10:8
+ readonly property bool keyboardFocus:activeFocus && (focusReason===Qt.TabFocusReason || focusReason===Qt.BacktabFocusReason)
 
  property bool controllerPage:false
  property Item controllerSurface:null
@@ -51,19 +55,20 @@ Item{
  signal committed(real value)
  Layout.fillWidth:true
  implicitHeight:controllerSurface ? controllerSurface.implicitHeight:Math.max(description ? 56:40,labels.implicitHeight+14,root.controllerPage && controllerValue.item ? controllerValue.item.implicitHeight+12:0)
- activeFocusOnTab:available && kind==='navigate'
+ focusPolicy:available && kind==='navigate' ? Qt.TabFocus:Qt.NoFocus
  Keys.onReturnPressed:if(available && kind==='navigate')activated()
  Keys.onSpacePressed:if(available && kind==='navigate')activated()
  Rectangle{
+  objectName:"settings-row-focus"
   // Leave space for the icon and chevron, as in SpatialFocus. A pointer
   // click can leave Qt focus on a row without keyboard navigation.
   anchors.fill:parent
   anchors.margins:root.controllerPage ? -3 : 0
-  anchors.leftMargin:root.controllerPage ? -10 : 0
+  anchors.leftMargin:-root.focusOutset
   anchors.rightMargin:anchors.leftMargin
   radius:root.controllerPage ? 14 : 7
   color:'transparent'
-  border.width:!root.controllerSurface && root.activeFocus && (!root.controllerPage || Controllers.method==='keyboard') ? 2:0
+  border.width:!root.controllerSurface && root.available && root.keyboardFocus ? 2:0
   border.color:Theme.accent
  }
  opacity:available ? 1:0.5
