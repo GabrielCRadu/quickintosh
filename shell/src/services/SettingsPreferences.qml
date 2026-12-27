@@ -56,6 +56,7 @@ Singleton{
     property bool belowMenuBar:true
     // {application: [window classes]}, chosen in the Dock; see AppClasses.js.
     property var titleBars:({})
+    property var hiddenTitleBars:({})
     property var withoutGlass:({})
    }
    property var defaultApps:({})

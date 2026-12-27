@@ -9,8 +9,8 @@ of the gap to its neighbours.
 - The application's own commands: `Actions` from its desktop entry, media controls
   when it has an MPRIS player, and curated entries for Finder, Settings,
   Calculator and Ardia.
-- Options: Keep in Dock, Open at Login, Show Title Bar, Liquid Glass, Show in Finder, Assign To.
-  [Show Title Bar](WINDOW-CONTROLS.md#title-bars-for-other-applications) and
+- Options: Keep in Dock, Open at Login, Title Bar, Liquid Glass, Show in Finder, Assign To.
+  [Title Bar (Follow System, Always Show, Always Hide)](WINDOW-CONTROLS.md#title-bars-for-other-applications) and
   [Liquid Glass](WINDOW-CONTROLS.md#liquid-glass-of-one-application) apply to that application only.
 - Show All Windows (Mission Control), Hide or Show, and Quit; Open when closed.
 

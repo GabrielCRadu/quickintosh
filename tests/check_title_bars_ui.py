@@ -62,6 +62,7 @@ ShellRoot {
             return JSON.stringify({x:p.x, y:p.y, checked:row.modelData.checked === true, caption:row.caption})
         }
         function automatic(on:bool):void { ShellConfig.options.terminalChrome.enabled = on }
+        function allMain(on:bool):void { ShellConfig.options.terminalChrome.allMain = on }
         function below(on:bool):void { SettingsPreferences.windows.belowMenuBar = on }
         function solid(on:bool):void { SettingsPreferences.accessibility.reduceTransparency = on }
         function light(on:bool):void { Theme.setMode(on ? 'light' : 'dark') }
@@ -176,10 +177,12 @@ def main():
             assert json.loads(qa('row', 'title-bar', 'false')) is None, 'only under Options'
 
         def choose(key, classes, expected, entry='title-bar'):
-            """Options → Show Title Bar or Liquid Glass, which has to be checked as expected before."""
+            """Check the saved policy before choosing a new one."""
             options(key, classes)
             row = settled(entry, 'true')
-            assert row['caption'] == {'title-bar': 'Show Title Bar', 'glass': 'Liquid Glass'}[entry] and row['checked'] is expected, row
+            assert row['caption'] == {'title-bar': 'Always Show', 'glass': 'Liquid Glass'}[entry] and row['checked'] is expected, row
+            if entry == 'title-bar' and expected:
+                row = settled('title-bar-system', 'true')
             capture(f'menu-{key}-{entry}-{expected}')
             stored = qa('stored')
             pointer.click(row['x'], row['y'])
@@ -340,14 +343,27 @@ def main():
             eventually(lambda: box('qi.one') == [x, y - BAR, w, h + BAR], 'the content takes its place back')
             saved, terminal, _ = json.loads(qa('stored'))
             assert saved == {'qi.late app': ['qi.Late App']} and terminal is False, saved
-            # Switched on in Settings, every such window has a bar by itself: the Dock then offers
-            # no choice, and what was chosen there before returns with the switch.
+            # Per-app overrides take priority and can be reset to the system policy.
+            window('qi.client', 'Browser tabs', '-o', 'csd.preferred=client')
+            window('org.gnome.Nautilus', 'Built-in controls')
             qa('automatic', 'true')
             eventually(lambda: ctl('quickintosh:titlebars') == 'ok 1 0', 'automatic')
             eventually(lambda: 'qi.one' in ctl('quickintosh:titlebars', 'automatic').split('\n'), 'reported')
+            qa('allMain', 'true')
+            eventually(lambda: 'qi.client' in ctl('quickintosh:titlebars', 'automatic').splitlines(), 'client frame override')
+            assert 'org.gnome.Nautilus' not in ctl('quickintosh:titlebars', 'automatic').splitlines()
             time.sleep(1)
             options('qi.one', 'qi.one')
-            assert json.loads(qa('row', 'title-bar', 'true')) is None
+            assert settled('title-bar-system', 'true')['checked']
+            hide = settled('title-bar-hide', 'true')
+            pointer.click(hide['x'], hide['y'])
+            eventually(lambda: 'qi.one' not in ctl('quickintosh:titlebars', 'automatic').splitlines(), 'hidden')
+            options('qi.one', 'qi.one')
+            assert settled('title-bar-hide', 'true')['checked']
+            default = settled('title-bar-system', 'true')
+            pointer.click(default['x'], default['y'])
+            eventually(lambda: 'qi.one' in ctl('quickintosh:titlebars', 'automatic').splitlines(), 'restored')
+            qa('allMain', 'false')
             qa('automatic', 'false')
             eventually(lambda: ctl('quickintosh:titlebars') == 'ok 1 1', 'chosen again')
             assert ctl('quickintosh:titlebars', 'automatic') == ''

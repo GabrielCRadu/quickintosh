@@ -23,4 +23,4 @@ function learn(apps, app, name) {
 }
 // A command of the compositor plugin with the whole list. Encoded: a class may hold a space,
 // and `;` separates commands.
-function command(name, apps) { return [name, 'set'].concat(classes(apps).map(encodeURIComponent)).join(' ') }
+function command(name, apps, action = 'set') { return [name, action].concat(classes(apps).map(encodeURIComponent)).join(' ') }

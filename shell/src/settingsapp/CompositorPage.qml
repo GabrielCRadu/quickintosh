@@ -20,7 +20,7 @@ ScrollView{
   stdout: StdioCollector { onStreamFinished: root.chromeAvailable = text.trim().startsWith("ok ") }
  }
  function resetTerminal() {
-  chrome.enabled=true; chrome.height=30; chrome.titleMode=1; chrome.opacity=20
+  chrome.enabled=true; chrome.allMain=false; chrome.height=30; chrome.titleMode=1; chrome.opacity=20
   chrome.showIcon=true; chrome.dimInactive=true; chrome.hoverSymbols=true
   chrome.radius=13; chrome.blur=true; chrome.glass=true; chrome.doubleClick=true
  }
@@ -154,8 +154,14 @@ ScrollView{
   SettingsCard {
    objectName: "terminal-chrome"
    title: I18n.tr("Window title bars")
-   footer: root.chromeAvailable ? "" : I18n.tr("Terminal decoration is unavailable in this session.")
-   SettingsRow { label:I18n.tr("Show Quickintosh title bars"); kind:"switch"; checked:root.chrome.enabled; onToggled:v=>root.chrome.enabled=v }
+   footer: !root.chromeAvailable ? I18n.tr("Terminal decoration is unavailable in this session.") :
+           root.chrome.enabled && root.chrome.allMain ? I18n.tr("Some apps may also show their own window controls.") : ""
+   SettingsRow {
+    label:I18n.tr("Title Bar Mode"); kind:"choice"
+    choices:[I18n.tr("Disabled"), I18n.tr("Automatic"), I18n.tr("All Main Windows")]
+    selection:!root.chrome.enabled ? 0 : root.chrome.allMain ? 2 : 1
+    onPicked:i=>{ root.chrome.allMain=i===2; root.chrome.enabled=i!==0 }
+   }
    SettingsRow { label:I18n.tr("Title bar height"); kind:"slider"; minimum:30; maximum:48; step:1; number:root.chrome.height; value:number+" px"; onCommitted:v=>root.chrome.height=Math.round(v) }
    SettingsRow { label:I18n.tr("Window title"); kind:"choice"; choices:[I18n.tr("Application name"),I18n.tr("Current title"),I18n.tr("None")]; selection:root.chrome.titleMode; onPicked:i=>root.chrome.titleMode=i }
    SettingsRow { label:I18n.tr("Title bar opacity"); kind:"slider"; minimum:20; maximum:100; step:1; number:root.chrome.opacity; value:number+"%"; onCommitted:v=>root.chrome.opacity=Math.round(v) }

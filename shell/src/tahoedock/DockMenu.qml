@@ -56,8 +56,7 @@ Loader {
             windows: Array.from(entry.instances || []), trashCount: surface.trashCount,
             assignment: SettingsPreferences.spaceAssignments[WorkspaceOverviewState.assignmentKey(application?.id || entry.key)],
             currentSpace: WorkspaceOverviewState.current?.id,
-            titleBarAutomatic: mode === 'app' && WindowManager.titleBarAutomatic(windowApp(application, entry)),
-            titleBar: mode === 'app' && WindowManager.titleBarShown(windowApp(application, entry)),
+            titleBarPolicy: mode === 'app' ? WindowManager.titleBarPolicy(windowApp(application, entry)) : 'system',
             glass: mode === 'app' && WindowManager.glassShown(windowApp(application, entry)),
             autostart: !!pin()?.autostart,
             desktopId: application?.id || '', newWindow: /TerminalEmulator/.test(String(application?.categories || '')),
@@ -101,10 +100,11 @@ Loader {
             break
         case 'keep': controller.toggleKeepInDock(); break
         case 'login': controller.toggleAutostart(); break
-        case 'title-bar':
+        case 'title-bar': case 'title-bar-hide': case 'title-bar-system':
         case 'glass': {
             const classes = Array.from(target.instances || []).map(w => w.cls).concat([application?.startupClass])
-            WindowManager[row.id === 'glass' ? 'showGlass' : 'showTitleBar'](windowApp(application, target), !row.checked, classes)
+            if (row.id === 'glass') WindowManager.showGlass(windowApp(application, target), !row.checked, classes)
+            else WindowManager.setTitleBarPolicy(windowApp(application, target), value, classes)
             break
         }
         case 'reveal': Quickshell.execDetached(['sh', '-c', 'IFS=:; for d in "${XDG_DATA_HOME:-$HOME/.local/share}" $XDG_DATA_DIRS; do f="$d/applications/$1.desktop"; [ -e "$f" ] && exec quickintosh-finder --select "$f"; done', '_', value]); break

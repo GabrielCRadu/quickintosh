@@ -164,6 +164,7 @@ Singleton {
             }
 
             property JsonObject terminalChrome: JsonObject {
+                property bool allMain:false
                 property bool enabled:true
                 property int height:30
                 property int titleMode:1

@@ -38,12 +38,17 @@ assert.ok(find(menu, 'show') && !find(menu, 'hide'));
 menu = build({key: 'kitty', name: 'Terminal', windows: [win('a', {wsName: 'special:hidden_qimin_1_1'})]});
 assert.equal(find(menu, 'hide').enabled, false, 'a minimized window is already out of the way');
 
-// A title bar is offered under Options only, and not to applications that draw their own controls.
-menu = build({key: 'spotify', name: 'Spotify', titleBar: true, windows: [win('Song')]});
-assert.ok(!menu.some(i => i.id === 'title-bar') && find(menu, 'options').submenu.find(i => i.id === 'title-bar').checked);
-assert.equal(find(build({key: 'kitty', name: 'Terminal'}), 'title-bar').checked, false);
-assert.equal(find(build({key: 'kitty', name: 'Terminal', titleBarAutomatic: true}), 'title-bar'), undefined, 'Settings switches this one');
-for (const key of ['launchpad', 'settings-app', 'org.gnome.nautilus', 'org.quickintosh.calculator', 'org.quickintosh.Mail', 'ardia'])
+// Every external app gets a persistent choice, even when it has no windows yet.
+for (const key of ['org.example.Unknown', 'kitty', 'ardia', 'quickintosh-ardia']) {
+    for (const policy of [undefined, 'system', 'show', 'hide']) {
+        const rows = build({key, name:key, titleBarPolicy:policy});
+        assert.ok(!rows.some(row => row.id === 'title-bar'));
+        const choices = find(rows,'options').submenu.filter(row => row.id?.startsWith('title-bar'));
+        assert.deepEqual(choices.map(row => row.value), ['system', 'show', 'hide']);
+        assert.deepEqual(choices.filter(row => row.checked).map(row => row.value), [policy || 'system']);
+    }
+}
+for (const key of ['launchpad', 'settings-app', 'org.gnome.nautilus', 'org.quickintosh.calculator', 'org.quickintosh.Mail', 'io.github.kolunmi.bazaar', 'org.quickshell'])
     assert.equal(find(build({key, name: key, windows: [win('a')]}), 'title-bar'), undefined, key);
 // Liquid Glass can be taken off every application that has windows of its own.
 menu = build({key: 'spotify', name: 'Spotify', glass: true, windows: [win('Song')]});
@@ -64,6 +69,7 @@ assert.equal(apps.learn(two, 'other', 'other'), null, 'only applications that we
 assert.equal(apps.has(two, 'constructor'), false);
 assert.equal(apps.command('quickintosh:titlebars', apps.learn(two, 'gimp', 'Gimp; 2.10')), 'quickintosh:titlebars set Gimp%3B%202.10 Spotify');
 assert.deepEqual(plain(apps.choose(two, 'spotify', false)), {gimp: []}, 'each application on its own');
+assert.equal(apps.command('quickintosh:titlebars', one, 'hide'), 'quickintosh:titlebars hide Spotify');
 assert.equal(apps.command('quickintosh:titlebars', {}), 'quickintosh:titlebars set');
 
 // Finder stays open by design and is not given its window command twice.

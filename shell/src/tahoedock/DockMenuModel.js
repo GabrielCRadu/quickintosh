@@ -70,12 +70,20 @@ function optionItems(kind, context) {
     const result = [];
     result.push(item('keep', 'Keep in Dock', {checked: !!context.pinned}));
     if (kind !== 'launchpad') result.push(item('login', 'Open at Login', {checked: !!context.autostart, enabled: !!context.pinned}));
-    // Quickintosh's own applications draw their controls themselves, and the title bars that
-    // windows have on their own belong to the switch in Settings.
-    if (!kind && !context.titleBarAutomatic && !/^(org\.)?quickintosh/i.test(String(context.key || ''))) result.push(item('title-bar', 'Show Title Bar', {checked: !!context.titleBar}));
     if (kind !== 'launchpad') result.push(item('glass', 'Liquid Glass', {checked: !!context.glass}));
     if (context.desktopId && !kind) result.push(item('reveal', 'Show in Finder', {value: context.desktopId}));
     const groups = [result];
+    const identity = String(kind || context.key || '').toLowerCase();
+    const integrated = ['launchpad', 'settings', 'finder', 'calculator', 'bazaar', 'io.github.kolunmi.bazaar', 'quickshell'];
+    if (identity && !integrated.includes(identity) && !/^(org\.quickintosh\.|quickintosh-|org\.quickshell)/.test(identity)) {
+        const policy = context.titleBarPolicy || 'system';
+        groups.push([
+            {header: true, label: 'Title Bar'},
+            item('title-bar-system', 'Follow System', {value: 'system', checked: policy === 'system'}),
+            item('title-bar', 'Always Show', {value: 'show', checked: policy === 'show'}),
+            item('title-bar-hide', 'Always Hide', {value: 'hide', checked: policy === 'hide'})
+        ]);
+    }
     const movable = context.windows.filter(native);
     if (movable.length) {
         const everywhere = context.assignment === 'all' || (!context.assignment && movable.every(w => w.pinned === true));

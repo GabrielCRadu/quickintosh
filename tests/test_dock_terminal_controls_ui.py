@@ -39,10 +39,10 @@ base.QML=base.QML.replace("  function focusRetention()", """  function showPrefs
   function testTerminal():string {
     const rows=qa.find(qa.settingsObject.contentItem,"terminal-chrome").separators()
     const d=ShellConfig.options.terminalChrome
-    rows[0].toggled(false);rows[1].committed(44);rows[2].picked(0);rows[3].committed(64)
-    const changed=[d.enabled,d.height,d.titleMode,d.opacity]
+    rows[0].picked(2);const all=d.enabled && d.allMain;rows[0].picked(0);rows[1].committed(44);rows[2].picked(0);rows[3].committed(64)
+    const changed=[all,d.enabled,d.height,d.titleMode,d.opacity]
     rows[8].activated()
-    return JSON.stringify(changed.concat([d.enabled,d.height,d.titleMode,d.opacity]))
+    return JSON.stringify(changed.concat([d.allMain,d.enabled,d.height,d.titleMode,d.opacity]))
   }
   function focusRetention()""",1)
 src=inspect.getsource(base.main);a=src.index("    for lang,help,clear");b=src.index('    os.killpg(proc.pid',a)
@@ -64,7 +64,7 @@ src=src[:a]+'''    ipc('language','pt_BR');time.sleep(.4);ipc('settings','genera
        value=json.loads(ipc('terminalTheme',mode))
        assert value==[effective,'1' if effective=='light' else '0',mode in ('day','night')],value
       v=json.loads(ipc("testTerminal"))
-      assert v==[False,44,0,64,True,30,1,20]
+      assert v==[True,False,44,0,64,False,True,30,1,20]
      time.sleep(.75)
      subprocess.run(['grim',str(a.output/f'{name}-{scale}.png')],env=e,check=True,timeout=10)
 ''' +src[b:]

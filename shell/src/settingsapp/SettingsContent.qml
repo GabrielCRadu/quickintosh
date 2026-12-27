@@ -445,7 +445,7 @@ ScrollView{
   if(pageId==='appearance'){
    const chrome=ShellConfig.options.terminalChrome
    result.push(card('Title bars and window controls',[
-    toggle('Show Quickintosh title bars',chrome.enabled,'chrome-enabled'),
+    choice('Title Bar Mode',['Disabled','Automatic','All Main Windows'],!chrome.enabled ? 0 : chrome.allMain ? 2 : 1,'chrome-mode'),
     toggle('Show application icon',chrome.showIcon,'chrome-showIcon',{available:chrome.enabled}),
     toggle('Show window title',chrome.titleMode!==2,'chrome-title',{available:chrome.enabled}),
     toggle('Dim inactive controls',chrome.dimInactive,'chrome-dimInactive'),
@@ -464,7 +464,8 @@ ScrollView{
   if(name && name.startsWith('chrome-')){
    const chrome=ShellConfig.options.terminalChrome
    const key=name.slice(7)
-   if(key==='title')chrome.titleMode=value ? 1:2
+   if(key==='mode'){chrome.allMain=value===2;chrome.enabled=value!==0}
+   else if(key==='title')chrome.titleMode=value ? 1:2
    else if(key==='height')chrome.height=Math.round(value)
    else chrome[key]=!!value
    return

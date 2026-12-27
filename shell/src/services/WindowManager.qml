@@ -14,7 +14,7 @@ Singleton {
     readonly property string chromeArgs: [Number(chrome.enabled),chrome.height,chrome.titleMode,
         opaqueChrome ? 100 : chrome.opacity,chrome.radius,Number(chrome.blur && !opaqueChrome && RenderingState.blurEnabled),
         Number(chrome.glass && !opaqueChrome && RenderingState.glassEnabled),Number(chrome.doubleClick),Number(Theme.isLight),
-        Number(chrome.showIcon),Number(chrome.dimInactive),Number(chrome.hoverSymbols)].join(" ")
+        Number(chrome.showIcon),Number(chrome.dimInactive),Number(chrome.hoverSymbols),Number(chrome.enabled && chrome.allMain)].join(" ")
     readonly property bool canvas: mode === 'canvas'
     // On the endless canvas a window may be anywhere, also above the screen.
     readonly property bool belowMenuBar: SettingsPreferences.windows.belowMenuBar && !canvas
@@ -26,26 +26,20 @@ Singleton {
     // the shell they would take the title bars off the open windows for a moment.
     readonly property string decorations: ['quickintosh:terminal ' + chromeArgs].concat(!SettingsPreferences.ready ? [] :
         ['quickintosh:titlebars material ' + barMaterial, AppClasses.command('quickintosh:titlebars', chosen.titleBars),
+         AppClasses.command('quickintosh:titlebars', chosen.hiddenTitleBars, 'hide'),
          AppClasses.command('quickintosh:without-glass', chosen.withoutGlass),
          'quickintosh:below-menubar ' + Number(belowMenuBar)]).join(' ; ')
     onDecorationsChanged: chromeDelay.restart()
 
-    // Classes of the open windows that have a title bar by themselves, as Settings switches them.
-    property var automaticClasses: []
-    function titleBarAutomatic(app) {
+    function titleBarPolicy(app) {
         const key = WorkspaceOverviewState.assignmentKey(app)
-        return chrome.enabled && automaticClasses.some(name => WorkspaceOverviewState.assignmentKey(name) === key)
+        return AppClasses.has(chosen.hiddenTitleBars, key) ? 'hide' :
+               AppClasses.has(chosen.titleBars, key) ? 'show' : 'system'
     }
-    function titleBarShown(app) { return AppClasses.has(chosen.titleBars, WorkspaceOverviewState.assignmentKey(app)) }
-    function showTitleBar(app, shown, classes) {
-        chosen.titleBars = AppClasses.choose(chosen.titleBars, WorkspaceOverviewState.assignmentKey(app), shown, classes)
-    }
-    // A window agrees on its frame with the compositor while it opens.
-    Timer { id: automaticDelay; interval: 400; onTriggered: if (Quickshell.env('HYPRLAND_INSTANCE_SIGNATURE')) automaticRequest.running = true }
-    Process {
-        id: automaticRequest
-        command: ['hyprctl', 'quickintosh:titlebars', 'automatic']
-        stdout: StdioCollector { onStreamFinished: root.automaticClasses = Array.from(new Set(text.split('\n').map(name => name.trim()).filter(Boolean))) }
+    function setTitleBarPolicy(app, policy, classes) {
+        const key = WorkspaceOverviewState.assignmentKey(app)
+        chosen.hiddenTitleBars = AppClasses.choose(chosen.hiddenTitleBars, key, policy === 'hide', classes)
+        chosen.titleBars = AppClasses.choose(chosen.titleBars, key, policy === 'show', classes)
     }
     // Liquid Glass of the application's windows. Without it they keep the compositor's blur.
     function glassShown(app) { return !AppClasses.has(chosen.withoutGlass, WorkspaceOverviewState.assignmentKey(app)) }
@@ -53,8 +47,7 @@ Singleton {
         chosen.withoutGlass = AppClasses.choose(chosen.withoutGlass, WorkspaceOverviewState.assignmentKey(app), !shown, classes)
     }
     function learnClass(name) {
-        automaticDelay.restart()
-        const lists = ['titleBars', 'withoutGlass'].filter(list => Object.keys(chosen[list]).length)
+        const lists = ['titleBars', 'hiddenTitleBars', 'withoutGlass'].filter(list => Object.keys(chosen[list]).length)
         if (!lists.length) return
         const app = WorkspaceOverviewState.assignmentKey(name)
         for (const list of lists) {
@@ -73,7 +66,7 @@ Singleton {
             chromeRequest.running = true
         }
     }
-    Process { id: chromeRequest; onExited: automaticDelay.restart() }
+    Process { id: chromeRequest }
     // Managed Rice sessions use a separate Lua entry point.
     Process {
         id: bootstrap

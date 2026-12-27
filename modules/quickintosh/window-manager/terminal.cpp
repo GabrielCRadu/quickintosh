@@ -1,12 +1,13 @@
 // A reserved decoration follows its window through layout, damage and workspace
-// transforms. Windows that leave their frame to the compositor have one, with the
-// appearance chosen in Settings; any other application only after "Show Title Bar" was
-// chosen for it in the Dock. The same plugin keeps a dragged window from slipping under
+// transforms. Settings controls automatic bars. The Dock can also request a bar
+// for one application. The same plugin keeps a dragged window from slipping under
 // the menu bar and takes the Liquid Glass off the applications chosen for it in the Dock.
 #include <hyprland/src/plugins/PluginAPI.hpp>
 #include <hyprland/src/Compositor.hpp>
 #include <hyprland/src/desktop/state/FocusState.hpp>
 #include <hyprland/src/desktop/state/WindowState.hpp>
+#include <hyprland/src/desktop/state/ViewState.hpp>
+#include <memory>
 #include <hyprland/src/desktop/view/window/Window.hpp>
 #include <hyprland/src/desktop/view/window/WindowBackend.hpp>
 #include <hyprland/src/desktop/rule/windowRule/WindowRuleApplicator.hpp>
@@ -44,7 +45,7 @@ namespace {
 using namespace Render;
 using namespace std::chrono;
 struct Options {
-    bool enabled = true;
+    bool enabled = true, allMain = false;
     int height = 30, title = 1, opacity = 20, radius = 13;
     bool blur = true, glass = true, doubleClick = true, light = false;
     bool icon = true, dim = true, symbols = true;
@@ -65,7 +66,7 @@ HANDLE owner;
 SP<IPC::Socket1::SCommand> command, appCommand, glassCommand, dragCommand;
 CHyprSignalListener opened, placed, closed, classChanged, focusChanged, fullscreen, titleChanged, motion, button, dragged;
 // Window classes that were given a title bar in the Dock.
-std::unordered_set<std::string> apps;
+std::unordered_set<std::string> apps, excluded;
 // Window classes that were taken their Liquid Glass there, and the windows that were told so.
 std::unordered_set<std::string> plainApps;
 std::unordered_set<Desktop::View::CWindow*> plain;
@@ -74,7 +75,7 @@ class Title;
 std::unordered_map<void*, WP<Title>> bars;
 
 // Only the decoration handshake is relevant. Track weak toplevels, never
-// titles or client messages. Unknown clients keep their own decoration.
+// titles or client messages.
 struct Negotiation {
     WP<CXDGToplevelResource> top;
     bool server = false;
@@ -87,23 +88,24 @@ std::string appKey(PHLWINDOW w) {
     std::ranges::transform(app,app.begin(),[](unsigned char c){return std::tolower(c);});
     return app;
 }
-bool compatible(PHLWINDOW w) {
-    if (!validMapped(w) || w->backend().parent()) return false;
+// Resolve a frame only on map, identity/decoration changes or a policy change.
+// Never persist a guess about another window of the same application.
+bool mainWindow(PHLWINDOW w) {
+    if (w->backend().parent()) return false;
     const auto t=w->backend().traits();
     if (t.overrideRedirect || t.modal || t.transient || t.preventsFocus || !t.wantsFocus) return false;
+    if (t.suggestsFloat && (t.suggestsNoBorder || t.suggestsNoInitialFocus)) return false;
     const auto app=appKey(w);
-    if (app.empty() || app.starts_with("org.quickintosh") || app.starts_with("quickintosh") ||
-        app.starts_with("org.quickshell") || app=="quickshell" || app=="org.gnome.nautilus" ||
-        app=="io.github.kolunmi.bazaar" || app=="ardia" || app=="bazaar") return false;
-    for(const auto& [id,d]:negotiations)
-        if(auto top=d.top.lock();top && top->m_window.lock()==w) return d.server;
-    // For clients already mapped at plugin load there may be no handshake.
-    if(app=="kitty" || app=="alacritty" || app=="foot" || app=="footclient" ||
-       app=="org.wezfurlong.wezterm" || app=="org.kde.konsole") return true;
-    if(t.suggestsNoBorder || t.suggestsFloat) return false;
-    return app=="org.kde.kate" || app=="org.kde.dolphin" || app=="org.kde.okular" ||
-           app=="org.kde.gwenview" || app=="org.kde.kwrite" || app=="vlc" ||
-           (w->backend().isX11() && (app=="xterm" || app=="xmessage" || app=="xclock" || app=="gimp"));
+    // Shell surfaces and integrated desktop controls already have a frame.
+    return !app.empty() && !app.starts_with("org.quickintosh.") && !app.starts_with("quickintosh-") &&
+        !app.starts_with("org.quickshell") && app!="quickshell" && app!="org.gnome.nautilus" &&
+        app!="io.github.kolunmi.bazaar" && app!="bazaar";
+}
+bool compatible(PHLWINDOW w) {
+    for (const auto& [id,d]:negotiations)
+        if (auto top=d.top.lock();top && top->m_window.lock()==w) return d.server;
+    const auto t=w->backend().traits();
+    return !t.suggestsNoBorder && !t.suggestsFloat;
 }
 std::string iconPath(PHLWINDOW w) {
     const auto app=appKey(w);
@@ -170,9 +172,22 @@ class TitleGround final : public IPassElement {
     const char* passName() override { return "QuickintoshTitleGround"; }
     ePassElementType type() override { return EK_CUSTOM; }
 };
+// Retain decoded PNGs only while a title uses them. The cache owns no surfaces.
+using Image = std::shared_ptr<cairo_surface_t>;
+std::unordered_map<std::string,std::weak_ptr<cairo_surface_t>> decoded;
+Image imageFor(const std::string& path) {
+    if (auto image=decoded[path].lock()) return image;
+    if (decoded.size()>64) std::erase_if(decoded,[](const auto& entry){return entry.second.expired();});
+    Image image(cairo_image_surface_create_from_png(path.c_str()),cairo_surface_destroy);
+    decoded[path]=image;
+    return image;
+}
+PHLWINDOWREF hoveredWindow, pressedWindow, focusedWindow;
 class Title final : public IHyprWindowDecoration {
     CBox assigned;
     SP<ITexture> texture;
+    Image appIcon;
+    std::string appIconPath;
     std::string key;
     steady_clock::time_point lastPress{};
     Vector2D lastPoint;
@@ -242,7 +257,11 @@ class Title final : public IHyprWindowDecoration {
             const auto kind=config.dim && !active && (hover<0 || !config.symbols)?"close-backdrop":i==0?"close":i==1?"minimize":zoomed?"restore":"maximize";
             const auto state=!config.symbols?"":pressed==i && hover==i?"-active":hover>=0?"-hover":"";
             auto path=std::format(QI_LIGHTS "/titlebutton-{}{}-dark@2.png",kind,state);
-            auto icon=cairo_image_surface_create_from_png(path.c_str());
+            // The controls have a fixed, small set of immutable variants.
+            static std::unordered_map<std::string,Image> buttons;
+            auto& buttonImage=buttons[path];
+            if (!buttonImage) buttonImage=imageFor(path);
+            auto icon=buttonImage.get();
             if (cairo_surface_status(icon)==CAIRO_STATUS_SUCCESS) {
                 cairo_save(cr);
                 cairo_translate(cr,18+20*i-6,mid-6);
@@ -251,10 +270,11 @@ class Title final : public IHyprWindowDecoration {
                 cairo_paint_with_alpha(cr,!config.dim || active || hover>=0 ? 1:.72);
                 cairo_restore(cr);
             }
-            cairo_surface_destroy(icon);
         }
         if (automatic && config.icon && width/scale>104) {
-            auto icon=cairo_image_surface_create_from_png(iconPath(w).c_str());
+            const auto path=iconPath(w);
+            if (appIconPath!=path) { appIcon=imageFor(path); appIconPath=path; }
+            auto icon=appIcon.get();
             if (cairo_surface_status(icon)==CAIRO_STATUS_SUCCESS) {
                 cairo_save(cr);
                 cairo_translate(cr,76,mid-8);
@@ -263,7 +283,6 @@ class Title final : public IHyprWindowDecoration {
                 cairo_paint_with_alpha(cr,active ? 1:.78);
                 cairo_restore(cr);
             }
-            cairo_surface_destroy(icon);
         }
         // Automatic: the title beside the controls and the icon. Chosen: centred, as on macOS.
         const double inset=!automatic ? 80 : config.icon ? 96 : 76, room=width/scale-(automatic ? inset+12 : 160);
@@ -317,9 +336,13 @@ class Title final : public IHyprWindowDecoration {
     void damageEntire() override { if (owningWindow() && !assigned.empty()) g_pHyprRenderer->damageBox(global()); }
     void refresh() {
         key.clear();
+        if (!visible()) { texture.reset(); appIcon.reset(); appIconPath.clear(); hover=pressed=-1; }
         damageEntire();
         g_pDecorationPositioner->repositionDeco(this);
         damageEntire();
+    }
+    void leave() {
+        if (hover>=0) { hover=-1; damageEntire(); }
     }
     void cancelOutside(Vector2D point) {
         if (pressed>=0 && !global().containsPoint(point)) pointer(point,true);
@@ -348,6 +371,7 @@ class Title final : public IHyprWindowDecoration {
         }
         Desktop::focusState()->rawWindowFocus(w,Desktop::FOCUS_REASON_CLICK_DOWN);
         if (w->isFloating()) Desktop::windowState()->raise(w);
+        pressedWindow=w;
         hover=pressed=n;
         damageEntire();
         if (n>=0) return true;
@@ -369,6 +393,7 @@ class Title final : public IHyprWindowDecoration {
     void draw(CRenderContext& ctx,PHLMONITOR mon,float const& alpha,const SWindowRenderPresentation& presentation) override {
         if (!visible() || assigned.empty()) return;
         auto w=owningWindow();
+        if (w->isHidden()) return;
         auto rect=global();
         rect.translate(presentation.workspaceOffset+presentation.floatingOffset-mon->m_position).scale(mon->m_scale).round();
         if (rect.w<1 || rect.h<1 || rect.w>32768 || rect.h>512) return;
@@ -393,17 +418,13 @@ class Title final : public IHyprWindowDecoration {
         g_pHyprRenderer->addPassElement(ctx,makeUnique<CTexPassElement>(fg));
     }
 };
-// Which bar a window gets. While Settings shows title bars, a window that leaves its
-// frame to the compositor has one by itself. The choice in the Dock is for the others,
-// and for every application while the title bars are switched off in Settings.
 enum class Kind { NONE, AUTOMATIC, CHOSEN };
 Kind kindOf(PHLWINDOW w) {
-    if (!validMapped(w)) return Kind::NONE;
-    if (config.enabled && compatible(w)) return Kind::AUTOMATIC;
-    if (!apps.contains(std::string(w->metadata().appID()))) return Kind::NONE;
-    // X11 menus, tooltips and splash screens carry their application's class too.
-    const auto traits=w->backend().traits();
-    return traits.overrideRedirect || traits.suggestsNoBorder ? Kind::NONE : Kind::CHOSEN;
+    if (!validMapped(w) || (!config.enabled && apps.empty()) || !mainWindow(w)) return Kind::NONE;
+    const std::string id(w->metadata().appID());
+    if (excluded.contains(id)) return Kind::NONE;
+    if (config.enabled && (config.allMain || compatible(w))) return Kind::AUTOMATIC;
+    return apps.contains(id) ? Kind::CHOSEN : Kind::NONE;
 }
 Title* barOf(PHLWINDOW w) {
     const auto it=bars.find(w.get());
@@ -547,7 +568,8 @@ void choose(std::istringstream& input, std::unordered_set<std::string>& classes,
     const auto windows=Desktop::windowState()->windows();
     for (const auto& w:windows) bringInLine(w);
 }
-// "quickintosh:titlebars set CLASS…" replaces the whole list, "quickintosh:titlebars material
+// "quickintosh:titlebars set CLASS…" and "hide CLASS…" replace the show and hide lists.
+// "quickintosh:titlebars material
 // GLASS BLUR" says what may show through the bars, "quickintosh:titlebars automatic" lists the
 // classes that have a bar by themselves; without these values they only report.
 std::string configureApps(const std::string& request) {
@@ -565,11 +587,15 @@ std::string configureApps(const std::string& request) {
             return std::format("ok {} {}",int(material.glass),int(material.blur));
         }
         if (word=="automatic") {
-            // The classes whose bar Settings switches: the Dock offers them no choice.
+            // Report the current automatic bars for diagnostics.
             std::string out;
             for (const auto& w:Desktop::windowState()->windows())
                 if (const auto b=barOf(w); b && b->isAutomatic() && b->eligible && config.enabled) out+=std::string(w->metadata().appID())+"\n";
             return out;
+        }
+        if (word=="hide") {
+            choose(input,excluded,settle);
+            return std::format("ok {}",excluded.size());
         }
         if (word!="set") return "invalid";
         choose(input,apps,settle);
@@ -655,11 +681,13 @@ std::string configure(const std::string& request) {
     if (input>>next.enabled>>next.height>>next.title>>next.opacity>>next.radius>>next.blur>>next.glass>>next.doubleClick>>next.light) {
         input>>std::ws;
         if(!input.eof() && !(input>>next.icon>>next.dim>>next.symbols))return "invalid";
+        input>>std::ws;
+        if (!input.eof() && !(input>>next.allMain)) return "invalid";
         if (next.height<30 || next.height>48 || next.title<0 || next.title>2 || next.opacity<20 || next.opacity>100 || next.radius<0 || next.radius>24) return "invalid";
         if (next!=config) {
-            const bool switched=next.enabled!=config.enabled;
+            const bool switched=next.enabled!=config.enabled || next.allMain!=config.allMain;
             config=next;
-            for (auto& [_,weak]:bars) if(auto b=weak.lock()) b->refresh();
+            if (!switched) for (auto& [_,weak]:bars) if(auto b=weak.lock()) b->refresh();
             if (switched) {
                 const auto windows=Desktop::windowState()->windows();
                 for (const auto& w:windows) settle(w);
@@ -693,16 +721,29 @@ APICALL EXPORT PLUGIN_DESCRIPTION_INFO PLUGIN_INIT(HANDLE handle) {
     while(std::getline(bank,key,'\t') && std::getline(bank,light,'\t') && std::getline(bank,dark))
         icons.emplace(key,std::make_pair(light,dark));
     decorationListener=wl_display_add_protocol_logger(g_pCompositor->m_wlDisplay,decorationMode,nullptr);
-    focusChanged=Event::bus()->m_events.window.active.listen([](PHLWINDOW,Desktop::eFocusReason){
-        for(auto& [_,weak]:bars)if(auto b=weak.lock())b->damageEntire();
+    focusedWindow=Desktop::focusState()->window();
+    focusChanged=Event::bus()->m_events.window.active.listen([](PHLWINDOW w,Desktop::eFocusReason){
+        if (auto old=focusedWindow.lock(); old!=w) {
+            if (auto b=barOf(old)) b->damageEntire();
+            if (auto b=barOf(w)) b->damageEntire();
+            focusedWindow=w;
+        }
     });
     titleChanged=Event::bus()->m_events.window.title.listen([](PHLWINDOW w){if(auto it=bars.find(w.get());it!=bars.end()) if(auto b=it->second.lock()) b->damageEntire();});
     motion=Event::bus()->m_events.input.mouse.move.listen([](Vector2D pos,Event::SCallbackInfo&){
-        for(auto& [_,weak]:bars) if(auto b=weak.lock()) b->pointer(pos,false);
+        if (bars.empty() || (!config.enabled && apps.empty())) return;
+        const auto w=Desktop::viewState()->hitTest().windowAt(pos,Desktop::View::ALLOW_FLOATING |
+            Desktop::View::RESERVED_EXTENTS | Desktop::View::INPUT_EXTENTS);
+        if (auto old=hoveredWindow.lock(); old!=w) {
+            if (auto b=barOf(old)) b->leave();
+            hoveredWindow=w;
+        }
+        if (auto b=barOf(w)) b->pointer(pos,false);
     });
     button=Event::bus()->m_events.input.mouse.button.listen([](IPointer::SButtonEvent e,Event::SCallbackInfo&){
-        if (e.state==WL_POINTER_BUTTON_STATE_RELEASED)
-            for(auto& [_,weak]:bars) if(auto b=weak.lock()) b->cancelOutside(g_pInputManager->getMouseCoordsInternal());
+        if (e.state!=WL_POINTER_BUTTON_STATE_RELEASED || e.button!=272) return;
+        if (auto b=barOf(pressedWindow.lock())) b->cancelOutside(g_pInputManager->getMouseCoordsInternal());
+        pressedWindow.reset();
     });
     for(auto& w:Desktop::windowState()->windows()) { attach(w); tellClient(w); }
     return {"quickintosh-terminal","Quickintosh window title bars and maximize state","Quickintosh","1.3"};
