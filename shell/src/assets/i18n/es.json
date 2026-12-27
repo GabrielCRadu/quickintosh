@@ -9494,5 +9494,8 @@
   "System tray icons": "Iconos de la bandeja del sistema",
   "Bluetooth devices": "Dispositivos Bluetooth",
   "System stats": "Estadísticas del sistema",
-  "Show volume percentage in menu bar": "Mostrar el porcentaje de volumen en la barra de menús"
+  "Show volume percentage in menu bar": "Mostrar el porcentaje de volumen en la barra de menús",
+  "Application name": "Nombre de la aplicación",
+  "Show Quickintosh title bars": "Mostrar las barras de título de Quickintosh",
+  "Window title bars": "Barras de título de las ventanas"
 }

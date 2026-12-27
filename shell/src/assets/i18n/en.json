@@ -9403,5 +9403,8 @@
   "System tray icons": "System tray icons",
   "Bluetooth devices": "Bluetooth devices",
   "System stats": "System stats",
-  "Show volume percentage in menu bar": "Show volume percentage in menu bar"
+  "Show volume percentage in menu bar": "Show volume percentage in menu bar",
+  "Application name": "Application name",
+  "Show Quickintosh title bars": "Show Quickintosh title bars",
+  "Window title bars": "Window title bars"
 }
