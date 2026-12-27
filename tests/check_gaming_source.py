@@ -45,6 +45,18 @@ for filename, fragments in expected.items():
     text = (root/filename).read_text()
     for fragment in fragments:
         assert fragment in text, (filename, fragment)
+# SettingsSidebarIcon resolves dark, clear and tinted styles from dark/.
+panel = (root/"ControllerPanel.qml").read_text()
+icon_map = panel.split("property var icons:", 1)[1].split("})", 1)[0]
+icons = dict(re.findall(r'(\w+):"([\w-]+)"', icon_map))
+capabilities = panel.split("property var capabilities:", 1)[1].split("].filter", 1)[0]
+routes = set(re.findall(r'key:"(\w+)"', capabilities))
+assert routes and routes <= icons.keys(), routes - icons.keys()
+for route in routes:
+    for theme in ("", "dark"):
+        path = root/"assets/icons/settings-png"/theme/(icons[route]+".png")
+        assert path.is_file(), (route, path)
+
 # Verify every shipped component, including ones only loaded on a rare route.
 # A developer may have added a file without listing it in shell/gaming.txt.
 unresolved = re.compile(r"@(manager|photos|total|titles|python|gio|toxcore)@")

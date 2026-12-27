@@ -103,7 +103,7 @@ FocusScope {
         section==="pair" ? I18n.tr("Connect a controller") :
         I18n.tr(capabilities.find(r=>r.key===section)?.name || "")
     readonly property var icons: ({general:"general",buttons:"keyboard",test:"games",feedback:"sound",
-        lighting:"display",motion:"trackpad",profiles:"users",navigation:"desktop",access:"accessibility",routing:"shortcuts",advanced:"activity"})
+        lighting:"bg-color",motion:"trackpad",profiles:"users",navigation:"desktop",access:"accessibility",routing:"shortcuts",advanced:"activity"})
     readonly property string summary: device ? ["P"+device.player,device.name,device.connection ? I18n.tr(device.connection) : "",
         device.battery>=0 ? device.battery+"%" : ""].filter(Boolean).join("  ·  ") : ""
     readonly property alias diagnostics: diagnosticPage
