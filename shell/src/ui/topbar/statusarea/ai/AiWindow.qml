@@ -63,7 +63,7 @@ Scope {
                 AiConversation {
                     id: conversation
                     session: savedSession
-                    onReplyGrew: Qt.callLater(function() { chatView.positionViewAtEnd() })
+                    onReplyGrew: Qt.callLater(chatView.followTail)
                     onKeyNeeded: provider => Qt.callLater(function() { win.promptKeyFor(provider) })
                 }
 
@@ -127,6 +127,7 @@ Scope {
 
                     ListView {
                         id: chatView
+                        function followTail() { positionViewAtEnd() }
                         width:   parent.width
                         height:  contentHeight > 0 ? Math.min(contentHeight, 420) : 0
                         visible: height > 0
@@ -175,66 +176,9 @@ Scope {
                             }
                         }
 
-                        onCountChanged: Qt.callLater(function() { chatView.positionViewAtEnd() })
+                        onCountChanged: Qt.callLater(chatView.followTail)
 
-                        delegate: Item {
-                            required property string role
-                            required property string content
-
-                            readonly property int  maxBubbleW: Math.floor(chatView.width * 0.80)
-                            readonly property bool isTool:     role === "tool"
-                            readonly property bool isUser:     role === "user"
-
-                            width:  chatView.width
-                            height: bubble.height + 4
-
-                            BoxGlass {
-                                id: bubble
-                                anchors.right: isUser ? parent.right : undefined
-                                anchors.left:  isUser ? undefined : parent.left
-
-                                width: isTool
-                                ? parent.width
-                                : Math.min(innerText.implicitWidth + 24, maxBubbleW)
-                                height: innerText.implicitHeight + 16
-                                radius: 14
-
-                                color: isUser
-                                ? Qt.rgba(0.15, 0.38, 0.90, 0.45)
-                                : isTool
-                                ? Qt.rgba(1, 1, 1, 0.03)
-                                : Qt.rgba(1, 1, 1, 0.07)
-                                light: isUser
-                                ? Qt.rgba(0.5, 0.75, 1.0, 0.55)
-                                : Qt.rgba(1, 1, 1, 0.25)
-                                lightDir: isUser
-                                ? Qt.vector2d(-1.0, -1.0)
-                                : Qt.vector2d(1.0, -1.0)
-                                rimStrength: 0.7
-
-                                TextEdit {
-                                    id: innerText
-                                    anchors {
-                                        fill: parent
-                                        topMargin: 8
-                                        bottomMargin: 8
-                                        leftMargin: 12
-                                        rightMargin: 12
-                                    }
-                                    width:             maxBubbleW - 24
-                                    text:              content
-                                    color: Theme.ink(parent, false)
-                                    font.pixelSize:    13
-                                    renderType:        TextRendering.at(Window.window?.devicePixelRatio ?? Screen.devicePixelRatio)
-                                    wrapMode:          Text.WrapAtWordBoundaryOrAnywhere
-                                    readOnly:          true
-                                    selectByMouse:     true
-                                    textFormat:        TextEdit.MarkdownText
-                                    selectedTextColor: "#FFFFFF"
-                                    selectionColor:    "#3B6FCC"
-                                }
-                            }
-                        }
+                        delegate: MessageRow { width: chatView.width }
                     }
 
                     BoxGlass {
@@ -251,6 +195,7 @@ Scope {
 
                         Column {
                             id: confirmCol
+                            readonly property string kind: win.pendingItem?.type || ""
                             anchors {
                                 top: parent.top
                                 left: parent.left
@@ -292,143 +237,72 @@ Scope {
                                 }
                             }
 
-                            Rectangle {
-                                visible: win.pendingItem && (win.pendingItem.type === "run" || win.pendingItem.type === "read")
-                                width: parent.width
-                                height: cmdText.implicitHeight + 12
-                                radius: 8
-                                color: Qt.rgba(0, 0, 0, 0.35)
-
-                                Text {
-                                    id: cmdText
-                                    anchors { fill: parent; margins: 6 }
-                                    text: win.pendingItem ? (win.pendingItem.cmd || "") : ""
-                                    color: "#FFDD88"
-                                    font.pixelSize: 12
-                                    font.family: "SF Mono"
-                                    renderType: TextRendering.at(Window.window?.devicePixelRatio ?? Screen.devicePixelRatio)
+                            PreviewFrame {
+                                visible: confirmCol.kind === "run" || confirmCol.kind === "read"
+                                height: command.implicitHeight + 12
+                                SourceText {
+                                    id: command
+                                    anchors.fill: parent
+                                    anchors.margins: 6
+                                    text: win.pendingItem?.cmd || ""
                                     wrapMode: Text.Wrap
                                 }
                             }
 
                             Column {
-                                visible: win.pendingItem && win.pendingItem.type === "write"
                                 width: parent.width
-                                spacing: 4
+                                visible: confirmCol.kind === "write" || confirmCol.kind === "edit"
+                                spacing: confirmCol.kind === "write" ? 4 : 6
 
-                                Text {
-                                    text: (win.pendingItem && win.pendingItem.path) ? win.pendingItem.path : ""
-                                    color: "#FFDD88"
-                                    font.pixelSize: 12
-                                    font.family: "SF Mono"
-                                    renderType: TextRendering.at(Window.window?.devicePixelRatio ?? Screen.devicePixelRatio)
-                                }
-                                Rectangle {
-                                    width: parent.width
-                                    height: Math.min(writeText.implicitHeight + 12, 200)
-                                    radius: 8
-                                    color: Qt.rgba(0, 0, 0, 0.35)
+                                SourceText { text: win.pendingItem?.path || "" }
+                                PreviewFrame {
+                                    visible: confirmCol.kind === "write"
+                                    height: Math.min(200, document.implicitHeight + 12)
                                     clip: true
                                     Flickable {
                                         anchors.fill: parent
                                         anchors.margins: 6
-                                        contentHeight: writeText.implicitHeight
                                         clip: true
-                                        Text {
-                                            id: writeText
-                                            width: parent.width
-                                            text: (win.pendingItem && win.pendingItem.newContent) ? win.pendingItem.newContent : ""
-                                            color: "#88DD88"
-                                            font.pixelSize: 11
-                                            font.family: "SF Mono"
-                                            renderType: TextRendering.at(Window.window?.devicePixelRatio ?? Screen.devicePixelRatio)
-                                            wrapMode: Text.Wrap
+                                        contentHeight: document.implicitHeight
+                                        ChangeText {
+                                            id: document
+                                            text: win.pendingItem?.newContent || ""
                                         }
                                     }
                                 }
-                            }
 
-                            Column {
-                                visible: win.pendingItem && win.pendingItem.type === "edit"
-                                width: parent.width
-                                spacing: 6
-
-                                Text {
-                                    text: (win.pendingItem && win.pendingItem.path) ? win.pendingItem.path : ""
-                                    color: "#FFDD88"
-                                    font.pixelSize: 12
-                                    font.family: "SF Mono"
-                                    renderType: TextRendering.at(Window.window?.devicePixelRatio ?? Screen.devicePixelRatio)
-                                }
                                 Repeater {
-                                    model: win.pendingItem && win.pendingItem.type === "edit" ? win.pendingItem.edits : []
-                                    delegate: Rectangle {
+                                    model: confirmCol.kind === "edit" ? win.pendingItem.edits : []
+                                    delegate: PreviewFrame {
+                                        id: change
                                         required property var modelData
-                                        width: confirmCol.width
-                                        height: diffCol.implicitHeight + 12
-                                        radius: 8
-                                        color: Qt.rgba(0, 0, 0, 0.35)
+                                        height: comparison.implicitHeight + 12
                                         Column {
-                                            id: diffCol
-                                            anchors { fill: parent; margins: 6 }
+                                            id: comparison
+                                            anchors.fill: parent
+                                            anchors.margins: 6
                                             spacing: 3
-                                            Text {
-                                                width: parent.width
-                                                text: I18n.tr("- ") + modelData.oldText
+                                            ChangeText {
                                                 color: "#FF8888"
-                                                font.pixelSize: 11
-                                                font.family: "SF Mono"
-                                                renderType: TextRendering.at(Window.window?.devicePixelRatio ?? Screen.devicePixelRatio)
-                                                wrapMode: Text.Wrap
+                                                text: I18n.tr("- ") + change.modelData.oldText
                                             }
-                                            Text {
-                                                width: parent.width
-                                                text: I18n.tr("+ ") + modelData.newText
-                                                color: "#88DD88"
-                                                font.pixelSize: 11
-                                                font.family: "SF Mono"
-                                                renderType: TextRendering.at(Window.window?.devicePixelRatio ?? Screen.devicePixelRatio)
-                                                wrapMode: Text.Wrap
-                                            }
+                                            ChangeText { text: I18n.tr("+ ") + change.modelData.newText }
                                         }
                                     }
                                 }
                             }
 
                             Row {
-                                spacing: 8
                                 anchors.right: parent.right
-
-                                Rectangle {
-                                    width: 72
-                                    height: 28
-                                    radius: 14
-                                    color: Qt.rgba(1, 1, 1, rejectMa.containsMouse ? 0.18 : 0.10)
-                                    Behavior on color { ColorAnimation { duration: 100 } }
-                                    Text { anchors.centerIn: parent; text: I18n.tr("Rejeter"); color: "#CCCCCC"; font.pixelSize: 12; renderType: TextRendering.at(Window.window?.devicePixelRatio ?? Screen.devicePixelRatio) }
-                                    MouseArea { id: rejectMa; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: conversation.tools.rejectCurrent() }
+                                spacing: 8
+                                Decision {
+                                    approve: false
+                                    onChosen: conversation.tools.rejectCurrent()
                                 }
-
-                                Rectangle {
-                                    width: 80
-                                    height: 28
-                                    radius: 14
-                                    opacity: conversation.tools.busy ? 0.5 : 1.0
-                                    color: Qt.rgba(0.9, 0.5, 0.1, approveMa.containsMouse ? 0.75 : 0.55)
-                                    Behavior on color { ColorAnimation { duration: 100 } }
-                                    Text {
-                                        anchors.centerIn: parent
-                                        text: conversation.tools.busy ? "…" : I18n.tr("Approuver")
-                                        color: "#FFFFFF"; font.pixelSize: 12; font.weight: Font.Medium; renderType: TextRendering.at(Window.window?.devicePixelRatio ?? Screen.devicePixelRatio)
-                                    }
-                                    MouseArea {
-                                        id: approveMa
-                                        anchors.fill: parent
-                                        hoverEnabled: true
-                                        cursorShape: Qt.PointingHandCursor
-                                        enabled: !conversation.tools.busy
-                                        onClicked: conversation.tools.approveCurrent()
-                                    }
+                                Decision {
+                                    approve: true
+                                    busy: conversation.tools.busy
+                                    onChosen: conversation.tools.approveCurrent()
                                 }
                             }
 
@@ -632,6 +506,99 @@ Scope {
 
                 GlassBackdrop { element: "ai" }
             }
+        }
+    }
+
+    component MessageRow: Item {
+        id: row
+        required property string role
+        required property string content
+        readonly property bool outgoing: role === "user"
+        readonly property bool tool: role === "tool"
+        readonly property int limit: Math.floor(width * 0.8)
+        height: surface.height + 4
+
+        BoxGlass {
+            id: surface
+            anchors.right: row.outgoing ? row.right : undefined
+            anchors.left: row.outgoing ? undefined : row.left
+            width: row.tool ? row.width : Math.min(row.limit, body.implicitWidth + 24)
+            height: body.implicitHeight + 16
+            radius: 14
+            rimStrength: 0.7
+            lightDir: Qt.vector2d(row.outgoing ? -1 : 1, -1)
+            light: row.outgoing ? Qt.rgba(0.5, 0.75, 1, 0.55) : Qt.rgba(1, 1, 1, 0.25)
+            color: row.outgoing ? Qt.rgba(0.15, 0.38, 0.90, 0.45) : Qt.rgba(1, 1, 1, row.tool ? 0.03 : 0.07)
+
+            TextEdit {
+                id: body
+                anchors.fill: parent
+                anchors.margins: 8
+                anchors.leftMargin: 12
+                anchors.rightMargin: 12
+                width: row.limit - 24
+                text: row.content
+                textFormat: TextEdit.MarkdownText
+                readOnly: true
+                selectByMouse: true
+                selectionColor: "#3B6FCC"
+                selectedTextColor: "white"
+                wrapMode: TextEdit.WrapAtWordBoundaryOrAnywhere
+                font.pixelSize: 13
+                color: Theme.ink(surface, false)
+                renderType: TextRendering.at(Window.window?.devicePixelRatio ?? Screen.devicePixelRatio)
+            }
+        }
+    }
+
+    component PreviewFrame: Rectangle {
+        width: parent.width
+        radius: 8
+        color: Qt.rgba(0, 0, 0, 0.35)
+    }
+
+    component SourceText: Text {
+        font.family: "SF Mono"
+        font.pixelSize: 12
+        color: "#FFDD88"
+        renderType: TextRendering.at(Window.window?.devicePixelRatio ?? Screen.devicePixelRatio)
+    }
+
+    component ChangeText: SourceText {
+        width: parent.width
+        font.pixelSize: 11
+        color: "#88DD88"
+        wrapMode: Text.Wrap
+    }
+
+    component Decision: Rectangle {
+        id: button
+        required property bool approve
+        property bool busy: false
+        signal chosen()
+
+        width: approve ? 80 : 72
+        height: 28
+        radius: height / 2
+        opacity: busy ? 0.5 : 1
+        color: approve ? Qt.rgba(0.9, 0.5, 0.1, pointer.containsMouse ? 0.75 : 0.55)
+                       : Qt.rgba(1, 1, 1, pointer.containsMouse ? 0.18 : 0.10)
+        Behavior on color { ColorAnimation { duration: 100 } }
+        Text {
+            anchors.centerIn: parent
+            text: button.busy ? "…" : button.approve ? I18n.tr("Approuver") : I18n.tr("Rejeter")
+            font.pixelSize: 12
+            font.weight: button.approve ? Font.Medium : Font.Normal
+            color: button.approve ? "white" : "#CCCCCC"
+            renderType: TextRendering.at(Window.window?.devicePixelRatio ?? Screen.devicePixelRatio)
+        }
+        MouseArea {
+            id: pointer
+            anchors.fill: parent
+            enabled: !button.busy
+            hoverEnabled: true
+            cursorShape: Qt.PointingHandCursor
+            onClicked: button.chosen()
         }
     }
 }

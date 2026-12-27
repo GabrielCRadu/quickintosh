@@ -743,3 +743,11 @@ As cenas foram capturadas nos dois temas, em escalas de 100%, 125%, 150% e 200%,
 O pacote passou por instalação limpa, atualização e restauração em diretórios temporários. A comparação das shells encontrou mudança apenas em `AiWindow.qml`. Os 44 shaders coincidiram em bytes. Passaram os dez testes selecionados de comandos, ferramentas, histórico, configuração e materiais de menu. Não foi medido o tempo de resposta do teclado em hardware real.
 
 Os 18 cenários com provedores simulados passaram com a janela revisada sobre o pacote de referência, incluindo cancelamento, erros de transporte e execução de comandos.
+
+### Mensagens e ações do assistente
+
+A janela de `4af2437f` tinha SHA-256 `ee5f0636f86fdc17f7b91eba8636eb47b30ba64d4cba804779b22717f7755c8e`. As capturas protegidas do pacote anterior, com os dois manifestos registrados acima, serviram de referência. A nova janela usa componentes locais para mensagens, prévias de texto, alterações de arquivos e decisões. Os trios normalizados em comum com a janela de `6e8f51b8` passaram de 143 para 75.
+
+Os 40 quadros da conversa e 160 das ações coincidiram pixel a pixel nos dois temas e nas quatro escalas. A janela testada era idêntica em bytes à do novo pacote Arch, única diferença entre os diretórios das shells. Passaram dez testes selecionados e 18 cenários com provedores simulados. A instalação limpa, a atualização e a restauração temporárias passaram e os 44 shaders permaneceram idênticos.
+
+Capturas adicionais de desktop sem relógio controlado variaram com os caminhos temporários. Em seis capturas com caminhos fixos de Google e Ollama, três foram idênticas e as demais diferiram numa faixa superior de dois pixels e, em uma delas, numa coluna de 1 × 18 pixels compatível com o cursor. Os quatro cenários de cancelamento registraram acesso a `_aborted` após a destruição da janela nas duas versões. A validação de transcrições excluía esses casos da busca de erros QML.
