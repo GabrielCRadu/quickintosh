@@ -23,11 +23,39 @@ WidgetBase {
     readonly property bool isGlass: host.look ? host.look.glass : true
     readonly property bool isSolidMode: themeStyle === "light" || themeStyle === "dark"
     readonly property bool isLight: host.look ? host.look.light : false
-    readonly property color glassTint: (host.isGlass && host.isLight) ? "#ffffff" : "#000000"
-    readonly property color fgColor: (host.isGlass && host.isLight) ? "#1A1B1E" : "#ffffff"
-    readonly property color secColor: (host.isGlass && host.isLight) ? Qt.rgba(0.1, 0.1, 0.12, 0.58) : Qt.rgba(1, 1, 1, 0.60)
-    readonly property color solidBgTop: "#1A1B1E"
-    readonly property color solidBgBot: "#0E0F11"
+
+    // Album-art color sampling via Quickintosh's shared AlbumSamples singleton
+    property var _artProbe: null
+    readonly property color _rawSample: _artProbe?.sample ?? "transparent"
+    readonly property bool _hasTint: host.artUrl !== "" && _rawSample.a > 0
+    readonly property color _sampledTint: _hasTint
+        ? Qt.hsla(Math.max(0, _rawSample.hslHue), Math.min(_rawSample.hslSaturation, 0.50), Math.min(_rawSample.hslLightness, 0.30), 1.0)
+        : ((host.isGlass && host.isLight) ? "#ffffff" : "#000000")
+    readonly property color solidBgTop: _hasTint
+        ? Qt.hsla(Math.max(0, _rawSample.hslHue), Math.max(_rawSample.hslSaturation, 0.30), 0.15 + _rawSample.hslLightness * 0.35, 1.0)
+        : "#1A1B1E"
+    readonly property color solidBgBot: _hasTint
+        ? Qt.hsla(Math.max(0, _rawSample.hslHue), Math.max(_rawSample.hslSaturation, 0.25), 0.06 + _rawSample.hslLightness * 0.20, 1.0)
+        : "#0E0F11"
+    readonly property color glassTint: host.isGlass && host._hasTint
+        ? host._sampledTint
+        : ((host.isGlass && host.isLight) ? "#ffffff" : "#000000")
+    readonly property bool _darkScrim: host.lyricsActive && host._layout === "tallwide"
+    readonly property color fgColor: (host.isGlass && host.isLight && !host._hasTint && !host._darkScrim) ? "#1A1B1E" : "#ffffff"
+    readonly property color secColor: (host.isGlass && host.isLight && !host._hasTint && !host._darkScrim) ? Qt.rgba(0.1, 0.1, 0.12, 0.58) : Qt.rgba(1, 1, 1, 0.60)
+
+    readonly property bool lyricsBlur: host.widgetData?.lgLyricsBlur !== false
+    readonly property bool lyricsShowTitle: host.widgetData?.lgLyricsShowTitle !== false
+    readonly property real lyricsActiveOp: (host.widgetData?.lgLyricsActiveOpacity ?? 100) / 100
+    readonly property real lyricsInactiveOp: (host.widgetData?.lgLyricsInactiveOpacity ?? 40) / 100
+
+    function _syncArtProbe() {
+        if (typeof AlbumSamples === "undefined") return
+        if (host._artProbe) { AlbumSamples.release(host._artProbe, host); host._artProbe = null }
+        if (host.visible && host.artUrl !== "") host._artProbe = AlbumSamples.acquire(host.artUrl, host)
+    }
+    onArtUrlChanged: host._syncArtProbe()
+    onVisibleChanged: host._syncArtProbe()
 
     FontLoader {
         id: dmSans
@@ -54,10 +82,12 @@ WidgetBase {
     }
     Component.onCompleted: {
         if (typeof MprisState !== "undefined" && MprisState.watchPosition) MprisState.watchPosition(true)
+        host._syncArtProbe()
     }
     Component.onDestruction: {
         if (typeof MprisState !== "undefined" && MprisState.watchPosition) MprisState.watchPosition(false)
         if (host.lyricsActive && typeof LyricsState !== "undefined" && LyricsState.watch) LyricsState.watch(false)
+        if (host._artProbe && typeof AlbumSamples !== "undefined") AlbumSamples.release(host._artProbe, host)
     }
 
     function fmtSec(sec) {
@@ -84,12 +114,15 @@ WidgetBase {
         mirrorBackdropY: host.mirrorBackdropY
         shaderDir: host.shaderDirOverride.length > 0 ? host.shaderDirOverride : (Quickshell.shellDir + "/assets/shaders/lg-glass/")
         tint: host.glassTint
+        tintAlpha: host.isGlass && host._hasTint
+            ? Math.max((host.widgetData?.lgTintAlpha ?? 5) / 100, 0.15)
+            : ((host.widgetData?.lgTintAlpha ?? 5) / 100)
         fallbackOpacity: (host.isGlass && host.isLight) ? 0.72 : 0.55
         solidMode: host.isSolidMode
         solidColor: host.solidBgTop
         solidColorBottom: host.solidBgBot
         overlayDarken: host.lyricsActive && host._layout === "tallwide"
-            ? Qt.vector4d(0.05, 0.06, 0.07, 0.55) : Qt.vector4d(0, 0, 0, 0)
+            ? Qt.vector4d(host.solidBgBot.r, host.solidBgBot.g, host.solidBgBot.b, 0.55) : Qt.vector4d(0, 0, 0, 0)
     }
 
     component TintedSvg: Item {
@@ -154,8 +187,8 @@ WidgetBase {
     RowLayout {
         visible: host._layout === "bar"
         anchors.fill: parent
-        anchors.margins: Math.round(host.height * 0.14)
-        spacing: Math.round(host.height * 0.16)
+        anchors.margins: Math.round(host.height * 0.12)
+        spacing: Math.round(host.height * 0.12)
 
         ArtBox {
             Layout.preferredWidth: host.height * 0.72
@@ -238,12 +271,56 @@ WidgetBase {
 
         ArtBox {
             id: wideArt
+            visible: !host.lyricsActive
             anchors.left: parent.left; anchors.verticalCenter: parent.verticalCenter
             height: parent.height; width: height
             cr: Math.max(10, height * 0.16)
         }
 
+        // Synced lyrics view in wide mode
+        Item {
+            visible: host.lyricsActive
+            anchors { left: parent.left; top: parent.top; bottom: parent.bottom; right: parent.right }
+
+            ColumnLayout {
+                anchors.fill: parent; spacing: 4
+                RowLayout {
+                    Layout.fillWidth: true
+                    Text {
+                        visible: host.lyricsShowTitle
+                        Layout.fillWidth: true; elide: Text.ElideRight
+                        text: host.trackTitle + (host.trackArtist ? " — " + host.trackArtist : "")
+                        color: host.secColor; font.family: host.fontName
+                        font.pixelSize: Math.max(10, Math.round(host.height * 0.09))
+                    }
+                    Item { Layout.fillWidth: !host.lyricsShowTitle }
+                    CtrlBtn {
+                        Layout.preferredWidth: Math.max(20, host.height * 0.16); Layout.preferredHeight: Layout.preferredWidth
+                        icon: Qt.resolvedUrl("../../../assets/icons/notch/file-text.svg")
+                        activeBtn: true
+                        onClicked: host.lyricsActive = false
+                    }
+                }
+                LgSyncedLyricsView {
+                    Layout.fillWidth: true; Layout.fillHeight: true
+                    lines: typeof LyricsState !== "undefined" ? LyricsState.lines : []
+                    synced: typeof LyricsState !== "undefined" && !!LyricsState.synced
+                    status: typeof LyricsState !== "undefined" ? (LyricsState.status || "idle") : "missing"
+                    currentPositionSec: host.trackPos
+                    fontFamily: host.fontName
+                    baseFontSize: Math.max(11, Math.round(host.height * 0.115))
+                    blurEnabled: host.lyricsBlur
+                    activeOpacity: host.lyricsActiveOp
+                    inactiveOpacity: host.lyricsInactiveOp
+                    textColor: host.fgColor
+                    onSeekTo: (s) => { if (host.hasPlayer) MprisState.seek(s) }
+                    onRetryLyrics: { if (typeof LyricsState !== "undefined" && LyricsState.fetch) LyricsState.fetch() }
+                }
+            }
+        }
+
         ColumnLayout {
+            visible: !host.lyricsActive
             anchors { left: wideArt.right; leftMargin: Math.round(host.height * 0.10); right: parent.right; top: parent.top; bottom: parent.bottom }
             spacing: Math.max(4, host.height * 0.03)
 
@@ -312,21 +389,54 @@ WidgetBase {
         spacing: Math.max(6, host.width * 0.04)
 
         ArtBox {
+            visible: !host.lyricsActive
             Layout.fillWidth: true
             Layout.preferredHeight: width
             cr: Math.max(12, width * 0.08)
         }
-        Text {
-            Layout.fillWidth: true; elide: Text.ElideRight; horizontalAlignment: Text.AlignHCenter
-            text: host.trackTitle; color: host.fgColor
-            font.family: host.fontName; font.pixelSize: Math.max(12, Math.round(host.width * 0.075))
-            font.weight: host.hasUserFont ? Font.DemiBold : Font.Normal
-            font.variableAxes: host.hasUserFont ? ({}) : ({ "wght": 600 })
+        LgSyncedLyricsView {
+            visible: host.lyricsActive
+            Layout.fillWidth: true
+            Layout.fillHeight: true
+            lines: typeof LyricsState !== "undefined" ? LyricsState.lines : []
+            synced: typeof LyricsState !== "undefined" && !!LyricsState.synced
+            status: typeof LyricsState !== "undefined" ? (LyricsState.status || "idle") : "missing"
+            currentPositionSec: host.trackPos
+            fontFamily: host.fontName
+            baseFontSize: Math.max(12, Math.round(host.width * 0.075))
+            blurEnabled: host.lyricsBlur
+            activeOpacity: host.lyricsActiveOp
+            inactiveOpacity: host.lyricsInactiveOp
+            textColor: host.fgColor
+            onSeekTo: (s) => { if (host.hasPlayer) MprisState.seek(s) }
+            onRetryLyrics: { if (typeof LyricsState !== "undefined" && LyricsState.fetch) LyricsState.fetch() }
         }
-        Text {
-            Layout.fillWidth: true; elide: Text.ElideRight; horizontalAlignment: Text.AlignHCenter
-            text: host.trackArtist; color: host.secColor
-            font.family: host.fontName; font.pixelSize: Math.max(10, Math.round(host.width * 0.058))
+        RowLayout {
+            Layout.fillWidth: true
+            ColumnLayout {
+                Layout.fillWidth: true; spacing: 1
+                Text {
+                    visible: !host.lyricsActive || host.lyricsShowTitle
+                    Layout.fillWidth: true; elide: Text.ElideRight; horizontalAlignment: Text.AlignLeft
+                    text: host.trackTitle; color: host.fgColor
+                    font.family: host.fontName; font.pixelSize: Math.max(12, Math.round(host.width * 0.075))
+                    font.weight: host.hasUserFont ? Font.DemiBold : Font.Normal
+                    font.variableAxes: host.hasUserFont ? ({}) : ({ "wght": 600 })
+                }
+                Text {
+                    visible: !host.lyricsActive || host.lyricsShowTitle
+                    Layout.fillWidth: true; elide: Text.ElideRight; horizontalAlignment: Text.AlignLeft
+                    text: host.trackArtist; color: host.secColor
+                    font.family: host.fontName; font.pixelSize: Math.max(10, Math.round(host.width * 0.058))
+                }
+            }
+            CtrlBtn {
+                Layout.preferredWidth: Math.max(22, host.width * 0.12); Layout.preferredHeight: Layout.preferredWidth
+                icon: Qt.resolvedUrl("../../../assets/icons/notch/file-text.svg")
+                activeBtn: host.hasPlayer
+                opacity: host.lyricsActive ? 1.0 : 0.55
+                onClicked: host.lyricsActive = !host.lyricsActive
+            }
         }
         Item {
             Layout.fillWidth: true; Layout.preferredHeight: 14
