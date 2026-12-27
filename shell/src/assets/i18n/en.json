@@ -9396,5 +9396,12 @@
  "This archive is damaged.": "This archive is damaged.",
  "This archive cannot be listed.": "This archive cannot be listed.",
  "This archive is damaged or protected by a password.": "This archive is damaged or protected by a password.",
- "This picture is damaged or incomplete.": "This picture is damaged or incomplete."
+ "This picture is damaged or incomplete.": "This picture is damaged or incomplete.",
+  "Panel layout": "Panel layout",
+  "Reset panel layout": "Reset panel layout",
+  "Restore default order and visibility for top panel items.": "Restore default order and visibility for top panel items.",
+  "System tray icons": "System tray icons",
+  "Bluetooth devices": "Bluetooth devices",
+  "System stats": "System stats",
+  "Show volume percentage in menu bar": "Show volume percentage in menu bar"
 }

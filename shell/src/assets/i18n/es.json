@@ -9487,5 +9487,12 @@
  "This archive is damaged.": "Este archivo comprimido está dañado.",
  "This archive cannot be listed.": "No se puede mostrar el contenido de este archivo comprimido.",
  "This archive is damaged or protected by a password.": "Este archivo comprimido está dañado o protegido con contraseña.",
- "This picture is damaged or incomplete.": "Esta imagen está dañada o incompleta."
+ "This picture is damaged or incomplete.": "Esta imagen está dañada o incompleta.",
+  "Panel layout": "Diseño del panel",
+  "Reset panel layout": "Restablecer diseño del panel",
+  "Restore default order and visibility for top panel items.": "Restaurar el orden y la visibilidad predeterminados de la barra superior.",
+  "System tray icons": "Iconos de la bandeja del sistema",
+  "Bluetooth devices": "Dispositivos Bluetooth",
+  "System stats": "Estadísticas del sistema",
+  "Show volume percentage in menu bar": "Mostrar el porcentaje de volumen en la barra de menús"
 }
