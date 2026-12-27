@@ -82,12 +82,16 @@ def main():
     history=bounds(empty,'NautilusHistoryControls')[0]
     assert abs(caption[1]+caption[3]/2-history[1]-history[3]/2)<2,(caption,history)
     assert 'visible=0 .dim-label .caption' in empty
-    command('search-gallery',lambda text:bool(bounds(text,'NautilusToolbar')))
+    command('search-gallery',lambda text:'.qi-gallery-editor' in text and bool(bounds(text,'QiLens','.qi-editor')))
     search=(out/'tree-search-gallery.txt').read_text()
     assert bounds(search,'NautilusToolbar') and '.qi-photos' in search
     assert len(bounds(search,'QiLens','.qi-editor'))>=1
+    assert '.qi-gallery-editor' in search
+    nav=bounds(search,'NautilusHistoryControls','.quickintosh-glass-navigation mapped=1')
+    assert len(nav)==1 and nav[0][2:]==[74,36],nav
     command('search-gallery',photos)
-    assert photos((out/'tree-search-gallery.txt').read_text())
+    returned=(out/'tree-search-gallery.txt').read_text()
+    assert photos(returned) and '.qi-gallery-editor' not in returned
     ctl('eval','hl.dispatch(hl.dsp.window.resize({x=840,y=620,window='+sel+'}))')
     command('compact')
     narrow=(out/'tree-compact.txt').read_text()

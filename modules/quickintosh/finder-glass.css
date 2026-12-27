@@ -229,7 +229,7 @@ window.nautilus-window .content-pane headerbar .quickintosh-glass-navigation but
 window.nautilus-window .content-pane headerbar .quickintosh-glass-navigation button:disabled {
   opacity: 1;
   background: transparent;
-  color: alpha(@window_fg_color, 0.35);
+  color: @window_fg_color;
 }
 window.nautilus-window .content-pane headerbar .quickintosh-glass-navigation button:hover:not(:disabled) {
   background-color: alpha(@window_fg_color, 0.08);
@@ -508,7 +508,7 @@ window.nautilus-window .content-pane .quickintosh-glass-navigation > box > butto
 window.nautilus-window .content-pane .quickintosh-glass-navigation > box > button:active {
   background: alpha(@window_fg_color,.17); transition-duration: 80ms;
 }
-window.nautilus-window .quickintosh-glass-navigation > box > button:disabled {
+window.nautilus-window .content-pane .quickintosh-glass-navigation > box > button:disabled {
   opacity: 1;
   color: @window_fg_color;
 }
@@ -526,8 +526,10 @@ window.nautilus-window .qi-gallery-row .quickintosh-glass-navigation > box {
 window.nautilus-window .content-pane > toolbarview > .top-bar {
   transition: margin-bottom 110ms ease-out;
 }
+window.nautilus-window.qi-gallery-editor .content-pane > toolbarview > .top-bar,
 window.nautilus-window.qi-underlay .content-pane > toolbarview > .top-bar {
   margin-bottom: -52px;
+  border: none;
   /* Only the lenses may sample the files. Keep gaps optically clear. */
   background: transparent;
   backdrop-filter: none;
@@ -667,8 +669,10 @@ window.nautilus-window .content-pane headerbar .qi-search-button .qi-lens > imag
 window.nautilus-window .content-pane headerbar .qi-search-button:hover .qi-lens > image {
   background-color: alpha(@window_fg_color,.14);
 }
-window.nautilus-window .content-pane headerbar .qi-search-button:checked .qi-lens > image {
-  background-color: alpha(@window_fg_color,.20);
+/* The editor itself indicates that search is open. */
+window.nautilus-window .content-pane headerbar .qi-search-button:checked {
+  background: transparent;
+  box-shadow: 0 2px 7px rgba(0,0,0,.14);
 }
 window.nautilus-window .content-pane headerbar .qi-search-button:active .qi-lens > image {
   background-color: alpha(@window_fg_color,.27);
@@ -682,9 +686,14 @@ window.nautilus-window .content-pane headerbar button.qi-sidebar-toggle,
 window.nautilus-window .qi-gallery-row button.qi-sidebar-toggle {
   min-width: 36px; min-height: 36px; padding: 0; margin: 0;
   border: none; border-radius: 18px; box-shadow: none;
-  background: alpha(@window_fg_color,.06);
+  background: transparent;
 }
-window.nautilus-window .qi-sidebar-toggle:hover { background: alpha(@window_fg_color,.13); }
+window.nautilus-window .content-pane button.qi-sidebar-toggle:hover {
+  background: alpha(@window_fg_color,.13);
+}
+window.nautilus-window .content-pane button.qi-sidebar-toggle:active {
+  background: alpha(@window_fg_color,.22);
+}
 window.nautilus-window .content-pane windowcontrols button,
 window.nautilus-window .content-pane headerbar windowcontrols button {
   background-color: transparent;

@@ -46,6 +46,11 @@ class Organizer(unittest.TestCase):
         for mode in ("Mail", "Calendar", "Reminders", "Accounts"):
             with self.subTest(mode=mode):
                 w = self.window(mode)
+                for _ in range(20):
+                    w.collapse.click()
+                    self.assertTrue(w.sidePanel.isHidden())
+                    w.collapse.click()
+                    self.assertTrue(w.sidePanel.isVisible())
                 w.toggleSidebar()
                 QTest.mouseMove(w.surface, QPoint(400, 140))
                 QTest.mouseMove(w.surface, QPoint(7, 140))
