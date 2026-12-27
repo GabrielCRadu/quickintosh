@@ -100,7 +100,7 @@ WidgetBase {
     }
 
     readonly property real _dpr: Math.max(1, QsWindow.window?.screen?.devicePixelRatio ?? 1)
-    readonly property int _decodeMax: Math.max(16, Math.ceil(Math.max(host.width, host.height) * host._dpr * 2))
+    readonly property int _decodeMax: Math.max(16, Math.ceil(Math.max(host.width, host.height) * host._dpr * 4))
 
     // Cross-fading photo layer clipped to squircle radius matching LgLiquidGlass
     Item {
