@@ -23,12 +23,15 @@
 #include <hyprland/src/render/pass/TexPassElement.hpp>
 #include <hyprland/src/desktop/view/window/WindowEffectsController.hpp>
 #include <hyprland/src/render/Renderer.hpp>
+#include <hyprland/src/render/OpenGL.hpp>
+#include <hyprland/src/render/pass/PassElement.hpp>
 #include <hyprland/src/render/Texture.hpp>
 #include <hyprland/src/output/Monitor.hpp>
 #include <hyprland/src/state/MonitorState.hpp>
 #include <hyprland/src/workspace/HLWorkspace.hpp>
 #include <pango/pangocairo.h>
 #include <algorithm>
+#include <cmath>
 #include <sstream>
 #include <chrono>
 #include <fstream>
@@ -129,6 +132,44 @@ bool hasGlass(PHLWINDOW w) {
     return rules && rules->noBlur().valueOrDefault() && rules->noBlur().getPriority()==Desktop::Types::PRIORITY_SET_PROP &&
         std::ranges::any_of(w->presentation().decorations(),[](const auto& d){return d->getDisplayName()=="HyprGlass";});
 }
+// While a window is animated or dragged it is drawn into a picture of its own first. The
+// shadow in there spares only the client below, not the title: a translucent title would
+// darken over it. This takes the shadow out from under the title, corners aside.
+class TitleGround final : public IPassElement {
+    CBox box;     // physical pixels, on the monitor
+    CBox logical; // the same, as the pass wants it
+    double corner;
+  public:
+    TitleGround(const CBox& box, double scale, double corner) : box(box), logical(box.copy().scale(1/scale)), corner(corner) {}
+    std::vector<UP<IPassElement>> draw(CRenderContext& ctx) override {
+        // Never on the screen itself, where the ground is everything behind the window.
+        if (!ctx.m_data.renderingTransformedSource) return {};
+        auto area=box;
+        ctx.m_data.renderModif.applyToBox(area);
+        area.round();
+        const int radius=std::clamp(int(std::ceil(corner*ctx.m_data.renderModif.combinedScale())),0,int(std::min(area.h,area.w/2)));
+        CRegion ground{CBox{area.x,area.y+radius,area.w,area.h-radius}};
+        for (int row=0;row<radius;row++) {
+            const double up=radius-row-.5;
+            const double inset=std::ceil(radius-std::sqrt(std::max(0.,radius*double(radius)-up*up)));
+            ground.add(CBox{area.x+inset,area.y+row,area.w-2*inset,1});
+        }
+        ground.intersect(ctx.m_data.damage);
+        if (ground.empty()) return {};
+        glClearColor(0,0,0,0);
+        for (const auto& rect : ground.getRects()) {
+            g_pHyprOpenGL->scissor(ctx,&rect,ctx.m_data.transformDamage);
+            glClear(GL_COLOR_BUFFER_BIT);
+        }
+        g_pHyprOpenGL->scissor(ctx,nullptr);
+        return {};
+    }
+    bool needsLiveBlur(CRenderContext&) override { return false; }
+    bool needsPrecomputeBlur(CRenderContext&) override { return false; }
+    std::optional<CBox> boundingBox(CRenderContext&) override { return logical; }
+    const char* passName() override { return "QuickintoshTitleGround"; }
+    ePassElementType type() override { return EK_CUSTOM; }
+};
 class Title final : public IHyprWindowDecoration {
     CBox assigned;
     SP<ITexture> texture;
@@ -347,6 +388,8 @@ class Title final : public IHyprWindowDecoration {
         fg.blur=(automatic ? config.blur && (!config.glass || w->shouldBlur(presentation)) : under==Backdrop::BLUR) && !w->effects().hasActiveTransformers();
         fg.blurA=alpha;
         fg.blurOwner=w;
+        if (w->effects().hasActiveTransformers())
+            g_pHyprRenderer->addPassElement(ctx,makeUnique<TitleGround>(rect,mon->m_scale,(automatic ? config.radius : w->presentation().rounding())*mon->m_scale));
         g_pHyprRenderer->addPassElement(ctx,makeUnique<CTexPassElement>(fg));
     }
 };
