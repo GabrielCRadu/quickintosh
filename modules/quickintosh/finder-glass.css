@@ -419,7 +419,7 @@ window.nautilus-window .qi-periods scale slider { background: @accent_color; }
 window.nautilus-window .qi-periods scale trough { min-height: 4px; }
 /* The gallery header floats over the thumbnails. Keep its five groups
  * independent so the tint follows the pixels behind each one. */
-window.nautilus-window .qi-gallery-row { margin: 0 12px 0 18px; }
+window.nautilus-window .qi-gallery-row { margin: 0 12px 0 6px; }
 window.nautilus-window .qi-gallery-row .qi-lens {
   background: transparent;
   border-radius: 22px;
@@ -450,7 +450,7 @@ window.nautilus-window .qi-gallery-row .qi-caption label {
 window.nautilus-window .qi-gallery-row .qi-caption .heading { font-size: 15px; }
 window.nautilus-window .qi-gallery-row .qi-caption .caption { opacity: .9; font-size: 12px; }
 
-window.nautilus-window .qi-gallery-row.qi-compact { margin: 0 5px; }
+window.nautilus-window .qi-gallery-row.qi-compact { margin-right: 5px; }
 window.nautilus-window .qi-gallery-row.qi-compact .qi-lens button.text-button {
   font-size: 12px;
   padding: 0 2px;
@@ -480,6 +480,14 @@ window.nautilus-window .qi-library > row.qi-heading {
   font-weight: 600;
   color: alpha(@window_fg_color,.57);
 }
+
+/* Match the header bar when Photos swaps in the search editor. The
+ * gallery row has 12px spacing normally and 4px in compact windows. */
+window.nautilus-window .qi-gallery-row windowcontrols.start {
+  padding: 0 8px; border-spacing: 6px; margin-right: 6px;
+}
+window.nautilus-window .content-pane .qi-gallery-row button.qi-sidebar-toggle { margin-right: -6px; }
+window.nautilus-window .content-pane .qi-gallery-row.qi-compact button.qi-sidebar-toggle { margin-right: 2px; }
 
 /* Match the 74 × 36 history control in Settings. */
 window.nautilus-window .content-pane headerbar .quickintosh-glass-navigation,
@@ -518,7 +526,7 @@ window.nautilus-window .quickintosh-glass-navigation .qi-forward { transform: ro
 window.nautilus-window .qi-folder-name { font-weight: 600; margin: 0 6px; }
 window.nautilus-window .content-pane headerbar .quickintosh-glass-navigation > box,
 window.nautilus-window .qi-gallery-row .quickintosh-glass-navigation > box {
-  padding: 0; margin: 0; border: none;
+  padding: 0; margin: 0; border: none; border-spacing: 4px;
   background-image: linear-gradient(alpha(@window_fg_color,.15),alpha(@window_fg_color,.15));
   background-size: 1px 18px; background-position: center; background-repeat: no-repeat;
 }

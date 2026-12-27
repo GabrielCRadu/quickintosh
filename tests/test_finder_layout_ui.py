@@ -87,11 +87,17 @@ def main():
     assert bounds(search,'NautilusToolbar') and '.qi-photos' in search
     assert len(bounds(search,'QiLens','.qi-editor'))>=1
     assert '.qi-gallery-editor' in search
+    def history_layout(text):
+     buttons=[bounds(text,'GtkButton',f'action=slot.{direction} mapped=1') for direction in ('back','forward')]
+     assert all(len(group)==1 for group in buttons),buttons
+     return bounds(text,'NautilusHistoryControls','.quickintosh-glass-navigation mapped=1'),buttons
+    assert history_layout(empty)==history_layout(search),(history_layout(empty),history_layout(search))
     nav=bounds(search,'NautilusHistoryControls','.quickintosh-glass-navigation mapped=1')
     assert len(nav)==1 and nav[0][2:]==[74,36],nav
     command('search-gallery',photos)
     returned=(out/'tree-search-gallery.txt').read_text()
     assert photos(returned) and '.qi-gallery-editor' not in returned
+    assert history_layout(returned)==history_layout(search)
     ctl('eval','hl.dispatch(hl.dsp.window.resize({x=840,y=620,window='+sel+'}))')
     command('compact')
     narrow=(out/'tree-compact.txt').read_text()
