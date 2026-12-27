@@ -3,6 +3,7 @@ Chip Chip.qml
 DepsStepper DepsStepper.qml
 IButton IButton.qml
 IRow IRow.qml
+PlanStatus PlanStatus.qml
 LogView LogView.qml
 BackupsRow BackupsRow.qml
 LocationRow LocationRow.qml

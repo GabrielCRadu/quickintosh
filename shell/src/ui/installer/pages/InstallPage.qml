@@ -6,19 +6,12 @@ import qs.ui.settings.widgets
 import qs.ui.installer.widgets
 
 ContentPage {
-    id: root
+    id: page
+    readonly property bool installing: InstallerState.busy && InstallerState.runKind === "install"
 
     ContentSection {
         title: I18n.tr("État")
-        IRow {
-            icon: "settings/widgets.svg"; title: I18n.tr("Dépendances")
-            subtitle: InstallerState.planBusy ? I18n.tr("Vérification de ce qui est installé…")
-                : !InstallerState.plan ? I18n.tr("Impossible de lire la liste des dépendances") + (InstallerState.planError !== "" ? " : " + InstallerState.planError : "")
-                : InstallerState.missing > 0 ? InstallerState.missing + " " + I18n.tr("paquet(s) manquant(s)")
-                : I18n.tr("Tout ce dont Quickintosh a besoin est installé")
-            IButton { visible: InstallerState.missing > 0; text: I18n.tr("Installer…"); onClicked: Qt.callLater(function() { InstallerState.requestPage("DependenciesPage") }) }
-            IButton { text: I18n.tr("Revérifier"); enabled: !InstallerState.planBusy; onClicked: InstallerState.runPlan() }
-        }
+        PlanStatus { overview: true }
         IRow {
             icon: "settings/launchpad.svg"; title: I18n.tr("Quickintosh")
             subtitle: InstallerState.installed ? I18n.tr("Installé") : I18n.tr("Pas encore installé")
@@ -46,15 +39,13 @@ ContentPage {
     RowLayout {
         Layout.fillWidth: true
         spacing: 12
-        IButton {
-            main: true
-            enabled: !InstallerState.busy
-            text: InstallerState.busy && InstallerState.runKind === "install" ? I18n.tr("Installation…") : (InstallerState.installed ? I18n.tr("Réinstaller Quickintosh") : I18n.tr("Installer Quickintosh"))
+        RunButton {
+            text: page.installing ? I18n.tr("Installation…") : (InstallerState.installed ? I18n.tr("Réinstaller Quickintosh") : I18n.tr("Installer Quickintosh"))
             onClicked: InstallerState.install()
         }
         CFText { text: InstallerState.notice; font.pixelSize: 12; gray: true; Layout.fillWidth: true; elide: Text.ElideRight }
     }
 
-    BarProgress { running: InstallerState.busy && InstallerState.runKind === "install" }
+    BarProgress { running: page.installing }
     LogView { viewHeight: 220 }
 }

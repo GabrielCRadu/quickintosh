@@ -776,3 +776,21 @@ As três dimensões de cartão compartilham um leitor por URL enquanto houver co
 A cena de paleta mede carga, troca e remoção da foto em 0, 100, 200, 300 e 400 ms, nos dois temas e nas quatro escalas. A primeira execução da cena completa mostrou o fundo sem tinta em parte das capturas. O relógio sintético avançava enquanto a imagem ainda era decodificada. A cena agora aguarda os três cartões com o relógio parado antes de testar reprodução, letras, retorno e busca. Tanto o pacote anterior com essa espera quanto o novo reproduziram os 136 quadros originais sem tolerância. A medição não estabelece a latência de carregamento em tempo real.
 
 Passaram 22 testes selecionados, a compilação Arch, a instalação limpa, a atualização e a restauração isoladas. Os 44 shaders permaneceram idênticos em bytes.
+
+### Resumo de dependências do instalador
+
+A revisão seletiva usa como referência `7f19ed3f`. As duas páginas passaram a usar `PlanStatus`, e as listas de pacotes dos grupos e dos extras passaram a usar o mesmo componente. A tela inicial agora mostra a orientação de instalação manual para uma distribuição sem suporte. Antes, a contagem zero de pacotes ausentes nesse estado podia gerar uma confirmação incorreta de que tudo estava instalado. Essa correção de texto foi testada separadamente dos cenários visuais de distribuição suportada.
+
+Foram preservadas 360 capturas de referência em tema claro e escuro, nas escalas 100%, 125%, 150% e 200%, incluindo cinco pontos das transições. Os SHA-256 dos manifestos originais são os seguintes.
+
+| Cena | Quadros | SHA-256 |
+| --- | ---: | --- |
+| `InstallerWindowReview` | 128 | `410a1de64db6079d2e0fc81c2e0d0203ef1f247e2e78939cd97b55f94e0cc798` |
+| `CalendarAndDepsReview` | 128 | `31c6ef682a309ac8b76c6cf7b8b026f542597376ce63bd7783f35a6bec3c4f3f` |
+| `InstallerReview` | 104 | `b5d48019e46022a65b03f2965ce926321a91dca39609721158c69325337c5ab2` |
+
+Uma repetição da janela sem alterações variou em oito imagens a 200%, por até um nível por canal. Na primeira comparação paralela com o pacote atualizado, 315 dos 360 quadros coincidiram. As diferenças ocorreram a 125% na janela (32 quadros, até 25 níveis por canal) e nas páginas de diagnóstico e atualização (`InstallerReview`, 13 quadros, até 19 níveis). A repetição da janela em sequência reproduziu os 128 quadros originais. Uma nova captura de `InstallerReview` a 125% com o pacote antigo reproduziu exatamente os 26 quadros do pacote novo, inclusive as 13 diferenças da execução paralela. As comparações mantiveram a tolerância zero.
+
+Passaram 180 testes de estado, resumo, instalação Arch, motor e terminal, além de `node tests/test_install_report.cjs`. O pacote Arch compilado passou por instalação limpa, atualização e restauração em diretórios temporários. Os 44 shaders coincidiram em bytes. As cenas do instalador gráfico usam planos simulados e não executam o `setup.fish`, ausente na árvore de referência. Não houve alteração da sessão do usuário nem instalação de pacotes do sistema.
+
+Na verificação final, 347 quadros coincidiram com a primeira referência. Os outros 13, todos de `InstallerReview` em modo escuro a 125%, coincidiram com a repetição do pacote anterior nessa escala. A referência inicial foi preservada. A verificação do README também confirmou 13 ícones de distribuições em PNG RGBA de 180 × 180 pixels, apresentados a 36 × 36. Os créditos de Lickintosh e MacShell foram mantidos porque continuam presentes adaptações no código.
