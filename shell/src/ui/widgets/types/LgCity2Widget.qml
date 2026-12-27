@@ -28,6 +28,7 @@ WidgetBase {
         ? (host.isLight ? "#1A1B1E" : "#ffffff")
         : (host.isSolidMode ? (host.realLight ? "#1A1B1E" : "#ffffff")
                             : (host.look ? host.look.primary : "#ffffff"))
+    readonly property color cardLabelColor: (host.isSolidMode && host.opaqueBackground) ? "#ffffff" : host.foregroundColor
 
     FontLoader {
         id: defaultFont
@@ -188,19 +189,19 @@ WidgetBase {
                             font.family: host.fontName; font.pixelSize: parent.bf
                             font.weight: host.hasUserFont ? Font.Medium : Font.Normal
                             font.variableAxes: host.hasUserFont ? ({}) : ({ "wght": 500 })
-                            color: host.foregroundColor
+                            color: host.cardLabelColor
                         }
                         Text {
                             width: parent.width; horizontalAlignment: Text.AlignHCenter
                             text: cell.e.dayWord || ""
                             font.family: host.fontName; font.pixelSize: Math.max(7, Math.round(parent.bf * 0.85))
-                            color: host.foregroundColor; opacity: host.isGlass ? 0.85 : 0.6
+                            color: host.cardLabelColor; opacity: host.isGlass ? 0.85 : 0.6
                         }
                         Text {
                             width: parent.width; horizontalAlignment: Text.AlignHCenter
                             text: cell.e.offsetLabel || ""
                             font.family: host.fontName; font.pixelSize: Math.max(7, Math.round(parent.bf * 0.85))
-                            color: host.foregroundColor; opacity: host.isGlass ? 0.85 : 0.6
+                            color: host.cardLabelColor; opacity: host.isGlass ? 0.85 : 0.6
                         }
                     }
                 }

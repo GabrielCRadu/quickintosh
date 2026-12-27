@@ -1,9 +1,12 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Ported from jaxparrow07/liquidglass-kde-widgets (1-common/components/WorldClock.qml).
 // Original copyright: Jack Faith (https://github.com/jaxparrow07/liquidglass-kde-widgets).
-// Uses JS Intl.DateTimeFormat timezone resolution (zero subprocesses, live DST support).
+// Uses Python standard-library zoneinfo (real IANA DST tables) once per minute to cache
+// per-city UTC offsets; hands sweep smoothly locally with zero per-second subprocesses.
 
 import QtQuick
+import Quickshell
+import Quickshell.Io
 import qs.services
 
 Item {
@@ -24,8 +27,11 @@ Item {
     readonly property var _effectiveCities: (cities && cities.length > 0) ? cities : defaultCities
     readonly property int count: Math.min(_effectiveCities.length, 4)
 
+    property var _zoneOffsets: ({}) // tz -> { utcOffsetMin, valid }
     property var entries: []
     property real sweepAngle: 0
+    property int _lastSec: -1
+    property int _lastMin: -1
 
     readonly property bool reducedMotion: SettingsPreferences.accessibility.reduceMotion
 
@@ -35,21 +41,37 @@ Item {
         return n.length >= 3 ? n.slice(0, 3).toUpperCase() : (n.toUpperCase() || "UTC")
     }
 
-    function _localParts(date, tz) {
-        try {
-            const fmt = new Intl.DateTimeFormat("en-US", {
-                timeZone: tz,
-                year: "numeric", month: "numeric", day: "numeric",
-                hour: "numeric", minute: "numeric", second: "numeric",
-                hour12: false
-            })
-            const map = {}
-            for (const p of fmt.formatToParts(date)) map[p.type] = parseInt(p.value, 10)
-            const h = (map.hour === 24) ? 0 : (map.hour || 0)
-            return { y: map.year, m: map.month, d: map.day, h: h, min: map.minute || 0, s: map.second || 0 }
-        } catch (e) {
-            return { y: date.getUTCFullYear(), m: date.getUTCMonth() + 1, d: date.getUTCDate(),
-                     h: date.getUTCHours(), min: date.getUTCMinutes(), s: date.getUTCSeconds() }
+    function _refreshZones() {
+        if (zoneProc.running) return
+        const list = (cities && cities.length > 0) ? cities : defaultCities
+        const tzs = list.slice(0, 4).map(c => c.tz || "UTC")
+        const refDate = root.simulatedDate !== null ? root.simulatedDate : new Date()
+        const py = "import json,sys,datetime,zoneinfo\n"
+            + "ts=float(sys.argv[1])/1000.0\n"
+            + "dt=datetime.datetime.fromtimestamp(ts, datetime.timezone.utc)\n"
+            + "out={}\n"
+            + "for z in json.loads(sys.argv[2]):\n"
+            + "  try:\n"
+            + "    off=dt.astimezone(zoneinfo.ZoneInfo(z)).utcoffset().total_seconds()/60.0\n"
+            + "    out[z]={'utcOffsetMin':off,'valid':True}\n"
+            + "  except Exception:\n"
+            + "    out[z]={'utcOffsetMin':0,'valid':False}\n"
+            + "print(json.dumps(out))\n"
+        zoneProc.command = ["python3", "-c", py, String(refDate.getTime()), JSON.stringify(tzs)]
+        zoneProc.running = true
+    }
+
+    Process {
+        id: zoneProc
+        stdout: StdioCollector {
+            id: zOut
+            onStreamFinished: {
+                try {
+                    const parsed = JSON.parse(zOut.text.trim())
+                    root._zoneOffsets = parsed
+                } catch (e) {}
+                root._update(root.simulatedDate !== null ? root.simulatedDate : new Date())
+            }
         }
     }
 
@@ -57,43 +79,58 @@ Item {
         const sec = root.reducedMotion ? d.getSeconds() : (d.getSeconds() + d.getMilliseconds() / 1000)
         root.sweepAngle = sec / 60 * 360
 
-        const localYMD = new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime()
-        const localUtcMs = Date.UTC(d.getFullYear(), d.getMonth(), d.getDate(), d.getHours(), d.getMinutes())
+        const localUtcOffsetMin = -d.getTimezoneOffset()
+        const localDayStart = Date.UTC(d.getFullYear(), d.getMonth(), d.getDate())
+        const utcMs = d.getTime()
         const out = []
+
         for (let i = 0; i < root.count; i++) {
             const c = root._effectiveCities[i]
-            const lp = root._localParts(d, c.tz || "UTC")
-            const cityUtcMs = Date.UTC(lp.y, lp.m - 1, lp.d, lp.h, lp.min)
-            const diffMin = Math.round((cityUtcMs - localUtcMs) / 60000)
+            const tz = c.tz || "UTC"
+            const info = root._zoneOffsets[tz]
+            const cityOffsetMin = info ? info.utcOffsetMin : 0
+            const diffMin = Math.round(cityOffsetMin - localUtcOffsetMin)
             const diffHr = diffMin / 60
             const absHr = Math.abs(diffHr)
             const hrStr = Number.isInteger(absHr) ? String(absHr) : absHr.toFixed(1)
             const offsetLabel = diffMin === 0 ? "+0HRS" : ((diffMin > 0 ? "+" : "-") + hrStr + "HRS")
-            const cityDayMs = new Date(lp.y, lp.m - 1, lp.d).getTime()
-            const dayDiff = Math.round((cityDayMs - localYMD) / 86400000)
+
+            const cityDate = new Date(utcMs + cityOffsetMin * 60000)
+            const cy = cityDate.getUTCFullYear()
+            const cm = cityDate.getUTCMonth()
+            const cd = cityDate.getUTCDate()
+            const ch = cityDate.getUTCHours()
+            const cmin = cityDate.getUTCMinutes()
+            const csec = cityDate.getUTCSeconds()
+
+            const cityDayStart = Date.UTC(cy, cm, cd)
+            const dayDiff = Math.round((cityDayStart - localDayStart) / 86400000)
             const dayWord = dayDiff === 0 ? I18n.tr("Today")
                 : dayDiff > 0 ? I18n.tr("Tomorrow") : I18n.tr("Yesterday")
-            const sAngle = lp.s / 60 * 360
-            const minVal = lp.min + lp.s / 60
-            const hrVal = (lp.h % 12) + minVal / 60
+
+            const minVal = cmin + csec / 60
+            const hrVal = (ch % 12) + minVal / 60
             out.push({
-                label: c.name || c.tz || "City",
+                label: c.name || tz,
                 code: root._cityCode(c),
-                tz: c.tz || "UTC",
-                isDay: lp.h >= 6 && lp.h < 18,
+                tz: tz,
+                isDay: ch >= 6 && ch < 18,
                 dayWord: dayWord,
                 offsetLabel: offsetLabel,
                 hourAngle: hrVal / 12 * 360,
                 minuteAngle: minVal / 60 * 360,
-                secondAngle: sAngle
+                secondAngle: csec / 60 * 360
             })
         }
         root.entries = out
     }
 
-    property int _lastSec: -1
-    onSimulatedDateChanged: root._update(root.simulatedDate !== null ? root.simulatedDate : new Date())
-    onCitiesChanged: root._update(root.simulatedDate !== null ? root.simulatedDate : new Date())
+    onSimulatedDateChanged: { root._refreshZones(); root._update(root.simulatedDate !== null ? root.simulatedDate : new Date()) }
+    onCitiesChanged: { root._refreshZones(); root._update(root.simulatedDate !== null ? root.simulatedDate : new Date()) }
+    Component.onCompleted: {
+        root._refreshZones()
+        root._update(root.simulatedDate !== null ? root.simulatedDate : new Date())
+    }
 
     Timer {
         interval: root.reducedMotion ? 1000 : 16
@@ -106,8 +143,11 @@ Item {
             if (d.getSeconds() !== root._lastSec) {
                 root._lastSec = d.getSeconds()
                 root._update(d)
+                if (d.getMinutes() !== root._lastMin) {
+                    root._lastMin = d.getMinutes()
+                    root._refreshZones()
+                }
             }
         }
-        Component.onCompleted: root._update(root.simulatedDate !== null ? root.simulatedDate : new Date())
     }
 }
