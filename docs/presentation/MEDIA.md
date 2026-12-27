@@ -10,6 +10,8 @@ Os perfis de apresentação usam arquivos, notas, tempos de uso e eventos de exe
 
 O Finder usa o tema MacTahoe escuro, os três botões de janela à esquerda e arquivos de exemplo. A demonstração dos controles usa um Xbox Wireless Controller virtual da família Series X|S via SDL. A Dynamic Island e os Ajustes mostram a foto do modelo identificado. O vídeo acompanha os botões, os analógicos, os gatilhos, os perfis e a navegação no menu radial. A captura usa a correção de foco e o ícone de iluminação de `9bd8b66b`.
 
+A seção da barra de menus tem seis demonstrações. [Barra com fundo](../../website/assets/menu-background.mp4) mostra a transição da transparência para o fundo escuro a 65%, o arredondamento dos cantos e o menu Quickintosh. Em [Personalizar fundo](../../website/assets/menu-customize.mp4), a gravação aproxima os Ajustes para mostrar a escolha da cor, as opacidades de 30%, 65% e 90% e o raio de 22 pixels. O Liquid Glass e o desfoque ficam desligados nos dois vídeos.
+
 Consulte o [inventário com hashes](assets-manifest.json) e os [recortes e tempos da produção](tour-2026-12-27.json). O [registro anterior](renewal-media.json) documenta a produção de 13 de dezembro. Os originais ficam fora do repositório.
 
 ## Demonstrações anteriores — recaptura de 12 de dezembro

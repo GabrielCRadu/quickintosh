@@ -11,6 +11,15 @@ async page => {
    if(state.collision||state.overflow||state.controls||state.playing||!state.images||state.pins)throw Error(JSON.stringify({lang,...state}));report.push({lang,...state});
   }
   await page.setViewportSize({width:1440,height:1000});
+  const menu=page.locator('#menu');
+  const menuKeys=['menu-island','menu-transparent','menu-background','menu-customize','menu-workspaces','menu-glass'];
+  const assets=await menu.locator('[role=tabpanel] [data-asset]').evaluateAll(items=>items.map(i=>i.dataset.asset));
+  if(assets.join()!==menuKeys.join() || await menu.locator('[role=tab]').count()!==menuKeys.length)throw Error('Menu demonstrations');
+  for(const key of ['menu-background','menu-customize']){
+   const label=await menu.locator('[role=tab]').nth(menuKeys.indexOf(key)).innerText();
+   const entry=page.locator(`[data-feature="${key}"][data-category="3"]`);
+   if(!label || label===key || await entry.getAttribute('data-label')!==label)throw Error('Menu label: '+key);
+  }
   for(const deck of await page.locator('[data-deck]').all()){
    const tabs=deck.locator('[role=tab]');for(let i=0;i<await tabs.count();i++){await tabs.nth(i).click();if(await deck.locator('[role=tabpanel]:visible').count()!==1)throw Error('Deck visibility');}
    await tabs.first().focus();await page.keyboard.press('End');if(await tabs.last().getAttribute('aria-selected')!=='true')throw Error('Keyboard End');await page.keyboard.press('Home');

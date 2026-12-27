@@ -91,9 +91,17 @@
     1920,
     1080
   ],
+  "menu-background": [
+    1920,
+    590
+  ],
   "menu-bar": [
     836,
     860
+  ],
+  "menu-customize": [
+    1920,
+    1080
   ],
   "menu-glass": [
     1920,

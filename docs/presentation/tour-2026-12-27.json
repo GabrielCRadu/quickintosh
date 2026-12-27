@@ -75,6 +75,37 @@
       "durationLimitSeconds": null
     },
     {
+      "poster": "menu-background.webp",
+      "source": "menu-background.mp4",
+      "posterSeconds": 4.94,
+      "crop": "1920:590:0:0",
+      "video": "menu-background.mp4",
+      "startSeconds": 0,
+      "durationLimitSeconds": null,
+      "quality": "Ultra",
+      "opacity": 0.65,
+      "backgroundColor": "#242428",
+      "cornerRadius": 22
+    },
+    {
+      "poster": "menu-customize.webp",
+      "source": "menu-customize.mp4",
+      "posterSeconds": 5.56,
+      "crop": "full",
+      "video": "menu-customize.mp4",
+      "startSeconds": 0,
+      "durationLimitSeconds": null,
+      "quality": "Ultra",
+      "opacity": [
+        0.3,
+        0.65,
+        0.9
+      ],
+      "backgroundColor": "#5e5ce6",
+      "cornerRadius": 22,
+      "framing": "Zoom into the native settings controls and color picker, then return to the full desktop."
+    },
+    {
       "poster": "menu-glass.webp",
       "source": "menu-glass.mp4",
       "posterSeconds": 1.6,

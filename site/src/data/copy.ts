@@ -56,7 +56,7 @@ export const copy = {
  }
 } as const;
 export type PageCopy = typeof copy[Locale];
-export const featureKeys = ['music-expanded','widget-editor','widget-catalog','weather','focus','notes','audio','clipboard','file-tray','drop-actions','transform','notifications','control-glass','control-dark','desktop-light','desktop-dark','quick-look','floating-player','settings','lock-screen','settings-wallpaper','settings-dock','settings-island','settings-controls','spotlight','applications','desktop-widgets','notification-center','discord-call','spotify-queue','usage','preferences','menu-bar','drives','finder','dock-demo','app-store','mission-control','stage-manager','activity-monitor','equalizer','controllers','workspaces','title-bars','menu-transparent','menu-glass','menu-island','installer','state-controller'] as const;
+export const featureKeys = ['music-expanded','widget-editor','widget-catalog','weather','focus','notes','audio','clipboard','file-tray','drop-actions','transform','notifications','control-glass','control-dark','desktop-light','desktop-dark','quick-look','floating-player','settings','lock-screen','settings-wallpaper','settings-dock','settings-island','settings-controls','spotlight','applications','desktop-widgets','notification-center','discord-call','spotify-queue','usage','preferences','menu-bar','drives','finder','dock-demo','app-store','mission-control','stage-manager','activity-monitor','equalizer','controllers','workspaces','title-bars','menu-transparent','menu-glass','menu-island','installer','state-controller','menu-background','menu-customize'] as const;
 export const activityKeys=['state-controller','state-power','state-timer','state-focus','state-volume','state-download','state-download-done','state-bt','state-vpn','state-notif','state-music','discord-call'];
 export const photoKeys = new Set(['floating-player','settings','lock-screen','settings-wallpaper','settings-dock','settings-island','settings-controls','spotlight','applications','desktop-widgets','notification-center','menu-bar','drives']);
 export function featureLabel(key:string,t:PageCopy):string { const feature = key === 'menu-workspaces' ? 'workspaces' : key;
@@ -65,7 +65,7 @@ export function category(key:string):number {
  if (['mission-control','stage-manager','workspaces','activity-monitor'].includes(key)) return 4;
  if (['controllers','equalizer'].includes(key)) return 5;
  if (['file-tray','drop-actions','transform','quick-look','drives','finder'].includes(key)) return 1;
- if (['settings','settings-wallpaper','settings-dock','settings-island','settings-controls','desktop-light','desktop-dark','preferences','menu-bar','title-bars','menu-transparent','menu-glass','menu-island'].includes(key)) return 3;
+ if (['settings','settings-wallpaper','settings-dock','settings-island','settings-controls','desktop-light','desktop-dark','preferences','menu-bar','title-bars','menu-transparent','menu-glass','menu-island','menu-background','menu-customize'].includes(key)) return 3;
  if (['control-glass','control-dark','lock-screen','spotlight','applications','desktop-widgets','notification-center','dock-demo','app-store','installer'].includes(key)) return 2;
  return 0;
 }
