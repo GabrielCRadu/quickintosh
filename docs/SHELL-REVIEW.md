@@ -704,3 +704,5 @@ As 280 capturas do pacote compilado coincidiram pixel a pixel com a referência.
 Um teste local alternou a ordem dos dois componentes no mesmo processo em 12 pares de lotes após o aquecimento. Para 2.000 mudanças nas propriedades de navegação e rolagem, a mediana passou de 18 ms para 16,5 ms. A medição cobre as atualizações síncronas do controle, sem medir a apresentação na GPU. A compilação Arch, a instalação limpa, a atualização e a reversão isoladas passaram. Os 44 shaders mantiveram os mesmos bytes.
 
 Os 238 testes da suíte isolada passaram em 130,926 segundos.
+
+Após integrar as mudanças até `116062cd`, a comparação foi repetida com a navegação anterior sobre a mesma árvore da shell atualizada. O manifesto das 280 imagens manteve o SHA-256 acima nos dois casos. O teste do histórico e 16 testes de regressão passaram nessa versão. A compilação Arch, a instalação limpa, a atualização e a reversão passaram novamente. A cópia de `THIRD_PARTY.md` instalada no pacote corresponde ao arquivo do repositório e mantém o aviso MIT de Rickky junto às licenças distribuídas.
