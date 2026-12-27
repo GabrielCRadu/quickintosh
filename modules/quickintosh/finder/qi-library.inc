@@ -1,4 +1,5 @@
 #include <glib/gstdio.h>
+#include "qi-albums.inc"
 /* This navigation belongs to the current folder and tab. Returning to the
  * file grid restores Nautilus' own places, devices, mounts and bookmarks. */
 typedef enum {
@@ -117,8 +118,17 @@ qi_library (NautilusFilesView *view)
             gtk_box_append (GTK_BOX (header), qi_picture ("chevron_right", 14));
             gtk_button_set_child (GTK_BUTTON (toggle), header);
             gtk_widget_add_css_class (toggle, "qi-albums");
-            gtk_list_box_append (list, toggle);
-            GtkWidget *heading = gtk_widget_get_parent (toggle);
+            GtkWidget *controls = gtk_box_new (GTK_ORIENTATION_HORIZONTAL, 4);
+            gtk_widget_set_hexpand (toggle, TRUE);
+            gtk_box_append (GTK_BOX (controls), toggle);
+            GtkWidget *add = gtk_button_new ();
+            gtk_button_set_child (GTK_BUTTON (add), qi_picture ("plus", 15));
+            gtk_widget_add_css_class (add, "qi-album-add");
+            gtk_widget_set_tooltip_text (add, qi_label ("Add to Albums", "Adicionar aos Álbuns", "Añadir a Álbumes"));
+            g_signal_connect_object (add, "clicked", G_CALLBACK (qi_album_choose), toggle, 0);
+            gtk_box_append (GTK_BOX (controls), add);
+            gtk_list_box_append (list, controls);
+            GtkWidget *heading = gtk_widget_get_parent (controls);
             gtk_widget_add_css_class (heading, "qi-heading");
             gtk_list_box_row_set_selectable (GTK_LIST_BOX_ROW (heading), FALSE);
             gtk_list_box_row_set_activatable (GTK_LIST_BOX_ROW (heading), FALSE);
@@ -128,25 +138,17 @@ qi_library (NautilusFilesView *view)
             g_object_set_data_full (G_OBJECT (toggle), "qi-state", path, g_free);
             gtk_toggle_button_set_active (GTK_TOGGLE_BUTTON (toggle), !g_file_test (path, G_FILE_TEST_EXISTS));
             g_signal_connect (toggle, "toggled", G_CALLBACK (qi_albums_changed), path);
-            g_autolist(NautilusFile) files = nautilus_directory_get_file_list (view->directory);
-            for (GList *l = files; l; l = l->next) {
-                if (!nautilus_file_is_directory (l->data) || nautilus_file_is_hidden_file (l->data)) continue;
-                GtkWidget *album = gtk_button_new ();
-                GtkWidget *line = gtk_box_new (GTK_ORIENTATION_HORIZONTAL, 8);
-                GtkWidget *name = gtk_label_new (nautilus_file_get_display_name (l->data));
-                gtk_label_set_ellipsize (GTK_LABEL (name), PANGO_ELLIPSIZE_END);
-                gtk_box_append (GTK_BOX (line), qi_picture ("folder", 19));
-                gtk_box_append (GTK_BOX (line), name);
-                gtk_button_set_child (GTK_BUTTON (album), line);
-                gtk_widget_add_css_class (album, "qi-album");
-                g_autofree char *uri = nautilus_file_get_uri (l->data);
-                gtk_actionable_set_action_target (GTK_ACTIONABLE (album), "s", uri);
-                gtk_actionable_set_action_name (GTK_ACTIONABLE (album), "slot.open-location");
-                gtk_list_box_append (list, album);
-                g_object_bind_property (toggle, "active", gtk_widget_get_parent (album),
-                                        "visible", G_BINDING_SYNC_CREATE);
-                gtk_list_box_row_set_selectable (GTK_LIST_BOX_ROW (gtk_widget_get_parent (album)), FALSE);
-            }
+            qi_album_init ();
+            GtkWidget *albums = gtk_list_box_new ();
+            gtk_widget_add_css_class (albums, "qi-album-list");
+            gtk_list_box_set_selection_mode (GTK_LIST_BOX (albums), GTK_SELECTION_NONE);
+            gtk_list_box_bind_model (GTK_LIST_BOX (albums), G_LIST_MODEL (qi_albums), qi_album_row, NULL, NULL);
+            gtk_list_box_append (list, albums);
+            GtkWidget *container = gtk_widget_get_parent (albums);
+            gtk_widget_add_css_class (container, "qi-album-container");
+            gtk_list_box_row_set_selectable (GTK_LIST_BOX_ROW (container), FALSE);
+            gtk_list_box_row_set_activatable (GTK_LIST_BOX_ROW (container), FALSE);
+            g_object_bind_property (toggle, "active", container, "visible", G_BINDING_SYNC_CREATE);
             qi_section_heading (list, qi_label ("Other", "Outros", "Otros"));
         }
         const char *title = qi_label (items[i][1], items[i][2], items[i][3]);

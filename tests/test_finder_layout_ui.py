@@ -16,6 +16,14 @@ def main():
  with tempfile.TemporaryDirectory(prefix='qi-finder-layout-') as tmp:
   home=Path(tmp);folder=home/'Files';folder.mkdir()
   for n in ['Desktop','Documents','Downloads','Pictures','Music','Videos']:(folder/n).mkdir()
+  if a.home:
+   config=home/'.config'
+   config.mkdir()
+   keys='TEMPLATES PUBLICSHARE MUSIC PICTURES DOCUMENTS DOWNLOAD DESKTOP'.split()
+   names='Modelos Público Músicas Imagens Documentos Downloads Desktop'.split()
+   for name in names:(home/name).mkdir()
+   (config/'user-dirs.dirs').write_text(''.join(
+    f'XDG_{key}_DIR="$HOME/{name}"\n' for key,name in zip(keys,names)))
   e.update(HOME=tmp,XDG_CONFIG_HOME=tmp+'/.config',XDG_STATE_HOME=tmp+'/.state',XDG_DATA_HOME=tmp+'/.local/share',XDG_CACHE_HOME=tmp+'/.cache',DBUS_SYSTEM_BUS_ADDRESS='unix:path=/nonexistent',GSETTINGS_BACKEND='memory',GIO_USE_VFS='local',GDK_BACKEND='wayland',GSK_RENDERER='gl',GTK_THEME='MacTahoe-Dark',GTK_A11Y='none',QI_LAYOUT_DUMP=str(out/'tree.txt'));e['PATH']=str(bundle/'runtime/bin')+':'+e['PATH']
   for k in ['DISPLAY','LD_PRELOAD','LD_LIBRARY_PATH','G_DEBUG','GTK_DEBUG']:e.pop(k,None)
   e.pop('QUICKINTOSH_FINDER_PARENT_GSK_DEBUG',None)
@@ -76,6 +84,24 @@ def main():
     check_navigation(initial)
     periods=bounds(initial,'GtkToggleButton','.text-button action=(null) mapped=1')
     assert len(periods)==3 and all(b[3]==36 for b in periods),periods
+    albums=config/'quickintosh/finder-albums'
+    original=albums.read_text()
+    assert original.count('file:///')==7 and folder.as_uri() not in original
+    assert [original.index((home/n).as_uri()) for n in names]==sorted(original.index((home/n).as_uri()) for n in names)
+    command('album-menu')
+    command('album-close')
+    command('album-rename')
+    command('album-blank')
+    assert albums.read_text()==original
+    command('album-save')
+    assert 'Teste de álbum' in albums.read_text() and (home/'Modelos').is_dir()
+    command('album-down')
+    moved=albums.read_text()
+    assert moved.index('Público') < moved.index('Teste de álbum')
+    command('album-remove')
+    assert 'Público' not in albums.read_text() and (home/'Público').is_dir()
+    command('album-undo')
+    assert albums.read_text()==moved
     command('section-4')
     empty=(out/'tree-section-4.txt').read_text()
     caption=bounds(empty,'GtkBox','.qi-caption')[0]
@@ -112,6 +138,13 @@ def main():
     assert len(bounds(narrow,'QiLens','mapped=1'))==5
     command('grid',lambda text:'.qi-photos' not in text)
     assert '.qi-photos' not in (out/'tree-grid.txt').read_text()
+    extra=home/'Desktop'/'Nova pasta'
+    extra.mkdir()
+    command('album-browse')
+    command('album-add')
+    assert extra.as_uri() in albums.read_text()
+    command('album-add')
+    assert albums.read_text().count(extra.as_uri())==1
     print('PASS Finder Home opens Photos, returns from search and exits to Grid')
     return
    assert '.qi-photos' not in (out/'tree.txt').read_text(),'Explicit folder was filtered'

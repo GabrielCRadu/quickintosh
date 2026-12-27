@@ -78,7 +78,8 @@ before('toolbar', 'G_DEFINE_TYPE (NautilusToolbar,', '#include "qi-picture.h"')
 with open('src/nautilus-toolbar.c', 'a') as stream:
     stream.write('\n#include "qi-toolbar.inc"\n')
 before('files-view', 'const GActionEntry view_entries[] =', '#include "qi-gallery.inc"')
-before('files-view', '    { .name = "qi-file",', '''    { .name = "qi-mode", .activate = qi_mode, .parameter_type = "s" },
+before('files-view', '    { .name = "qi-file",', '''    { .name = "qi-add-album", .activate = qi_album_selection },
+    { .name = "qi-mode", .activate = qi_mode, .parameter_type = "s" },
 ''')
 before('files-view', '    /* Prepare empty page for reuse.', '    qi_leave_gallery (self);')
 replace('files-view', 'mode == NAUTILUS_MODE_BROWSE &&\n                                 app_info_mailto != NULL);',

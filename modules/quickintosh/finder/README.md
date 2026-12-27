@@ -76,3 +76,21 @@ clients. It requests `maximized`, preserving panel/Dock workarea reservations.
 GTK action rebinding and sensitivity changes cannot detach the custom handler.
 Private GTK tests cover repeated green toggles, geometry restoration and yellow
 minimization at 100/200%; no host Finder windows are opened for GUI validation.
+
+### Gallery albums
+
+Albums are ordered local folder shortcuts shared by the Finder windows.
+The first launch seeds the list from the XDG templates, public share, music,
+pictures, documents, downloads and desktop directories. An empty saved list
+stays empty. The gallery never scans the current directory for albums.
+
+Use the Albums header or a folder's context menu to add a shortcut. The
+row menu renames only the label, moves the entry, reveals the original
+folder, opens a new tab or removes the entry with Undo. Drag one row onto
+another to move it to that position. Missing folders remain in the list.
+
+The private file `$XDG_CONFIG_HOME/quickintosh/finder-albums` stores ordered
+URI and label pairs as GVariant text. Writes check the previous file version
+and update the shared GTK model only after a successful replacement.
+Run `python tests/test_finder_albums.py` with GTK 4 development files for
+store checks. The private Finder layout test exercises the UI with `--home`.

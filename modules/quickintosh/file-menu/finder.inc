@@ -72,6 +72,7 @@ qi_add_actions (NautilusFilesView *view)
     if (g_file_test (path, G_FILE_TEST_IS_DIR))
     {
         g_autoptr (GFile) folder = g_file_new_for_path (path);
+        g_menu_append (view->selection_menu_model, col == 2 ? "Adicionar aos Álbuns" : col == 3 ? "Añadir a Álbumes" : "Add to Albums", "view.qi-add-album");
         NautilusBookmarkList *list = nautilus_application_get_bookmarks (NAUTILUS_APPLICATION (g_application_get_default ()));
         gboolean pinned = nautilus_bookmark_list_contains (list, folder);
         if (pinned || nautilus_bookmark_list_can_bookmark (list, folder))

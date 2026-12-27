@@ -26,6 +26,34 @@ static GtkWidget *by_class(GtkWidget *w, const char *name){
 static void command(void){
  char *path=g_strconcat(g_getenv("QI_LAYOUT_DUMP"),".command",NULL),*text=NULL;
  if(g_file_get_contents(path,&text,NULL,NULL)){unlink(path);
+  if(!strncmp(text,"album-",6)){
+   GtkWidget *list=by_class(window,"qi-album-list");
+   GtkWidget *open=list?by_class(list,"qi-album"):NULL;
+   GtkWidget *menu=list?by_class(list,"qi-album-menu"):NULL;
+   const char *op=text+6;
+   if(!strcmp(op,"browse")){
+    g_autofree char *path=g_build_filename(g_get_home_dir(),"Desktop",NULL);
+    g_autofree char *uri=g_filename_to_uri(path,NULL,NULL);
+    gtk_widget_activate_action(window,"slot.open-location","s",uri);
+   }else if(!strcmp(op,"add")){
+    gtk_widget_activate_action(window,"view.select-all",NULL);
+    gtk_widget_activate_action(window,"view.qi-add-album",NULL);
+   }else if(!strcmp(op,"undo")){
+    GtkWidget *toast=find(window,"AdwToastWidget",NULL);
+    GtkWidget *button=toast?by_class(toast,"text-button"):NULL;
+    if(button)gtk_widget_activate(button);
+   }else if(open && menu){
+    if(!strcmp(op,"menu"))gtk_menu_button_popup(GTK_MENU_BUTTON(menu));
+    else if(!strcmp(op,"close"))gtk_menu_button_popdown(GTK_MENU_BUTTON(menu));
+    else if(!strcmp(op,"save") || !strcmp(op,"blank")){
+     GtkWidget *entry=find(list,"GtkEntry",NULL);
+     if(entry){
+      gtk_editable_set_text(GTK_EDITABLE(entry),!strcmp(op,"blank")?"   ":"Teste de álbum");
+      g_signal_emit_by_name(entry,"activate");
+     }
+    }else gtk_widget_activate_action(open,"album.run","s",op);
+   }
+  }
   if(!strcmp(text,"gallery") || !strcmp(text,"list") || !strcmp(text,"grid"))
    gtk_widget_activate_action(window,"view.qi-mode","s",text);
   if(!strcmp(text,"months") || !strcmp(text,"years") || !strcmp(text,"all")){

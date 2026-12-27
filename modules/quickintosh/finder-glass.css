@@ -467,7 +467,7 @@ window.nautilus-window .qi-library > row {
   border-radius: 9px;
   box-shadow: none;
 }
-window.nautilus-window .qi-library > row:hover:not(.qi-heading) { background: alpha(@window_fg_color,.045); }
+window.nautilus-window .qi-library > row:hover:not(.qi-heading):not(.qi-album-container) { background: alpha(@window_fg_color,.045); }
 window.nautilus-window .qi-library > row:selected {
   background: alpha(@window_fg_color,.075);
   color: @accent_color;
@@ -720,10 +720,34 @@ window.nautilus-window .content-pane headerbar windowcontrols button {
   min-width: 16px; min-height: 16px; padding: 0; margin: 0 4px;
 }
 window.nautilus-window .content-pane windowcontrols button image { opacity: 0; }
-window.nautilus-window .qi-library > row > button.qi-album,
-window.nautilus-window .qi-library > row > button.qi-albums {
+window.nautilus-window .qi-library button.qi-album,
+window.nautilus-window .qi-library button.qi-albums,
+window.nautilus-window .qi-library button.qi-album-add,
+window.nautilus-window .qi-library .qi-album-menu > button {
   background: transparent; border: none; box-shadow: none;
   margin: 0; padding: 0; font-weight: normal; color: inherit;
+}
+window.nautilus-window .qi-library > row.qi-album-container,
+window.nautilus-window .qi-library .qi-album-list {
+  background: transparent; min-height: 0; padding: 0; margin: 0;
+}
+window.nautilus-window .qi-album-list > row {
+  background: transparent; border-radius: 9px; min-height: 36px; padding: 0 9px;
+}
+window.nautilus-window .qi-album-list > row:hover { background: alpha(@window_fg_color,.045); }
+window.nautilus-window .qi-album-list button.qi-album:drop(active) {
+  background: alpha(@accent_color,.15);
+}
+window.nautilus-window .qi-library button.qi-album-add,
+window.nautilus-window .qi-library .qi-album-menu > button {
+  min-width: 24px; min-height: 24px; border-radius: 7px;
+}
+window.nautilus-window .qi-library .qi-album-menu > button { opacity: .48; }
+window.nautilus-window .qi-album-list > row:hover .qi-album-menu > button,
+window.nautilus-window .qi-album-list > row:focus-within .qi-album-menu > button { opacity: 1; }
+window.nautilus-window .qi-library button.qi-album-add:hover,
+window.nautilus-window .qi-library .qi-album-menu > button:hover {
+  background: alpha(@window_fg_color,.08);
 }
 window.nautilus-window .qi-library .qi-albums:checked image { transform: rotate(90deg); }
 window.nautilus-window .qi-library .qi-albums:hover { opacity: .85; }
