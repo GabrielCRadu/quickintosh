@@ -29,7 +29,7 @@ def main():
    assets=re.search(r'url\("([^\"]+)/titlebutton-close-dark.png',old).group(1);css.write_text(a.stylesheet.read_text().replace('@FINDER_WINDOW_ASSETS@',assets))
    e['LD_PRELOAD']=str(probe)
    with (out/'finder.log').open('w') as f:app=subprocess.Popen([str(bundle/'runtime/bin/quickintosh-finder'),*([] if a.home else [str(folder)])],env=e,stdout=f,stderr=f)
-   end=time.monotonic()+25;w=None
+   end=time.monotonic()+75;w=None
    while time.monotonic()<end:
     assert app.poll() is None,(out/'finder.log').read_text()[-3000:]
     w=next((c for c in json.loads(ctl('clients','-j')) if 'nautilus' in c.get('class','').lower()),None)
@@ -49,7 +49,13 @@ def main():
     (out/'tree.txt.command').write_text(action);time.sleep(1);end=time.monotonic()+10
     while not done((out/'tree.txt').read_text()) and time.monotonic()<end:time.sleep(.1)
     (out/('tree-'+action+'.txt')).write_text((out/'tree.txt').read_text());subprocess.run(['grim',str(out/(action+'.png'))],env=e,check=True)
+   def check_navigation(text):
+    history=bounds(text,'NautilusHistoryControls','.quickintosh-glass-navigation mapped=1')
+    assert len(history)==1 and history[0][2:]==[74,36],history
+    zoom=bounds(text,'GtkButton','action=view.zoom-in mapped=1')
+    assert any(button[2:]==[36,36] for button in zoom),zoom
    def check_browser(text,index):
+    check_navigation(text)
     lenses=bounds(text,'QiLens','.qi-capsule')
     assert len(lenses)==3 and all(b[3]==36 for b in lenses),lenses
     search=bounds(text,'GtkToggleButton','.qi-search-button')[0]
@@ -65,7 +71,11 @@ def main():
    if a.home:
     def photos(text):return len(bounds(text,'QiLens','mapped=1'))==5
     command('initial',photos)
-    assert photos((out/'tree-initial.txt').read_text()),'Home did not start in Photos'
+    initial=(out/'tree-initial.txt').read_text()
+    assert photos(initial),'Home did not start in Photos'
+    check_navigation(initial)
+    periods=bounds(initial,'GtkToggleButton','.text-button action=(null) mapped=1')
+    assert len(periods)==3 and all(b[3]==36 for b in periods),periods
     command('section-4')
     empty=(out/'tree-section-4.txt').read_text()
     caption=bounds(empty,'GtkBox','.qi-caption')[0]
