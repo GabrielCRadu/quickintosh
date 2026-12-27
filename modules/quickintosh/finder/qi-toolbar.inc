@@ -89,6 +89,13 @@ qi_minimum (GtkWidget *window)
                                  MIN (560, MAX (1, bounds.height - 100)));
 }
 
+static void
+qi_back_to_library (GtkButton *button, GtkStack *stack)
+{
+    if (gtk_stack_get_child_by_name (stack, "photos"))
+        gtk_stack_set_visible_child_name (stack, "photos");
+}
+
 void qi_toolbar_install (NautilusToolbar *, AdwToolbarView *);
 void
 qi_toolbar_install (NautilusToolbar *self, AdwToolbarView *content)
@@ -96,6 +103,8 @@ qi_toolbar_install (NautilusToolbar *self, AdwToolbarView *content)
     GtkWidget *window = GTK_WIDGET (gtk_widget_get_root (GTK_WIDGET (content)));
     g_signal_connect (window, "map", G_CALLBACK (qi_minimum), NULL);
     GtkWidget *places = g_object_get_data (G_OBJECT (window), "qi-places");
+    g_signal_connect_object (g_object_get_data (G_OBJECT (places), "qi-back"), "clicked",
+                             G_CALLBACK (qi_back_to_library), places, 0);
     GtkWidget *scroller = qi_find_widget (places, GTK_TYPE_SCROLLED_WINDOW);
     if (scroller) qi_track_scroll (GTK_SCROLLED_WINDOW (scroller));
     GtkStack *stack = GTK_STACK (self->toolbar_switcher);
@@ -225,7 +234,8 @@ qi_sync_toolbar (GtkRoot *root)
     if (bar) gtk_widget_set_visible (bar, gallery);
     GtkStack *stack = g_object_get_data (G_OBJECT (root), "qi-places");
     if (!stack) return;
-    GtkWidget *library = bar ? g_object_get_data (G_OBJECT (view), "qi-library") : NULL;
+    GtkWidget *library = view ? g_object_get_data (G_OBJECT (view), "qi-library") : NULL;
+    gtk_widget_set_visible (g_object_get_data (G_OBJECT (stack), "qi-back"), library != NULL);
     GtkWidget *previous = gtk_stack_get_child_by_name (stack, "photos");
     if (previous != library) {
         if (previous) gtk_stack_remove (stack, previous);

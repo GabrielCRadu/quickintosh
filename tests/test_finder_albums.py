@@ -24,7 +24,13 @@ class FinderAlbums(unittest.TestCase):
             env = dict(os.environ, HOME=temp, XDG_CONFIG_HOME=temp)
             subprocess.run([binary], env=env, check=True)
             subprocess.run([binary, 'empty'], env=env, check=True)
-            store = home/'quickintosh/finder-albums'
+            store = home/'quickintosh/finder-sidebar'
+            legacy = home/'quickintosh/finder-albums'
+            legacy.write_text("[('file:///directory', 'Custom label')]")
+            store.unlink()
+            subprocess.run([binary, 'migrate'], env=env, check=True)
+            self.assertIn("Custom label", store.read_text())
+            self.assertEqual(legacy.read_text(), "[('file:///directory', 'Custom label')]")
             store.write_text('broken')
             subprocess.run([binary, 'bad'], env=env, check=True)
             self.assertEqual(store.read_text(), 'broken')

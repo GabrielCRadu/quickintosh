@@ -8,6 +8,8 @@ static void visit(GtkWidget *w,FILE *f,int depth){
  const char *type=G_OBJECT_TYPE_NAME(w);char **classes=gtk_widget_get_css_classes(w);graphene_rect_t b=GRAPHENE_RECT_INIT(0,0,0,0);gboolean measured=gtk_widget_compute_bounds(w,window,&b);(void)measured;
  fprintf(f,"%*s%s %.1f %.1f %.1f %.1f visible=%d",depth,"",type,b.origin.x,b.origin.y,b.size.width,b.size.height,gtk_widget_get_visible(w));
  for(char **c=classes;*c;c++)fprintf(f," .%s",*c);g_strfreev(classes);
+ if(GTK_IS_LABEL(w) && gtk_widget_get_mapped(w) && gtk_widget_get_ancestor(w,GTK_TYPE_GRID_VIEW))
+  fprintf(f," grid-label=%s",gtk_label_get_text(GTK_LABEL(w)));
  if(GTK_IS_BUTTON(w))fprintf(f," action=%s",gtk_actionable_get_action_name(GTK_ACTIONABLE(w)));
  fprintf(f," mapped=%d",gtk_widget_get_mapped(w));fprintf(f," state=%u\n",gtk_widget_get_state_flags(w));
  for(GtkWidget *c=gtk_widget_get_first_child(w);c;c=gtk_widget_get_next_sibling(c))visit(c,f,depth+1);
@@ -29,9 +31,12 @@ static void command(void){
   if(!strncmp(text,"album-",6)){
    GtkWidget *list=by_class(window,"qi-album-list");
    GtkWidget *open=list?by_class(list,"qi-album"):NULL;
-   GtkWidget *menu=list?by_class(list,"qi-album-menu"):NULL;
+
    const char *op=text+6;
-   if(!strcmp(op,"browse")){
+   if(!strcmp(op,"pictures")){
+    GtkListBoxRow *pictures=gtk_list_box_get_row_at_index(GTK_LIST_BOX(list),3);
+    if(pictures)gtk_widget_activate_action(gtk_list_box_row_get_child(pictures),"album.run","s","open");
+   }else if(!strcmp(op,"browse")){
     g_autofree char *path=g_build_filename(g_get_home_dir(),"Desktop",NULL);
     g_autofree char *uri=g_filename_to_uri(path,NULL,NULL);
     gtk_widget_activate_action(window,"slot.open-location","s",uri);
@@ -42,10 +47,8 @@ static void command(void){
     GtkWidget *toast=find(window,"AdwToastWidget",NULL);
     GtkWidget *button=toast?by_class(toast,"text-button"):NULL;
     if(button)gtk_widget_activate(button);
-   }else if(open && menu){
-    if(!strcmp(op,"menu"))gtk_menu_button_popup(GTK_MENU_BUTTON(menu));
-    else if(!strcmp(op,"close"))gtk_menu_button_popdown(GTK_MENU_BUTTON(menu));
-    else if(!strcmp(op,"save") || !strcmp(op,"blank")){
+   }else if(open){
+    if(!strcmp(op,"save") || !strcmp(op,"blank")){
      GtkWidget *entry=find(list,"GtkEntry",NULL);
      if(entry){
       gtk_editable_set_text(GTK_EDITABLE(entry),!strcmp(op,"blank")?"   ":"Teste de álbum");
@@ -67,10 +70,12 @@ static void command(void){
    }
   }
   if(!strncmp(text,"section-",8)){
-   GtkWidget *list=by_class(window,"qi-library");
-   if(list){
-    GtkListBoxRow *row=gtk_list_box_get_row_at_index(GTK_LIST_BOX(list),atoi(text+8));
-    if(row)gtk_list_box_select_row(GTK_LIST_BOX(list),row);
+   GtkWidget *list=by_class(window,"qi-shortcuts");
+   if(list)for(GtkWidget *r=gtk_widget_get_first_child(list);r;r=gtk_widget_get_next_sibling(r)){
+    GtkWidget *box=gtk_list_box_row_get_child(GTK_LIST_BOX_ROW(r));
+    if(GPOINTER_TO_INT(g_object_get_data(G_OBJECT(box),"section"))==atoi(text+8)+1){
+     gtk_widget_activate_action(box,"album.run","s","open");break;
+    }
    }
   }
   if(!strcmp(text,"edit-location")){

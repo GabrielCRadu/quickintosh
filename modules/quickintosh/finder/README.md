@@ -77,20 +77,25 @@ GTK action rebinding and sensitivity changes cannot detach the custom handler.
 Private GTK tests cover repeated green toggles, geometry restoration and yellow
 minimization at 100/200%; no host Finder windows are opened for GUI validation.
 
-### Gallery albums
+### Folder navigation and gallery shortcuts
 
-Albums are ordered local folder shortcuts shared by the Finder windows.
-The first launch seeds the list from the XDG templates, public share, music,
-pictures, documents, downloads and desktop directories. An empty saved list
-stays empty. The gallery never scans the current directory for albums.
+Home and explicit locations use the native Nautilus model, sort order,
+labels, visibility preferences and directory monitoring. Photo Library
+and Collections are explicit views. Collections shows named subfolders.
+Changing location restores the original model. Locations opens the
+native sidebar for mounts, devices and bookmarks.
 
-Use the Albums header or a folder's context menu to add a shortcut. The
-row menu renames only the label, moves the entry, reveals the original
-folder, opens a new tab or removes the entry with Undo. Drag one row onto
-another to move it to that position. Missing folders remain in the list.
+Pinned, Albums and Other share a single ordered sidebar. Right-click or
+press Menu or Shift+F10 on a row for actions. Drag to a header to change
+groups, to a row edge to reorder, or to the center of a folder shortcut
+to nest it. Moving shortcuts never moves files. Removing a parent promotes
+its children. Undo restores the original branch for unchanged children.
 
-The private file `$XDG_CONFIG_HOME/quickintosh/finder-albums` stores ordered
-URI and label pairs as GVariant text. Writes check the previous file version
-and update the shared GTK model only after a successful replacement.
+On first use, the Finder imports the old private `finder-albums` list
+without editing it. New profiles use the seven XDG defaults. The private
+`$XDG_CONFIG_HOME/quickintosh/finder-sidebar` file stores GVariant text
+of type `a(sssb)` (URI or built-in ID, label, parent ID, collapsed flag).
+Writes check the previous file version and refresh all windows after saving.
+
 Run `python tests/test_finder_albums.py` with GTK 4 development files for
 store checks. The private Finder layout test exercises the UI with `--home`.

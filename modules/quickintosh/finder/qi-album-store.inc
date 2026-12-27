@@ -19,14 +19,62 @@ qi_album_new (const char *uri, const char *label)
     return item;
 }
 
+/* A parent is a group id or a shortcut URI, never a filesystem move. */
+static const char *qi_groups[] = { "pinned", "albums", "other" };
+
+static const char *
+qi_parent (GtkStringObject *item)
+{
+    const char *id = g_object_get_data (G_OBJECT (item), "parent");
+    return id ? id : "albums";
+}
+
+static void
+qi_set_parent (GtkStringObject *item, const char *id)
+{
+    g_object_set_data_full (G_OBJECT (item), "parent", g_strdup (id), g_free);
+}
+
+static int
+qi_builtin (GtkStringObject *item)
+{
+    const char *id = qi_album_uri (item);
+    return g_str_has_prefix (id, "qi:") ? atoi (id + 3) : -1;
+}
+
+static GtkStringObject *
+qi_lookup (const char *uri)
+{
+    for (guint i = 0; i < g_list_model_get_n_items (G_LIST_MODEL (qi_albums)); i++) {
+        g_autoptr(GtkStringObject) item = g_list_model_get_item (G_LIST_MODEL (qi_albums), i);
+        if (g_str_equal (qi_album_uri (item), uri)) return item; /* borrowed from store */
+    }
+    return NULL;
+}
+
+static gboolean
+qi_can_place (GtkStringObject *item, const char *parent)
+{
+    for (guint depth = 0; depth <= g_list_model_get_n_items (G_LIST_MODEL (qi_albums)); depth++) {
+        for (guint i = 0; i < G_N_ELEMENTS (qi_groups); i++)
+            if (g_str_equal (parent, qi_groups[i])) return TRUE;
+        GtkStringObject *ancestor = qi_lookup (parent);
+        if (!ancestor || qi_builtin (item) >= 0 || qi_builtin (ancestor) >= 0 ||
+            g_str_equal (qi_album_uri (item), parent)) return FALSE;
+        parent = qi_parent (ancestor);
+    }
+    return FALSE;
+}
+
 static gboolean
 qi_album_write (GPtrArray *items)
 {
     GVariantBuilder builder;
-    g_variant_builder_init (&builder, G_VARIANT_TYPE ("a(ss)"));
+    g_variant_builder_init (&builder, G_VARIANT_TYPE ("a(sssb)"));
     for (guint i = 0; i < items->len; i++) {
         GtkStringObject *item = items->pdata[i];
-        g_variant_builder_add (&builder, "(ss)", qi_album_uri (item), gtk_string_object_get_string (item));
+        g_variant_builder_add (&builder, "(sssb)", qi_album_uri (item), gtk_string_object_get_string (item),
+                               qi_parent (item), g_object_get_data (G_OBJECT (item), "collapsed") != NULL);
     }
     g_autoptr(GVariant) data = g_variant_ref_sink (g_variant_builder_end (&builder));
     g_autofree char *text = g_variant_print (data, TRUE);
@@ -46,25 +94,37 @@ qi_album_init (void)
     qi_albums = g_list_store_new (GTK_TYPE_STRING_OBJECT);
     g_autofree char *dir = g_build_filename (g_get_user_config_dir (), "quickintosh", NULL);
     g_mkdir_with_parents (dir, 0700);
-    qi_album_file = g_file_new_build_filename (dir, "finder-albums", NULL);
+    qi_album_file = g_file_new_build_filename (dir, "finder-sidebar", NULL);
+    /* Leave the legacy file untouched as a migration backup. */
+    gboolean legacy = !g_file_query_exists (qi_album_file, NULL);
+    g_autoptr(GFile) input = legacy ? g_file_new_build_filename (dir, "finder-albums", NULL)
+                                    : g_object_ref (qi_album_file);
     g_autoptr(GError) error = NULL;
     g_autofree char *text = NULL;
     g_autoptr(GPtrArray) items = g_ptr_array_new_with_free_func (g_object_unref);
-    if (g_file_load_contents (qi_album_file, NULL, &text, NULL, &qi_album_etag, &error)) {
-        g_autoptr(GVariant) data = g_variant_parse (G_VARIANT_TYPE ("a(ss)"), text, NULL, NULL, NULL);
+    if (g_file_load_contents (input, NULL, &text, NULL, legacy ? NULL : &qi_album_etag, &error)) {
+        g_autoptr(GVariant) data = g_variant_parse (G_VARIANT_TYPE (legacy ? "a(ss)" : "a(sssb)"), text, NULL, NULL, NULL);
         if (!data) {
             qi_album_invalid = TRUE;
             return;
         }
         GVariantIter iter;
-        const char *uri, *name;
+        const char *uri, *name, *parent = "albums";
+        gboolean collapsed = FALSE;
+        g_autoptr(GHashTable) seen = g_hash_table_new (g_str_hash, g_str_equal);
         g_variant_iter_init (&iter, data);
-        while (g_variant_iter_next (&iter, "(&s&s)", &uri, &name)) {
-            if (!g_str_has_prefix (uri, "file:///") || !*name) {
+        while (legacy ? g_variant_iter_next (&iter, "(&s&s)", &uri, &name)
+                      : g_variant_iter_next (&iter, "(&s&s&sb)", &uri, &name, &parent, &collapsed)) {
+            if ((!g_str_has_prefix (uri, "file:///") &&
+                 (legacy || !g_regex_match_simple ("^qi:([0-9]|10)$", uri, 0, 0))) ||
+                !*name || !g_hash_table_add (seen, (gpointer) uri)) {
                 qi_album_invalid = TRUE;
                 return;
             }
-            g_ptr_array_add (items, qi_album_new (uri, name));
+            GtkStringObject *item = qi_album_new (uri, name);
+            qi_set_parent (item, parent);
+            if (collapsed) g_object_set_data (G_OBJECT (item), "collapsed", GINT_TO_POINTER (1));
+            g_ptr_array_add (items, item);
         }
     } else if (g_error_matches (error, G_IO_ERROR, G_IO_ERROR_NOT_FOUND)) {
         const GUserDirectory defaults[] = {
@@ -81,12 +141,27 @@ qi_album_init (void)
             g_autofree char *uri = g_filename_to_uri (path, NULL, NULL);
             if (uri) g_ptr_array_add (items, qi_album_new (uri, name));
         }
-        qi_album_write (items);
+
     } else {
         qi_album_invalid = TRUE;
         return;
     }
+    if (legacy) {
+        const int order[] = {10,0,1,2,3,4,5,6,7,8,9};
+        for (guint i = 0; i < G_N_ELEMENTS (order); i++) {
+            g_autofree char *id = g_strdup_printf ("qi:%d", order[i]);
+            GtkStringObject *item = qi_album_new (id, id);
+            qi_set_parent (item, i < 8 ? "pinned" : "other");
+            g_ptr_array_add (items, item);
+        }
+        qi_album_write (items);
+    }
     g_list_store_splice (qi_albums, 0, 0, items->pdata, items->len);
+    for (guint i = 0; i < items->len; i++) {
+        GtkStringObject *item = items->pdata[i];
+        if (!qi_can_place (item, qi_parent (item)))
+            qi_set_parent (item, qi_builtin (item) < 0 ? "albums" : "other");
+    }
 }
 
 static char *
@@ -107,6 +182,8 @@ qi_album_edit (GtkStringObject *old, GtkStringObject *replacement, guint positio
     if (old && !g_list_store_find (qi_albums, old, &index))
         return qi_label ("Album changed", "O álbum foi alterado", "El álbum cambió");
     g_autoptr(GPtrArray) items = g_ptr_array_new_with_free_func (g_object_unref);
+    if (replacement && !qi_can_place (replacement, qi_parent (replacement)))
+        return qi_label ("Invalid destination", "Destino inválido", "Destino no válido");
     g_autofree char *key = replacement ? qi_album_key (gtk_string_object_get_string (replacement)) : NULL;
     if (key && !*g_strstrip (key))
         return qi_label ("Enter a name", "Digite um nome", "Introduce un nombre");
@@ -118,13 +195,50 @@ qi_album_edit (GtkStringObject *old, GtkStringObject *replacement, guint positio
         if (g_str_equal (qi_album_uri (item), qi_album_uri (replacement)))
             return qi_label ("Folder already in Albums", "Esta pasta já está em Álbuns", "La carpeta ya está en Álbumes");
         g_autofree char *other = qi_album_key (gtk_string_object_get_string (item));
-        if (g_str_equal (key, other))
+        if (qi_builtin (item) < 0 && qi_builtin (replacement) < 0 && g_str_equal (key, other))
             return qi_label ("Name already in use", "Este nome já está em uso", "Este nombre ya está en uso");
     }
     if (replacement)
         g_ptr_array_insert (items, MIN (position, items->len), g_object_ref (replacement));
-    if (!qi_album_write (items))
-        return qi_label ("Could not save Albums", "Não foi possível salvar Álbuns", "No se pudo guardar Álbumes");
+    /* Promote direct children on removal. Undo restores only unchanged children. */
+    g_autoptr(GPtrArray) children = g_ptr_array_new_with_free_func (g_object_unref);
+    if (old && !replacement) {
+        for (guint i = 0; i < items->len; i++) {
+            GtkStringObject *child = items->pdata[i];
+            if (g_str_equal (qi_parent (child), qi_album_uri (old))) {
+                g_ptr_array_add (children, g_object_ref (child));
+                qi_set_parent (child, qi_parent (old));
+            }
+        }
+    }
+    GPtrArray *restore = !old && replacement ? g_object_get_data (G_OBJECT (replacement), "children") : NULL;
+    if (restore) {
+        for (guint i = 0; i < restore->len; i++) {
+            GtkStringObject *child = restore->pdata[i];
+            if (qi_lookup (qi_album_uri (child)) == child &&
+                g_str_equal (qi_parent (child), qi_parent (replacement))) {
+                g_ptr_array_add (children, g_object_ref (child));
+                qi_set_parent (child, qi_album_uri (replacement));
+            }
+        }
+    }
+    if (!qi_album_write (items)) {
+        for (guint i = 0; i < children->len; i++)
+            qi_set_parent (children->pdata[i], old ? qi_album_uri (old) : qi_parent (replacement));
+        return qi_label ("Could not save sidebar", "Não foi possível salvar a barra lateral", "No se pudo guardar la barra lateral");
+    }
+    if (old && !replacement)
+        g_object_set_data_full (G_OBJECT (old), "children", g_steal_pointer (&children), (GDestroyNotify) g_ptr_array_unref);
+    if (restore) g_object_set_data (G_OBJECT (replacement), "children", NULL);
     g_list_store_splice (qi_albums, 0, count, items->pdata, items->len);
     return NULL;
+}
+
+static const char *
+qi_move (GtkStringObject *item, const char *parent, guint index)
+{
+    g_autoptr(GtkStringObject) copy = qi_album_new (qi_album_uri (item), gtk_string_object_get_string (item));
+    qi_set_parent (copy, parent);
+    g_object_set_data (G_OBJECT (copy), "collapsed", g_object_get_data (G_OBJECT (item), "collapsed"));
+    return qi_album_edit (item, copy, index);
 }

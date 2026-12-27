@@ -94,6 +94,7 @@ before('grid-view', '    return get_icon_size_for_zoom_level (self->zoom_level);
 before('files-view', 'static void\nupdate_zoom_actions_state (NautilusFilesView *self)',
        '''static void qi_load_dates (NautilusFilesView *);
 static void qi_leave_gallery (NautilusFilesView *);
+static void qi_loaded (NautilusFilesView *);
 static gboolean qi_zoom_action (NautilusFilesView *, int);
 static void qi_zoom_state (NautilusFilesView *);''')
 before('files-view', '    gint zoom_level = nautilus_list_base_get_zoom_level (self->list_base);\n    GAction *action;',
@@ -103,26 +104,15 @@ for operation, delta in [('zoom_level + 1', 20), ('zoom_level - 1', -20), ('view
            f'    if (qi_zoom_action (self, {delta})) return;')
 replace('files-view', '    self->in_destruction = TRUE;',
         '    self->in_destruction = TRUE;\n    qi_leave_gallery (self);')
-# A fresh Finder at Home starts in Photos. Explicit folders, file reveals and
-# chooser dialogs keep the normal model and the user's saved list/grid choice.
-replace('window-slot', '            create_and_bind_new_content_view (self, view_id);',
-        '''            gboolean open_photos = self->mode == NAUTILUS_MODE_BROWSE &&
-                !self->pending_selection && nautilus_is_home_directory (location);
-            create_and_bind_new_content_view (self, open_photos ? NAUTILUS_VIEW_GRID_ID : view_id);
-            if (open_photos)
-                g_object_set_data_full (G_OBJECT (self->content_view), "qi-start-photos",
-                                        g_object_ref (location), g_object_unref);''')
+# Real locations retain the native model, including when a tab reuses its view.
 before('files-view', '    g_signal_emit (self, signals[END_LOADING], 0, all_files_seen);',
-       '''    g_autoptr(GFile) start = g_object_steal_data (G_OBJECT (self), "qi-start-photos");
-    if (all_files_seen && !self->in_destruction) {
-        if (start && self->location && g_file_equal (start, self->location) &&
-            !nautilus_files_view_is_searching (self) &&
-            nautilus_files_view_get_view_id (self) == NAUTILUS_VIEW_GRID_ID)
-            g_action_group_activate_action (G_ACTION_GROUP (self->view_action_group),
-                                            "qi-mode", g_variant_new_string ("gallery"));
-        else
-            qi_load_dates (self);
-    }''')
+       '    if (all_files_seen) qi_loaded (self);')
+before('files-view', '    /* To make search feel fast and smooth as if it were filtering the current',
+       """    if (directory != self->directory && g_object_get_data (G_OBJECT (self), "qi-gallery")) {
+        QiGallery *gallery = g_object_get_data (G_OBJECT (self), "qi-gallery");
+        self->show_hidden_files = gallery->initial_hidden;
+        qi_leave_gallery (self);
+    }""")
 
 # Only gallery cells omit the normal filename and emblem gutters. Keep the
 # original item, accessible name, selection, drag controller and thumbnail.
@@ -131,7 +121,7 @@ static gboolean
 qi_media_cell (NautilusGridCell *cell)
 {
     NautilusListBase *view = nautilus_view_cell_get_view (NAUTILUS_VIEW_CELL (cell));
-    return view && g_object_get_data (G_OBJECT (view), "qi-size");
+    return view && !g_object_get_data (G_OBJECT (view), "qi-folders") && g_object_get_data (G_OBJECT (view), "qi-size");
 }''')
 before('grid-cell', '    width = EMBLEMS_BOX_WIDTH + icon_size + EMBLEMS_BOX_WIDTH;', '''
     if (qi_media_cell (self)) {
@@ -166,7 +156,14 @@ before('window','    qi_toolbar_install (NAUTILUS_TOOLBAR (window->toolbar),',
     gtk_stack_set_vhomogeneous (GTK_STACK (stack), FALSE);
     g_object_ref (places);
     adw_toolbar_view_set_content (sidebar, NULL);
-    gtk_stack_add_named (GTK_STACK (stack), places, "places");
+    GtkWidget *native = gtk_box_new (GTK_ORIENTATION_VERTICAL, 0);
+    gtk_widget_set_vexpand (places, TRUE);
+    gtk_box_append (GTK_BOX (native), places);
+    GtkWidget *back = gtk_button_new_with_label (_("Back"));
+    gtk_widget_add_css_class (back, "flat");
+    gtk_box_append (GTK_BOX (native), back);
+    g_object_set_data (G_OBJECT (stack), "qi-back", back);
+    gtk_stack_add_named (GTK_STACK (stack), native, "places");
     g_object_unref (places);
     adw_toolbar_view_set_content (sidebar, stack);
     g_object_set_data (G_OBJECT (window), "qi-places", stack);''')

@@ -459,25 +459,23 @@ window.nautilus-window .qi-library {
   margin: 8px 9px;
   font-size: 14px;
 }
-window.nautilus-window .qi-library > row {
-  min-height: 36px;
-  padding: 0 9px;
-  background: transparent;
-  border: none;
-  border-radius: 9px;
-  box-shadow: none;
+window.nautilus-window .qi-library list { background: transparent; }
+window.nautilus-window .qi-library list > row {
+  min-height: 36px; padding: 0 9px; background: transparent;
+  border: none; border-radius: 9px; box-shadow: none;
 }
-window.nautilus-window .qi-library > row:hover:not(.qi-heading):not(.qi-album-container) { background: alpha(@window_fg_color,.045); }
-window.nautilus-window .qi-library > row:selected {
-  background: alpha(@window_fg_color,.075);
-  color: @accent_color;
+window.nautilus-window .qi-library list > row:hover { background: alpha(@window_fg_color,.045); }
+window.nautilus-window .qi-library list > row.qi-active {
+  background: alpha(@window_fg_color,.075); color: @accent_color;
 }
-window.nautilus-window .qi-library > row.qi-heading {
-  margin-top: 10px;
-  min-height: 28px;
-  font-size: 12px;
-  font-weight: 600;
-  color: alpha(@window_fg_color,.57);
+window.nautilus-window .qi-library .qi-heading {
+  margin: 10px 9px 0; min-height: 28px; font-size: 12px;
+  font-weight: 600; color: alpha(@window_fg_color,.57);
+}
+window.nautilus-window .qi-library .qi-before { box-shadow: inset 0 2px @accent_color; }
+window.nautilus-window .qi-library .qi-after { box-shadow: inset 0 -2px @accent_color; }
+window.nautilus-window .qi-library .qi-inside {
+  background: alpha(@accent_color,.17); border-radius: 7px;
 }
 
 /* Match the header bar when Photos swaps in the search editor. The
@@ -722,33 +720,15 @@ window.nautilus-window .content-pane headerbar windowcontrols button {
 window.nautilus-window .content-pane windowcontrols button image { opacity: 0; }
 window.nautilus-window .qi-library button.qi-album,
 window.nautilus-window .qi-library button.qi-albums,
-window.nautilus-window .qi-library button.qi-album-add,
-window.nautilus-window .qi-library .qi-album-menu > button {
+window.nautilus-window .qi-library button.qi-album-add {
   background: transparent; border: none; box-shadow: none;
   margin: 0; padding: 0; font-weight: normal; color: inherit;
 }
-window.nautilus-window .qi-library > row.qi-album-container,
-window.nautilus-window .qi-library .qi-album-list {
-  background: transparent; min-height: 0; padding: 0; margin: 0;
-}
-window.nautilus-window .qi-album-list > row {
-  background: transparent; border-radius: 9px; min-height: 36px; padding: 0 9px;
-}
-window.nautilus-window .qi-album-list > row:hover { background: alpha(@window_fg_color,.045); }
-window.nautilus-window .qi-album-list button.qi-album:drop(active) {
-  background: alpha(@accent_color,.15);
-}
-window.nautilus-window .qi-library button.qi-album-add,
-window.nautilus-window .qi-library .qi-album-menu > button {
+window.nautilus-window .qi-library button.qi-album-add {
   min-width: 24px; min-height: 24px; border-radius: 7px;
 }
-window.nautilus-window .qi-library .qi-album-menu > button { opacity: .48; }
-window.nautilus-window .qi-album-list > row:hover .qi-album-menu > button,
-window.nautilus-window .qi-album-list > row:focus-within .qi-album-menu > button { opacity: 1; }
-window.nautilus-window .qi-library button.qi-album-add:hover,
-window.nautilus-window .qi-library .qi-album-menu > button:hover {
-  background: alpha(@window_fg_color,.08);
-}
+window.nautilus-window .qi-library button.qi-album-add:hover { background: alpha(@window_fg_color,.08); }
+window.nautilus-window .qi-library .qi-expanded image,
 window.nautilus-window .qi-library .qi-albums:checked image { transform: rotate(90deg); }
 window.nautilus-window .qi-library .qi-albums:hover { opacity: .85; }
 window.nautilus-window .content-pane headerbar .qi-search-filters > contents {
