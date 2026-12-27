@@ -15,6 +15,7 @@ BreatherRings BreatherRings.qml
 DashboardToolShelf DashboardToolShelf.qml
 ShelfMedia ShelfMedia.qml
 ShelfFocus ShelfFocus.qml
+ShelfRuler ShelfRuler.qml
 ShelfNotes ShelfNotes.qml
 ShelfForecast ShelfForecast.qml
 ShelfStats ShelfStats.qml

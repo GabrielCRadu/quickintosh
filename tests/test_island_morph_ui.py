@@ -1,6 +1,7 @@
 """Exercise the real compact/dashboard handoff on a private Wayland display."""
 from pathlib import Path
 import os,json,tempfile,subprocess,time,signal,unittest
+from PIL import Image
 REVIEW_ROOT=Path(os.environ.get('QUICKINTOSH_REVIEW_DIR',tempfile.mkdtemp(prefix='qi-morph-review-')))
 REVIEW_ROOT.mkdir(parents=True,exist_ok=True)
 (REVIEW_ROOT/'smooth-corners').mkdir(parents=True,exist_ok=True)
@@ -76,7 +77,18 @@ ShellRoot{
      opening=Path(f'{REVIEW_ROOT}/player-final-polish');opening.mkdir(parents=True,exist_ok=True)
      subprocess.run(['grim','-l','1',str(opening/f'media-opening-{frame}.png')],env=env,check=True,timeout=15)
      time.sleep(.025)
-    ipc('surfaceMode','notch');time.sleep(.3);state=json.loads(ipc('state'));self.assertTrue(state['attachedNotch']);self.assertEqual(state['clipTopLeft'],0);self.assertEqual(state['plateTopLeft'],0);subprocess.run(['grim','-l','1',f'{REVIEW_ROOT}/smooth-corners/notch-player.png'],env=env,check=True,timeout=15);ipc('surfaceMode','island')
+    def wings(name):
+     path=f'{REVIEW_ROOT}/smooth-corners/{name}.png';subprocess.run(['grim','-l','1',path],env=env,check=True,timeout=15);image=Image.open(path).convert('RGB')
+     def edges(y):
+      black=[x for x in range(image.width) if max(image.getpixel((x,y)))<8];return black[0],black[-1]
+     left,right=edges(40);top=edges(1);self.assertGreater(left-top[0],12,(name,left,top));self.assertGreater(top[1]-right,12,(name,right,top))
+     half=edges(8);self.assertTrue(top[0]<half[0]<left and right<half[1]<top[1],(name,top,half,(left,right)))
+    ipc('surfaceMode','notch');time.sleep(.3);state=json.loads(ipc('state'));self.assertTrue(state['attachedNotch']);self.assertEqual(state['clipTopLeft'],0);self.assertEqual(state['plateTopLeft'],0);wings('notch-player')
+    # The home page and the other ones come out of the edge of the screen in the same way.
+    for page,name in [(0,'home'),(1,'second')]:
+     ipc('reviewPage',str(page));wait(lambda s:s.get('cover') and s.get('dashboard',{}).get('page')==page and s['dashboard']['geometryExpanded']);time.sleep(.6);wings('notch-'+name)
+    ipc('expandIsland','false');wait(lambda s:not s.get('cover') and s.get('compactOpacity',0)>.95)
+    ipc('surfaceMode','island');ipc('activity','media','true');wait(lambda s:s.get('opened') and s.get('morph',0)>.9)
     ipc('bigMedia','true');time.sleep(.15);self.assertEqual(json.loads(ipc('state'))['keyboardFocus'],0);ipc('bigMedia','false')
     ipc('activity','media','false');wait(lambda s:not s.get('opened'))
     for kind in ['media','voice','timer']:

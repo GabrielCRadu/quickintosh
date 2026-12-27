@@ -17,6 +17,9 @@ Singleton {
     readonly property alias endsAtMs: session.deadline
     readonly property alias remainingMs: session.left
     property alias remainingAtPauseMs: session.held
+    // What was left of the phases that wait while another one is current.
+    property var waiting: ({})
+    readonly property string restPhase: phase === "longBreak" || waiting.longBreak !== undefined ? "longBreak" : "break"
 
     ClockCountdown {
         id: session
@@ -30,7 +33,45 @@ Singleton {
         return (minutes[name] ?? breakMinutes) * 60000
     }
 
+    function leftFor(name) {
+        return name === phase ? session.left : waiting[name] ?? _phaseDurationMs(name)
+    }
+    function _wait(name, ms) {
+        const next = Object.assign({}, waiting)
+        if (ms === undefined) delete next[name]
+        else next[name] = ms
+        waiting = next
+    }
+    function minutesFor(name) { return _phaseDurationMs(name) / 60000 }
+    function setMinutes(name, minutes) {
+        if (name === "work") workMinutes = minutes
+        else if (name === "longBreak") longBreakMinutes = minutes
+        else breakMinutes = minutes
+        restart(name)
+    }
+    // From its full length again, without a word about the other phases.
+    function restart(name) {
+        if (name === phase) session.hold(_phaseDurationMs(name))
+        else _wait(name)
+    }
+    // Goes on with this phase; the one that ran keeps the time it had left.
+    function resume(name) {
+        if (name !== phase) {
+            const ms = leftFor(name)
+            session.freeze()
+            // Its last moment may have passed just now, which already chose the next phase.
+            if (name !== phase) {
+                _wait(phase, session.held)
+                _wait(name)
+                phase = name
+                session.hold(ms)
+            }
+        }
+        start()
+    }
+
     function select(name) {
+        _wait(name)
         phase = name
         session.hold(_phaseDurationMs(name))
     }
@@ -41,6 +82,7 @@ Singleton {
     function pause() { session.freeze() }
     function reset() {
         cyclesCompleted = 0
+        waiting = {}
         select("work")
     }
     function skip() {

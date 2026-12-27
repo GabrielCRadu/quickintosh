@@ -1720,6 +1720,11 @@ PadUI.ControllerScope {
             anchors.leftMargin: stage.head
             anchors.top: stage.top
 
+            NotchWings {
+                reach: win.attachedNotch ? 28 * Math.max(0, Math.min(1, morph.value)) : 0
+                color: plate.color
+            }
+
             Rectangle {
                 id: plate
                 anchors.fill: parent

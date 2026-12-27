@@ -4,7 +4,6 @@ import qs.services as PadServices
 import qs.components as Tahoe
 import QtQuick
 import qs.rosa.reusables as MediaVisual
-import QtQuick.Shapes
 import Quickshell.Services.Pipewire
 import QtQuick.Controls
 import QtQuick.Layouts
@@ -36,7 +35,9 @@ PanelWindow {
     screen: output
     anchors.top: true
     margins.top: panel.attachedNotch ? 0:Math.max(0,capsuleTop)
-    implicitWidth: Math.min(output.width-32,Math.max(1000,IslandConfig.s("shelfWidth")))
+    // A notch needs room beside its widest page for the curves at the edge of the screen.
+    readonly property real wingSpace:attachedNotch ? 56:0
+    implicitWidth: Math.min(output.width-32,Math.max(1000,IslandConfig.s("shelfWidth"))+wingSpace)
     implicitHeight: Math.min(output.height-Math.max(0,margins.top),Math.max(900,IslandConfig.s("shelfHeight")+180))
     exclusiveZone: -1
     color: 'transparent'
@@ -119,7 +120,7 @@ PanelWindow {
     readonly property bool expandedBody: expanded && entered
     property bool expanded: false
     property bool geometryExpanded:false
-    readonly property real targetWidth:Math.min(width,page===0 && IslandConfig.s("shelfAdaptiveWidth") ? Math.min(IslandConfig.s("shelfWidth"),Math.max(380,[1,2,3,4].filter(i=>IslandConfig.s("shelfSlot"+i)!=="none").length*380)):pageWidth)
+    readonly property real targetWidth:Math.min(width-wingSpace,page===0 && IslandConfig.s("shelfAdaptiveWidth") ? Math.min(IslandConfig.s("shelfWidth"),Math.max(380,[1,2,3,4].filter(i=>IslandConfig.s("shelfSlot"+i)!=="none").length*380)):pageWidth)
     readonly property bool geometryReady:Math.abs(body.width-targetWidth)<1 && Math.abs(body.height-bodyHeight)<1
     readonly property bool collapsed:!expanded && !geometryExpanded && Math.abs(body.width-Math.min(width,capsuleWidth))<1 && Math.abs(body.height-capsuleHeight)<1
     signal collapseFinished()
@@ -215,17 +216,7 @@ PanelWindow {
     }
 
     mask: Region { item:ShelfState.menuCount>0 ? panel.contentItem:body; radius:ShelfState.menuCount>0 ? 0:panel.attachedNotch ? 0:52; Region { item: navigation; radius: 18 } Region{item:notchWings} }
-    Shape{id:notchWings;visible:panel.attachedNotch && panel.geometryExpanded;anchors.top:body.top;anchors.horizontalCenter:body.horizontalCenter;width:visible ? body.width+56:0;height:visible ? 28:0;preferredRendererType:Shape.CurveRenderer
-        ShapePath{strokeWidth:-1;fillColor:"black";startX:0;startY:0
-            PathQuad{x:29;y:28;controlX:28;controlY:0}
-            PathLine{x:29;y:0}
-            PathLine{x:0;y:0}
-            PathMove{x:notchWings.width-29;y:0}
-            PathLine{x:notchWings.width-29;y:28}
-            PathQuad{x:notchWings.width;y:0;controlX:notchWings.width-28;controlY:0}
-            PathLine{x:notchWings.width-28;y:0}
-        }
-    }
+    NotchWings { id:notchWings; surface:body; reach:panel.geometryExpanded ? panel.wingSpace/2:0 }
     ShelfRoundedSurface {
         id: body
 

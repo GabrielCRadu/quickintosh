@@ -22,6 +22,7 @@ VoiceWave VoiceWave.qml
 IdleVisibility IdleVisibility.qml
 
 IslandDashboard IslandDashboard.qml
+NotchWings NotchWings.qml
 
 SystemSlot SystemSlot.qml
 
