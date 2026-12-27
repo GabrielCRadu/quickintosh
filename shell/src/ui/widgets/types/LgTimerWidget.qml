@@ -32,8 +32,12 @@ WidgetBase {
     readonly property color cancelBg: host.isGlass
         ? (host.isLight ? Qt.rgba(0, 0, 0, 0.12) : Qt.rgba(1, 1, 1, 0.25))
         : Qt.rgba(host.fgColor.r, host.fgColor.g, host.fgColor.b, 0.12)
-    readonly property color cardBg: (host.isGlass && host.isLight) || (!host.isGlass && host.isLight)
-        ? Qt.rgba(0, 0, 0, 0.08) : Qt.rgba(1, 1, 1, 0.10)
+    readonly property bool _cardLight: host.isLight
+    readonly property color cardBg: host._cardLight ? "#000000" : "#ffffff"
+    readonly property real cardBgOpacity: host._cardLight ? 0.08 : 0.10
+    readonly property real cardHoverOpacity: host._cardLight ? 0.14 : 0.17
+    readonly property real cardPressOpacity: host._cardLight ? 0.20 : 0.22
+    readonly property bool reduceMotion: SettingsPreferences.accessibility.reduceMotion
 
     FontLoader {
         id: dmSans
@@ -56,12 +60,12 @@ WidgetBase {
     property int selectedSeconds: 0
 
     readonly property var presets: [
-        { label: "1 min",  mins: 1,  pillColor: "#4ECDC4" },
-        { label: "2 min",  mins: 2,  pillColor: "#45B7D1" },
-        { label: "3 min",  mins: 3,  pillColor: "#96CEB4" },
-        { label: "5 min",  mins: 5,  pillColor: "#FF6B6B" },
-        { label: "10 min", mins: 10, pillColor: "#DDA0DD" },
-        { label: "15 min", mins: 15, pillColor: "#FFB347" }
+        { label: "1 min",  mins: 1 },
+        { label: "2 min",  mins: 2 },
+        { label: "3 min",  mins: 3 },
+        { label: "5 min",  mins: 5 },
+        { label: "10 min", mins: 10 },
+        { label: "15 min", mins: 15 }
     ]
 
     readonly property bool isWide: host.width >= host.height * 1.65
@@ -96,88 +100,149 @@ WidgetBase {
         MultiEffect { anchors.fill: parent; source: raw; colorization: 1.0; colorizationColor: parent.color }
     }
 
-    // Visual 1 s rolling digit strip (does not alter shared TimerState)
+    // Visual rolling digit matching reference RollingDigit.qml (520ms OutCubic + damped spring + scale)
     component RollDigit: Item {
         id: rd
         property string digit: "0"
-        property real fontSize: 32
+        property real fontSize: 64
         property color color: host.countdownColor
+        property int duration: 520
+        property real springAmplitude: 0.12
         clip: true
-        width: digitMetrics.width + 2
-        height: rd.fontSize * 1.15
-        TextMetrics {
-            id: digitMetrics
+        width: rd.fontSize * 0.72
+        height: rd.fontSize * 1.7
+
+        FontMetrics {
+            id: fm
             font.family: host.fontName
             font.pixelSize: Math.max(8, rd.fontSize)
-            font.features: ({ "tnum": 1 })
-            text: "8"
+            font.weight: host.hasUserFont ? Font.Thin : Font.Normal
+            font.variableAxes: host.hasUserFont ? ({}) : ({ "wght": 200 })
         }
-        property string _cur: digit
-        property string _prev: digit
-        property real _offset: 0
+        readonly property real _glyphH: fm.ascent + fm.descent
+        readonly property real _springOffset: -Math.exp(-5.2 * rd._springT) * Math.cos(7.6 * rd._springT) * rd._glyphH * rd.springAmplitude
+        property string _rest: digit
+        property string _from: digit
+        property string _to: digit
+        property bool _rolling: false
+        property real _p: 1
+        property real _springT: 0
+        property real _inScale: 1
+        property real _outScale: 1
+
         onDigitChanged: {
-            if (digit === _cur) return
-            _prev = _cur; _cur = digit
-            _offset = 1
+            if (digit === _rest && !_rolling) return
+            if (host.reduceMotion) { _rest = digit; _rolling = false; return }
+            _from = _rolling ? _to : _rest
+            _to = digit
+            _p = 0; _springT = 0; _rolling = true
             rollAnim.restart()
         }
-        NumberAnimation {
-            id: rollAnim; target: rd; property: "_offset"
-            from: 1; to: 0; duration: SettingsPreferences.accessibility.reduceMotion ? 0 : 280
-            easing.type: Easing.OutCubic
+
+        SequentialAnimation {
+            id: rollAnim
+            ParallelAnimation {
+                NumberAnimation { target: rd; property: "_p"; from: 0; to: 1; duration: rd.duration; easing.type: Easing.OutCubic }
+                NumberAnimation { target: rd; property: "_springT"; from: 0; to: 1; duration: Math.round(rd.duration * 1.25); easing.type: Easing.Linear }
+                NumberAnimation { target: rd; property: "_inScale"; from: 0.0; to: 1.0; duration: rd.duration; easing.type: Easing.OutQuint }
+                NumberAnimation { target: rd; property: "_outScale"; from: 1.0; to: 0.0; duration: rd.duration; easing.type: Easing.OutQuint }
+            }
+            onFinished: {
+                rd._rest = rd._to; rd._p = 1; rd._springT = 0; rd._inScale = 1; rd._outScale = 1; rd._rolling = false
+            }
         }
+
         Text {
-            anchors.horizontalCenter: parent.horizontalCenter
-            y: -rd.height * (1 - rd._offset)
-            text: rd._prev; color: rd.color; opacity: rd._offset
+            anchors.centerIn: parent; visible: !rd._rolling
+            text: rd._rest; color: rd.color
             font.family: host.fontName; font.pixelSize: rd.fontSize
+            font.weight: host.hasUserFont ? Font.Thin : Font.Normal
+            font.variableAxes: host.hasUserFont ? ({}) : ({ "wght": 200 })
             font.features: ({ "tnum": 1 })
         }
         Text {
-            anchors.horizontalCenter: parent.horizontalCenter
-            y: rd.height * rd._offset
-            text: rd._cur; color: rd.color; opacity: 1 - rd._offset * 0.2
+            width: rd.width; height: rd._glyphH; x: 0; y: (rd.height - height) / 2 + rd._springOffset
+            visible: rd._rolling; text: rd._from; color: rd.color
+            opacity: 1 - Math.max(0, Math.min(1, (rd._p - 0.55) / 0.40))
             font.family: host.fontName; font.pixelSize: rd.fontSize
+            font.weight: host.hasUserFont ? Font.Thin : Font.Normal
+            font.variableAxes: host.hasUserFont ? ({}) : ({ "wght": 200 })
             font.features: ({ "tnum": 1 })
+            horizontalAlignment: Text.AlignHCenter; verticalAlignment: Text.AlignVCenter
+            transform: Scale { origin.x: rd.width / 2; origin.y: rd._glyphH; xScale: rd._outScale; yScale: rd._outScale }
+        }
+        Text {
+            width: rd.width; height: rd._glyphH; x: 0; y: (rd.height - height) / 2 + rd._springOffset
+            visible: rd._rolling; text: rd._to; color: rd.color
+            opacity: Math.max(0, Math.min(1, rd._p / 0.30))
+            font.family: host.fontName; font.pixelSize: rd.fontSize
+            font.weight: host.hasUserFont ? Font.Thin : Font.Normal
+            font.variableAxes: host.hasUserFont ? ({}) : ({ "wght": 200 })
+            font.features: ({ "tnum": 1 })
+            horizontalAlignment: Text.AlignHCenter; verticalAlignment: Text.AlignVCenter
+            transform: Scale { origin.x: rd.width / 2; origin.y: 0; xScale: rd._inScale; yScale: rd._inScale }
         }
     }
 
-    // Left panel: Presets (wide mode)
+    // Left panel: Vertical Presets list (matches reference PresetCard.qml)
     Item {
         id: leftPanel
         visible: host.isWide
+        clip: true
         anchors { top: parent.top; left: parent.left; bottom: parent.bottom; right: rightPanel.left; rightMargin: host.wideGap }
         readonly property real marginPx: Math.round(host.height * 0.09)
-        readonly property real cardSize: Math.max(9, Math.round(host.height * 0.052))
+        readonly property real cardSize: Math.max(10, Math.round(host.height * 0.052))
+        readonly property real cardSpacing: Math.round(host.height * 0.025)
 
         Text {
             id: pTitle
             anchors { top: parent.top; left: parent.left; topMargin: leftPanel.marginPx; leftMargin: leftPanel.marginPx }
             text: I18n.tr("Presets"); color: host.fgColor; opacity: 0.55
             font.family: host.fontName; font.pixelSize: Math.max(10, Math.round(host.height * 0.058))
+            font.letterSpacing: 0.5
         }
-        GridLayout {
-            anchors { top: pTitle.bottom; topMargin: 8; left: parent.left; right: parent.right; bottom: parent.bottom; leftMargin: leftPanel.marginPx; rightMargin: leftPanel.marginPx; bottomMargin: leftPanel.marginPx }
-            columns: 2; rowSpacing: 6; columnSpacing: 6
-            Repeater {
-                model: host.presets
-                delegate: Rectangle {
-                    required property var modelData
-                    Layout.fillWidth: true; Layout.fillHeight: true
-                    radius: 8; color: pMouse.pressed ? Qt.rgba(host.fgColor.r, host.fgColor.g, host.fgColor.b, 0.20) : host.cardBg
-                    Row {
-                        anchors.centerIn: parent; spacing: 6
-                        Rectangle { width: 6; height: 14; radius: 3; anchors.verticalCenter: parent.verticalCenter; color: modelData.pillColor }
-                        Text { text: modelData.label; color: host.fgColor; font.family: host.fontName; font.pixelSize: leftPanel.cardSize; font.weight: host.hasUserFont ? Font.Medium : Font.Normal; font.variableAxes: host.hasUserFont ? ({}) : ({ "wght": 500 }) }
-                    }
-                    MouseArea {
-                        id: pMouse; anchors.fill: parent; cursorShape: Qt.PointingHandCursor
-                        onClicked: {
-                            minPicker.setIndex(modelData.mins)
-                            secPicker.setIndex(0)
-                            host.selectedMinutes = modelData.mins; host.selectedSeconds = 0
-                            if (host.hasTimerSvc) TimerState.start(modelData.mins * 60 * 1000)
-                        }
+        ListView {
+            anchors {
+                top: pTitle.bottom; topMargin: leftPanel.cardSpacing
+                left: parent.left; right: parent.right; bottom: parent.bottom
+                leftMargin: leftPanel.marginPx; rightMargin: leftPanel.marginPx; bottomMargin: leftPanel.marginPx
+            }
+            model: host.presets
+            spacing: leftPanel.cardSpacing
+            clip: true
+            delegate: Item {
+                id: pCard
+                required property var modelData
+                width: ListView.view.width
+                height: Math.round(leftPanel.cardSize * 2.8)
+                readonly property real pad: Math.round(height * 0.22)
+                opacity: host.timerPhase === 0 ? 1.0 : 0.35
+                Behavior on opacity { NumberAnimation { duration: 150 } }
+
+                Rectangle {
+                    anchors.fill: parent
+                    radius: Math.round(pCard.height * 0.25)
+                    color: host.cardBg
+                    opacity: pMouse.pressed ? host.cardPressOpacity
+                        : (pMouse.containsMouse ? host.cardHoverOpacity : host.cardBgOpacity)
+                    Behavior on opacity { NumberAnimation { duration: 100 } }
+                }
+                Text {
+                    anchors { left: parent.left; leftMargin: pCard.pad + 9; verticalCenter: parent.verticalCenter }
+                    text: pCard.modelData.label
+                    color: host.fgColor
+                    font.family: host.fontName; font.pixelSize: leftPanel.cardSize
+                    font.weight: Font.Normal
+                    font.variableAxes: host.hasUserFont ? ({}) : ({ "wght": 400 })
+                }
+                MouseArea {
+                    id: pMouse; anchors.fill: parent; enabled: host.timerPhase === 0; hoverEnabled: true
+                    cursorShape: host.timerPhase === 0 ? Qt.PointingHandCursor : Qt.ArrowCursor
+                    onClicked: {
+                        minPicker.setIndex(pCard.modelData.mins)
+                        secPicker.setIndex(0)
+                        host.selectedMinutes = pCard.modelData.mins; host.selectedSeconds = 0
+                        if (host.hasTimerSvc) TimerState.start(pCard.modelData.mins * 60 * 1000)
                     }
                 }
             }
@@ -190,7 +255,7 @@ WidgetBase {
         width: host.isWide ? host.height : host.width
         anchors { top: parent.top; right: parent.right; bottom: parent.bottom }
 
-        // IDLE inertia cylinder pickers (matching reference CylinderPicker)
+        // IDLE inertia cylinder pickers
         Item {
             id: pickerArea
             anchors { top: parent.top; left: parent.left; right: parent.right; bottom: btnRow.top }
@@ -200,17 +265,13 @@ WidgetBase {
 
             Row {
                 anchors.centerIn: parent
-                anchors.horizontalCenterOffset: -Math.round(host.minSide * 0.04)
                 spacing: host.minSide * 0.12
 
                 LgCylinderPicker {
                     id: minPicker
-                    count: 100
-                    label: "min"
-                    fontFamily: host.fontName
-                    labelFontFamily: host.fontName
-                    textColor: host.fgColor
-                    separatorColor: host.fgColor
+                    count: 100; label: "min"
+                    fontFamily: host.fontName; labelFontFamily: host.fontName
+                    textColor: host.fgColor; separatorColor: host.fgColor
                     fontWeight: host.hasUserFont ? Font.Medium : Font.Normal
                     fontSizeScale: 0.82
                     height: Math.max(90, pickerArea.height * 0.86)
@@ -221,12 +282,9 @@ WidgetBase {
 
                 LgCylinderPicker {
                     id: secPicker
-                    count: 60
-                    label: "sec"
-                    fontFamily: host.fontName
-                    labelFontFamily: host.fontName
-                    textColor: host.fgColor
-                    separatorColor: host.fgColor
+                    count: 60; label: "sec"
+                    fontFamily: host.fontName; labelFontFamily: host.fontName
+                    textColor: host.fgColor; separatorColor: host.fgColor
                     fontWeight: host.hasUserFont ? Font.Medium : Font.Normal
                     fontSizeScale: 0.82
                     height: Math.max(90, pickerArea.height * 0.86)
@@ -237,29 +295,49 @@ WidgetBase {
             }
         }
 
-        // Active countdown
-        Row {
-            anchors.centerIn: parent
-            anchors.verticalCenterOffset: -host.btnSize * 0.5
+        // Active countdown (matches reference CountdownDisplay.qml proportions)
+        Item {
+            id: countdownArea
+            anchors { top: parent.top; left: parent.left; right: parent.right; bottom: btnRow.top }
             visible: host.timerPhase !== 0
-            spacing: 2
-            readonly property real df: Math.max(20, Math.round(host.minSide * 0.24))
-            readonly property string mStr: String(host.displayMin).padStart(2, "0")
-            readonly property string sStr: String(host.displaySec).padStart(2, "0")
+            opacity: host.timerPhase !== 0 ? 1.0 : 0.0
+            Behavior on opacity { NumberAnimation { duration: 180 } }
 
-            SequentialAnimation on opacity {
-                running: host.timerPhase === 3
-                loops: Animation.Infinite
-                NumberAnimation { to: 0.3; duration: 500; easing.type: Easing.InOutQuad }
-                NumberAnimation { to: 1.0; duration: 500; easing.type: Easing.InOutQuad }
-                onRunningChanged: if (!running) parent.opacity = 1.0
+            Item {
+                anchors.centerIn: parent
+                width: parent.width * 0.92
+                height: parent.height * 0.75
+                readonly property real df: Math.min(width, height) * 0.48
+                readonly property real gap: df * 0.02
+                readonly property real colonW: df * 0.28
+                readonly property real dotSize: df * 0.08
+                readonly property string mStr: String(host.displayMin).padStart(2, "0")
+                readonly property string sStr: String(host.displaySec).padStart(2, "0")
+
+                SequentialAnimation on opacity {
+                    running: host.timerPhase === 3
+                    loops: Animation.Infinite
+                    NumberAnimation { to: 0.3; duration: 500; easing.type: Easing.InOutQuad }
+                    NumberAnimation { to: 1.0; duration: 500; easing.type: Easing.InOutQuad }
+                    onRunningChanged: if (!running) parent.opacity = 1.0
+                }
+
+                Row {
+                    anchors.centerIn: parent
+                    spacing: parent.gap
+                    RollDigit { digit: parent.parent.mStr[0]; fontSize: parent.parent.df; color: host.countdownColor }
+                    RollDigit { digit: parent.parent.mStr[1]; fontSize: parent.parent.df; color: host.countdownColor }
+                    Item {
+                        width: parent.parent.colonW; height: parent.parent.df * 1.7
+                        readonly property real ds: parent.parent.dotSize
+                        readonly property real dsp: ds * 1.6
+                        Rectangle { anchors.horizontalCenter: parent.horizontalCenter; y: parent.height / 2 - parent.dsp / 2 - height; width: parent.ds; height: parent.ds; radius: parent.ds / 2; color: host.countdownColor; opacity: 0.8 }
+                        Rectangle { anchors.horizontalCenter: parent.horizontalCenter; y: parent.height / 2 + parent.dsp / 2; width: parent.ds; height: parent.ds; radius: parent.ds / 2; color: host.countdownColor; opacity: 0.8 }
+                    }
+                    RollDigit { digit: parent.parent.sStr[0]; fontSize: parent.parent.df; color: host.countdownColor }
+                    RollDigit { digit: parent.parent.sStr[1]; fontSize: parent.parent.df; color: host.countdownColor }
+                }
             }
-
-            RollDigit { digit: parent.mStr[0]; fontSize: parent.df; color: host.countdownColor }
-            RollDigit { digit: parent.mStr[1]; fontSize: parent.df; color: host.countdownColor }
-            Text { text: ":"; color: host.countdownColor; font.family: host.fontName; font.pixelSize: parent.df; anchors.verticalCenter: parent.verticalCenter }
-            RollDigit { digit: parent.sStr[0]; fontSize: parent.df; color: host.countdownColor }
-            RollDigit { digit: parent.sStr[1]; fontSize: parent.df; color: host.countdownColor }
         }
 
         // Buttons row
@@ -270,6 +348,8 @@ WidgetBase {
 
             Rectangle {
                 visible: host.timerPhase !== 0
+                opacity: host.timerPhase !== 0 ? 1.0 : 0.0
+                Behavior on opacity { NumberAnimation { duration: 160 } }
                 width: host.btnSize; height: width; radius: width / 2
                 color: host.cancelBg
                 x: parent.width / 4 - width / 2
@@ -284,8 +364,9 @@ WidgetBase {
                 width: host.btnSize; height: width; radius: width / 2
                 color: host.timerPhase === 1 ? host.actionOrangeBg : host.actionGreenBg
                 x: host.timerPhase === 0 ? (parent.width - width) / 2 : (parent.width * 3 / 4 - width / 2)
-                Behavior on x { NumberAnimation { duration: 200; easing.type: Easing.OutCubic } }
+                Behavior on x { NumberAnimation { duration: 220; easing.type: Easing.OutCubic } }
                 opacity: (host.timerPhase !== 0 || host.selectedMinutes > 0 || host.selectedSeconds > 0) ? 1.0 : 0.35
+                Behavior on opacity { NumberAnimation { duration: 150 } }
                 TintedSvg {
                     anchors.centerIn: parent; width: parent.width * 0.42; height: width
                     source: Qt.resolvedUrl("../../../assets/icons/notch/" + (host.timerPhase === 1 ? "pause" : host.timerPhase === 3 ? "rotate-ccw" : "play") + ".svg")
