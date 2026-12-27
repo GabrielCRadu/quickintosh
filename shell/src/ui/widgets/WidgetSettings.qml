@@ -137,6 +137,49 @@ EditorGroup{title:I18n.tr('Liquid Glass');visible:root.entry.type.startsWith('lg
  ConfigSwitch{text:I18n.tr('Realtime refraction');checked:!!root.entry.lgRealtimeRefraction;onToggled:v=>WidgetState.configure(WidgetState.editingZone,WidgetState.editingId,{lgRealtimeRefraction:v})}
  ConfigSwitch{visible:['lg_clock_analog','lg_clock_analog_2','lg_city_1','lg_city_2','lg_city_3'].includes(root.entry.type);text:I18n.tr('Opaque solid background');checked:root.entry.lgOpaqueBackground!==false;onToggled:v=>WidgetState.configure(WidgetState.editingZone,WidgetState.editingId,{lgOpaqueBackground:v})}
 }
+EditorGroup{title:I18n.tr('Glass text clock');visible:root.entry.type==='lg_clock_glass_text' && win.editorPage==='appearance'
+ RowLayout{Layout.fillWidth:true;Layout.minimumHeight:40
+  Text{text:I18n.tr('Digit font');color:Theme.textPrimary;Layout.fillWidth:true}
+  TahoeCombo{model:['Rubik (Soft)','Baloo 2 (Rounded)','Poiret One (Rails)','DM Serif Display','Bungee (Display)'];currentIndex:Math.max(0,Math.min(4,root.entry.lgGlyphFont ?? 0));onActivated:i=>WidgetState.configure(WidgetState.editingZone,WidgetState.editingId,{lgGlyphFont:i})}
+ }
+ ConfigSlider{text:I18n.tr('Text tint opacity');from:0;to:100;decimals:0;valueSuffix:'%';value:root.entry.lgTextTintPct ?? 20;onMoved:v=>WidgetState.configure(WidgetState.editingZone,WidgetState.editingId,{lgTextTintPct:Math.round(v)})}
+ ColorSetting{label:I18n.tr('Text tint color');value:root.entry.lgTextColor || '#ffffff';onPicked:v=>WidgetState.configure(WidgetState.editingZone,WidgetState.editingId,{lgTextColor:String(v)})}
+}
+EditorGroup{title:I18n.tr('Calendar options');visible:root.entry.type==='lg_calendar' && win.editorPage==='appearance'
+ RowLayout{Layout.fillWidth:true;Layout.minimumHeight:40
+  Text{text:I18n.tr('First day of week');color:Theme.textPrimary;Layout.fillWidth:true}
+  TahoeCombo{model:[I18n.tr('Sunday'),I18n.tr('Monday')];currentIndex:(root.entry.lgFirstDayOfWeek ?? 0)===1 ? 1:0;onActivated:i=>WidgetState.configure(WidgetState.editingZone,WidgetState.editingId,{lgFirstDayOfWeek:i})}
+ }
+ RowLayout{Layout.fillWidth:true;Layout.minimumHeight:40
+  Text{text:I18n.tr('Event lookahead');color:Theme.textPrimary;Layout.fillWidth:true}
+  TahoeCombo{model:['7 days','14 days','30 days','60 days'];currentIndex:Math.max(0,Math.min(3,root.entry.lgEventLookaheadDays ?? 2));onActivated:i=>WidgetState.configure(WidgetState.editingZone,WidgetState.editingId,{lgEventLookaheadDays:i})}
+ }
+ ConfigSwitch{text:I18n.tr('Auto font size');checked:root.entry.lgAutoFontSize!==false;onToggled:v=>WidgetState.configure(WidgetState.editingZone,WidgetState.editingId,{lgAutoFontSize:v})}
+ ConfigSlider{visible:root.entry.lgAutoFontSize===false;text:I18n.tr('Calendar font size');from:9;to:24;decimals:0;valueSuffix:' px';value:root.entry.lgGridFontSize ?? 13;onMoved:v=>WidgetState.configure(WidgetState.editingZone,WidgetState.editingId,{lgGridFontSize:Math.round(v)})}
+ ConfigSlider{visible:root.entry.lgAutoFontSize===false;text:I18n.tr('Event font size');from:9;to:22;decimals:0;valueSuffix:' px';value:root.entry.lgEventFontSize ?? 12;onMoved:v=>WidgetState.configure(WidgetState.editingZone,WidgetState.editingId,{lgEventFontSize:Math.round(v)})}
+}
+EditorGroup{title:I18n.tr('Weather options');visible:root.entry.type==='lg_weather' && win.editorPage==='appearance'
+ ConfigSwitch{text:I18n.tr('Use Fahrenheit');checked:!!root.entry.weatherFahrenheit;onToggled:v=>WidgetState.configure(WidgetState.editingZone,WidgetState.editingId,{weatherFahrenheit:v})}
+ ConfigSwitch{text:I18n.tr('Show location name');checked:root.entry.weatherLocation!==false;onToggled:v=>WidgetState.configure(WidgetState.editingZone,WidgetState.editingId,{weatherLocation:v})}
+}
+EditorGroup{title:I18n.tr('World clock cities');visible:['lg_city_1','lg_city_2','lg_city_3'].includes(root.entry.type) && win.editorPage==='appearance'
+ Text{Layout.fillWidth:true;text:I18n.tr('One per line: Name | IANA timezone');color:Theme.textSecondary;font.pixelSize:11}
+ TextArea{Layout.fillWidth:true;wrapMode:TextEdit.Wrap;selectByMouse:true;color:Theme.textPrimary;text:(root.entry.worldCities || [{name:'Cupertino',tz:'America/Los_Angeles'},{name:'Tokyo',tz:'Asia/Tokyo'},{name:'Sydney',tz:'Australia/Sydney'},{name:'Paris',tz:'Europe/Paris'}]).map(c=>c.name+' | '+c.tz).join('\n');onActiveFocusChanged:if(!activeFocus){const cities=text.split('\n').map(line=>{const parts=line.split('|');return {name:(parts[0] || '').trim(),tz:(parts[1] || '').trim()}}).filter(c=>c.name && c.tz).slice(0,4);if(cities.length)WidgetState.configure(WidgetState.editingZone,WidgetState.editingId,{worldCities:cities})}}
+}
+EditorGroup{title:I18n.tr('Music lyrics options');visible:root.entry.type==='lg_music' && win.editorPage==='appearance'
+ ConfigSwitch{text:I18n.tr('Blur distant lyrics');checked:root.entry.lgLyricsBlur!==false;onToggled:v=>WidgetState.configure(WidgetState.editingZone,WidgetState.editingId,{lgLyricsBlur:v})}
+ ConfigSwitch{text:I18n.tr('Show track title in lyrics');checked:root.entry.lgLyricsShowTitle!==false;onToggled:v=>WidgetState.configure(WidgetState.editingZone,WidgetState.editingId,{lgLyricsShowTitle:v})}
+ ConfigSlider{text:I18n.tr('Active lyric opacity');from:20;to:100;decimals:0;valueSuffix:'%';value:root.entry.lgLyricsActiveOpacity ?? 100;onMoved:v=>WidgetState.configure(WidgetState.editingZone,WidgetState.editingId,{lgLyricsActiveOpacity:Math.round(v)})}
+ ConfigSlider{text:I18n.tr('Inactive lyric opacity');from:10;to:100;decimals:0;valueSuffix:'%';value:root.entry.lgLyricsInactiveOpacity ?? 40;onMoved:v=>WidgetState.configure(WidgetState.editingZone,WidgetState.editingId,{lgLyricsInactiveOpacity:Math.round(v)})}
+}
+EditorGroup{title:I18n.tr('Photos options');visible:root.entry.type==='lg_photos' && win.editorPage==='appearance'
+ RowLayout{Layout.fillWidth:true;Layout.minimumHeight:40
+  Text{text:root.entry.lgPhotosFolder || root.entry.mediaFolder || I18n.tr('Pictures folder');color:Theme.textSecondary;Layout.fillWidth:true;elide:Text.ElideMiddle}
+  TahoeButton{text:I18n.tr('Choose folder…');onClicked:folderPicker.open()}
+ }
+ ConfigSlider{text:I18n.tr('Slide interval');from:1;to:60;decimals:0;valueSuffix:' min';value:root.entry.lgPhotosIntervalMin ?? 5;onMoved:v=>WidgetState.configure(WidgetState.editingZone,WidgetState.editingId,{lgPhotosIntervalMin:Math.round(v)})}
+ ConfigSwitch{text:I18n.tr('Shuffle photos');checked:!!root.entry.lgPhotosShuffle;onToggled:v=>WidgetState.configure(WidgetState.editingZone,WidgetState.editingId,{lgPhotosShuffle:v})}
+}
 EditorGroup{title:I18n.tr('Clock layout');visible:root.entry.type==='personalclock' && win.editorPage==='appearance'
 RowLayout{Layout.fillWidth:true;Layout.minimumHeight:40
        Text{text:I18n.tr('Design');color:Theme.textPrimary;Layout.fillWidth:true}

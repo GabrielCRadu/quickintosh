@@ -69,4 +69,7 @@ LgCalendarWidget LgCalendarWidget.qml
 LgWeatherWidget LgWeatherWidget.qml
 LgMusicWidget LgMusicWidget.qml
 LgTimerWidget LgTimerWidget.qml
+LgCylinderPicker LgCylinderPicker.qml
 LgPhotosWidget LgPhotosWidget.qml
+LgSquircleMask LgSquircleMask.qml
+LgSyncedLyricsView LgSyncedLyricsView.qml

@@ -40,7 +40,9 @@ WidgetBase {
         return String(Math.round(host.useF ? (c * 9 / 5 + 32) : c))
     }
 
-    readonly property string cityName: (typeof WeatherState !== "undefined" && WeatherState.city) ? WeatherState.city : I18n.tr("Weather")
+    readonly property string cityName: host.widgetData?.weatherLocation === false
+        ? ""
+        : ((typeof WeatherState !== "undefined" && WeatherState.city) ? WeatherState.city : I18n.tr("Weather"))
     readonly property bool ready: typeof WeatherState !== "undefined" && WeatherState.available
     readonly property string curTemp: ready ? fmtTemp(WeatherState.tempC) : "--"
     readonly property string condition: (typeof WeatherState !== "undefined" && WeatherState.description) ? WeatherState.description : I18n.tr("Loading…")
