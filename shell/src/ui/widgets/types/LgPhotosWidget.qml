@@ -152,13 +152,13 @@ WidgetBase {
     // Empty state (matching macOS Tahoe; notch/image.svg instead of Apple flower asset)
     Column {
         anchors.centerIn: parent
-        width: parent.width * 0.68
+        width: parent.width * 0.66
         spacing: Math.round(host.labelSize * 0.6)
         visible: host.currentPhoto === ""
 
         Rectangle {
             anchors.horizontalCenter: parent.horizontalCenter
-            width: Math.round(Math.min(host.width, host.height) * 0.36)
+            width: Math.round(Math.min(host.width, host.height) * 0.43)
             height: width
             radius: Math.round(width * 0.24)
             gradient: Gradient {
@@ -185,12 +185,12 @@ WidgetBase {
             horizontalAlignment: Text.AlignHCenter
             wrapMode: Text.WordWrap
             color: host.fgColor
-            opacity: host.isGlass ? 0.45 : 0.60
+            opacity: host.isGlass ? 0.40 : 0.58
             font.family: host.fontName
             font.weight: host.hasUserFont ? Font.Bold : Font.Normal
-            font.variableAxes: host.hasUserFont ? ({}) : ({ "wght": 650 })
+            font.variableAxes: host.hasUserFont ? ({}) : ({ "wght": 600 })
             font.pixelSize: host.labelSize
-            lineHeight: 0.98
+            lineHeight: 0.95
             text: I18n.tr("Photos will appear here when they are finished processing")
         }
     }
