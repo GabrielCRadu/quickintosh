@@ -608,6 +608,12 @@ window.nautilus-window.qi-pointer-focus popover.menu button:focus:not(:hover):no
 window.nautilus-window .qi-gallery-row.qi-compact .qi-caption .heading {
   font-size: 13px;
 }
+/* Only views that extend behind the toolbar need a shorter track.
+ * Leave 10px below the search lens, including while dragging the thumb. */
+window.nautilus-window .content-pane .qi-photos scrollbar.qi-scrollbar.vertical,
+window.nautilus-window.qi-underlay .content-pane scrollbar.qi-scrollbar.vertical {
+  margin-top: 54px;
+}
 window.nautilus-window scrollbar.qi-scrollbar {
   opacity: 0;
   transition: opacity 190ms ease-out;
