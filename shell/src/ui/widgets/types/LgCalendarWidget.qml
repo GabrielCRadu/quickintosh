@@ -1,0 +1,331 @@
+// SPDX-License-Identifier: GPL-3.0-only
+// Ported from jaxparrow07/liquidglass-kde-widgets (packages/calendar/contents/ui/main.qml).
+// Original copyright: Jack Faith (https://github.com/jaxparrow07/liquidglass-kde-widgets).
+// Adapted for Quickshell / Quickintosh using CalendarState (khal) and bundled SIL OFL DM Sans.
+
+import QtQuick
+import QtQuick.Layouts
+import Quickshell
+import qs.services
+
+WidgetBase {
+    id: host
+    fullBleed: true
+
+    property var simulatedDate: null
+    property Item backdropSource: null
+    property Item backdropRoot: null
+    property bool mirrorBackdropY: true
+    property string shaderDirOverride: ""
+
+    readonly property string themeStyle: host.look ? host.look.theme : "glass"
+    readonly property bool isGlass: host.look ? host.look.glass : true
+    readonly property bool isSolidMode: themeStyle === "light" || themeStyle === "dark"
+    readonly property bool isLight: host.look ? host.look.light : false
+    readonly property bool realLight: !host.isGlass && host.isLight
+
+    readonly property color glassTint: (host.isGlass && host.isLight) ? "#ffffff" : "#000000"
+    readonly property color fgColor: host.isGlass
+        ? (host.isLight ? "#1A1B1E" : "#ffffff")
+        : (host.isSolidMode ? (host.realLight ? "#1A1B1E" : "#ffffff")
+                            : (host.look ? host.look.primary : "#ffffff"))
+    readonly property color accentRed: host.realLight ? "#D70015" : "#FF3B30"
+    readonly property color todayAccent: host.isGlass ? (host.isLight ? host.accentRed : "#ffffff") : host.accentRed
+    readonly property color solidBgColor: host.realLight ? "#ffffff" : "#1A1B1E"
+    readonly property bool _cardLight: host.realLight || (host.isGlass && host.isLight)
+    readonly property color cardBg: host._cardLight ? Qt.rgba(0, 0, 0, 0.08) : Qt.rgba(1, 1, 1, 0.10)
+
+    FontLoader {
+        id: dmSans
+        source: Qt.resolvedUrl("../../../assets/fonts/creative/dmsans/DMSans[opsz,wght].ttf")
+    }
+    readonly property bool hasUserFont: !!(host.widgetData?.widgetFont && host.widgetData.widgetFont.length > 0)
+    readonly property string fontName: hasUserFont ? host.widgetData.widgetFont : dmSans.name
+
+    property date today: host.simulatedDate !== null ? host.simulatedDate : new Date()
+    readonly property int viewYear: today.getFullYear()
+    readonly property int viewMonth: today.getMonth()
+    readonly property int firstDow: host.widgetData?.lgFirstDayOfWeek ?? 0
+
+    readonly property var monthNames: [
+        I18n.tr("January"), I18n.tr("February"), I18n.tr("March"), I18n.tr("April"),
+        I18n.tr("May"), I18n.tr("June"), I18n.tr("July"), I18n.tr("August"),
+        I18n.tr("September"), I18n.tr("October"), I18n.tr("November"), I18n.tr("December")
+    ]
+    readonly property var weekdayShort: firstDow === 1
+        ? ["M", "T", "W", "T", "F", "S", "S"]
+        : ["S", "M", "T", "W", "T", "F", "S"]
+
+    function isWeekendCol(col) {
+        return firstDow === 1 ? (col === 5 || col === 6) : (col === 0 || col === 6)
+    }
+
+    readonly property var monthDays: {
+        const first = new Date(host.viewYear, host.viewMonth, 1)
+        let offset = first.getDay() - host.firstDow
+        if (offset < 0) offset += 7
+        const last = new Date(host.viewYear, host.viewMonth + 1, 0).getDate()
+        const out = new Array(42)
+        for (let i = 0; i < 42; i++) {
+            const d = i - offset + 1
+            out[i] = (d < 1 || d > last) ? 0 : d
+        }
+        return out
+    }
+
+    onSimulatedDateChanged: host.today = host.simulatedDate !== null ? host.simulatedDate : new Date()
+
+    Timer {
+        interval: 60 * 1000
+        repeat: true
+        running: host.simulatedDate === null && !host.isSnapshot && host.visible
+        onTriggered: {
+            const n = new Date()
+            if (n.getDate() !== host.today.getDate() || n.getMonth() !== host.today.getMonth())
+                host.today = n
+        }
+    }
+
+    // Group CalendarState.events (today..3d) into today / upcoming
+    readonly property var eventRows: {
+        const list = (typeof CalendarState !== "undefined" && CalendarState.events) ? CalendarState.events : []
+        if (!list || list.length === 0) return []
+        const todayStr = Qt.formatDate(host.today, "yyyy-MM-dd")
+        const todayItems = [], laterItems = []
+        for (let i = 0; i < list.length; i++) {
+            const ev = list[i]
+            const row = {
+                isHeader: false,
+                title: ev.title || "",
+                timeLabel: ev.allDay ? I18n.tr("All day") : (ev.time || ""),
+                pillColor: i % 3 === 0 ? "#4B9EFF" : (i % 3 === 1 ? "#FF9500" : "#34C759")
+            }
+            if (ev.day === todayStr) todayItems.push(row)
+            else { row.timeLabel = ev.day + (row.timeLabel ? " · " + row.timeLabel : ""); laterItems.push(row) }
+        }
+        const out = []
+        if (todayItems.length > 0) {
+            out.push({ isHeader: true, title: I18n.tr("Events today") })
+            for (const e of todayItems) out.push(e)
+        }
+        if (laterItems.length > 0) {
+            out.push({ isHeader: true, title: I18n.tr("Upcoming") })
+            for (const e of laterItems) out.push(e)
+        }
+        return out
+    }
+
+    readonly property bool isWide: host.width >= host.height * 1.65
+    readonly property real labelSize: Math.max(9, Math.round(host.height * 0.058))
+    readonly property real eventSize: Math.max(9, Math.round(host.height * 0.052))
+    readonly property real eventHeaderSize: Math.round(host.eventSize * 1.12)
+    readonly property real wideGap: Math.round(host.height * 0.04)
+
+    LgLiquidGlass {
+        id: glass
+        anchors.fill: parent
+        visible: host.themeStyle !== "transparent"
+        widgetConfig: host.widgetData
+        desktopWidget: host.desktopWidget
+        backdropSource: host.backdropSource
+        backdropRoot: host.backdropRoot
+        mirrorBackdropY: host.mirrorBackdropY
+        shaderDir: host.shaderDirOverride.length > 0 ? host.shaderDirOverride : (Quickshell.shellDir + "/assets/shaders/lg-glass/")
+        tint: host.glassTint
+        fallbackOpacity: (host.isGlass && host.isLight) ? 0.72 : 0.55
+        solidMode: host.isSolidMode
+        solidColor: host.solidBgColor
+    }
+
+    // Left panel: Events (wide mode)
+    Item {
+        id: leftPanel
+        visible: host.isWide
+        anchors {
+            top: parent.top; left: parent.left; bottom: parent.bottom
+            right: rightPanel.left; rightMargin: host.wideGap
+        }
+        readonly property real marginPx: Math.round(host.height * 0.09)
+        readonly property real cardSpacing: Math.round(host.height * 0.025)
+
+        Text {
+            anchors.centerIn: parent
+            width: parent.width * 0.85
+            visible: host.eventRows.length === 0
+            text: I18n.tr("No upcoming events")
+            color: host.fgColor
+            opacity: 0.45
+            font.family: host.fontName
+            font.pixelSize: host.eventHeaderSize
+            horizontalAlignment: Text.AlignHCenter
+            wrapMode: Text.WordWrap
+        }
+
+        ListView {
+            anchors.fill: parent
+            anchors.margins: leftPanel.marginPx
+            visible: host.eventRows.length > 0
+            model: host.eventRows
+            spacing: leftPanel.cardSpacing
+            clip: true
+            interactive: contentHeight > height
+
+            delegate: Item {
+                required property var modelData
+                required property int index
+                width: ListView.view.width
+                height: modelData.isHeader
+                    ? Math.round(host.eventHeaderSize * 1.45) + (index === 0 ? 0 : leftPanel.cardSpacing)
+                    : Math.round(host.eventSize * 2.75)
+
+                Text {
+                    visible: modelData.isHeader
+                    anchors.left: parent.left
+                    anchors.bottom: parent.bottom
+                    text: modelData.title || ""
+                    color: host.fgColor
+                    opacity: 0.55
+                    font.family: host.fontName
+                    font.pixelSize: host.eventHeaderSize
+                    font.letterSpacing: 0.5
+                }
+
+                Rectangle {
+                    visible: !modelData.isHeader
+                    anchors.fill: parent
+                    radius: Math.max(4, host.eventSize * 0.45)
+                    color: host.cardBg
+
+                    Rectangle {
+                        id: pill
+                        width: Math.max(3, host.eventSize * 0.28)
+                        radius: width / 2
+                        anchors { left: parent.left; leftMargin: Math.max(5, host.eventSize * 0.5); top: parent.top; bottom: parent.bottom; topMargin: 5; bottomMargin: 5 }
+                        color: modelData.pillColor || "#4B9EFF"
+                    }
+                    Column {
+                        anchors { left: pill.right; leftMargin: Math.max(6, host.eventSize * 0.55); right: parent.right; rightMargin: 6; verticalCenter: parent.verticalCenter }
+                        spacing: 1
+                        Text {
+                            width: parent.width; elide: Text.ElideRight
+                            text: modelData.title || ""
+                            color: host.fgColor
+                            font.family: host.fontName; font.pixelSize: host.eventSize
+                            font.weight: host.hasUserFont ? Font.Medium : Font.Normal
+                            font.variableAxes: host.hasUserFont ? ({}) : ({ "wght": 500 })
+                        }
+                        Text {
+                            width: parent.width; elide: Text.ElideRight
+                            text: modelData.timeLabel || ""
+                            color: host.fgColor; opacity: 0.65
+                            font.family: host.fontName; font.pixelSize: Math.max(8, host.eventSize * 0.86)
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    // Right panel: Month grid
+    Item {
+        id: rightPanel
+        width: host.isWide ? host.height : host.width
+        anchors { top: parent.top; right: parent.right; bottom: parent.bottom }
+
+        ColumnLayout {
+            anchors.fill: parent
+            anchors.margins: Math.round(host.height * 0.09)
+            anchors.topMargin: Math.round(host.height * 0.13)
+            spacing: Math.round(host.height * 0.02)
+
+            Item {
+                Layout.fillWidth: true
+                Layout.preferredHeight: host.labelSize * 1.4
+                TextMetrics {
+                    id: sMetrics
+                    font.family: host.fontName
+                    font.pixelSize: host.labelSize
+                    text: host.weekdayShort[0]
+                }
+                Text {
+                    x: Math.max(0, parent.width / 7 / 2 - sMetrics.width / 2)
+                    anchors.verticalCenter: parent.verticalCenter
+                    text: host.monthNames[host.viewMonth].toUpperCase()
+                    color: host.todayAccent
+                    font.family: host.fontName
+                    font.pixelSize: host.labelSize
+                    font.weight: host.hasUserFont ? Font.DemiBold : Font.Normal
+                    font.variableAxes: host.hasUserFont ? ({}) : ({ "wght": 600 })
+                    font.letterSpacing: 1
+                }
+            }
+
+            Row {
+                Layout.fillWidth: true
+                Layout.preferredHeight: host.labelSize * 1.4
+                Repeater {
+                    model: 7
+                    delegate: Item {
+                        required property int index
+                        width: parent.width / 7; height: parent.height
+                        Text {
+                            anchors.centerIn: parent
+                            text: host.weekdayShort[index]
+                            color: host.fgColor
+                            opacity: host.isWeekendCol(index) ? 0.45 : 0.75
+                            font.family: host.fontName; font.pixelSize: host.labelSize
+                            font.weight: host.hasUserFont ? Font.Medium : Font.Normal
+                            font.variableAxes: host.hasUserFont ? ({}) : ({ "wght": 500 })
+                        }
+                    }
+                }
+            }
+
+            Item {
+                id: gridWrap
+                Layout.fillWidth: true
+                Layout.fillHeight: true
+                readonly property real cellW: width / 7
+                readonly property real cellH: height / 6
+                readonly property real badgeD: Math.min(cellW, cellH) * 1.02
+
+                Grid {
+                    anchors.fill: parent
+                    rows: 6; columns: 7
+                    Repeater {
+                        model: 42
+                        delegate: Item {
+                            required property int index
+                            width: gridWrap.cellW; height: gridWrap.cellH
+                            readonly property int day: host.monthDays[index] || 0
+                            readonly property bool empty: day === 0
+                            readonly property bool isCurrent: !empty && day === host.today.getDate() && host.viewMonth === host.today.getMonth() && host.viewYear === host.today.getFullYear()
+                            readonly property bool isWeekend: host.isWeekendCol(index % 7)
+
+                            Rectangle {
+                                visible: isCurrent
+                                anchors.centerIn: parent
+                                width: gridWrap.badgeD; height: gridWrap.badgeD; radius: width / 2
+                                color: host.todayAccent
+                            }
+
+                            Text {
+                                anchors.centerIn: parent
+                                visible: !empty
+                                text: day
+                                color: isCurrent
+                                    ? (host.isGlass && !host.isLight ? "#1A1B1E" : "#ffffff")
+                                    : host.fgColor
+                                opacity: isCurrent ? 1.0 : (isWeekend ? 0.45 : 1.0)
+                                font.family: host.fontName
+                                font.pixelSize: host.labelSize
+                                font.weight: (isCurrent || host.hasUserFont) ? Font.DemiBold : Font.Normal
+                                font.variableAxes: host.hasUserFont ? ({}) : ({ "wght": isCurrent ? 650 : 450 })
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
