@@ -109,8 +109,9 @@ Scope {
 
 
 def write_service_stubs(services):
+    (services / "Retry.qml").write_bytes((Path(SOURCE) / "services/Retry.qml").read_bytes())
     (services / 'qmldir').write_text(
-        'singleton NetworkManager NetworkManager.qml\nsingleton I18n I18n.qml\n')
+        'Retry Retry.qml\nsingleton NetworkManager NetworkManager.qml\nsingleton I18n I18n.qml\n')
     (services / 'I18n.qml').write_text(
         'pragma Singleton\nimport QtQuick\nQtObject { property string lang: "en"; function tr(t){return t} }')
 

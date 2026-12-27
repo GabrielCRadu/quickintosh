@@ -27,7 +27,7 @@ class WidgetPresentation(unittest.TestCase):
    put('qs/services/SettingsPreferences.qml','pragma Singleton\nimport QtQuick\nQtObject{property var accessibility:({reduceMotion:false})}')
    put('qs/services/I18n.qml','pragma Singleton\nimport QtQuick\nQtObject{function tr(s){return s}}')
    put('qs/services/ShellMotion.qml','pragma Singleton\nimport QtQuick\nQtObject{function duration(ms){return 0} function effects(ms){return 0} function fade(){return 0} function spatial(){return 0} property var spatialCurve:[0,0,1,1,1,1]}')
-   put('qs/services/Theme.qml','pragma Singleton\nimport QtQuick\nQtObject{function popup(c){return c} property color accent:"blue";property bool isLight:false;property color textPrimary:"white";property color textSecondary:"gray";function ink(item,secondary){return "white"} function themed(item){return false}}')
+   put('qs/services/Theme.qml','pragma Singleton\nimport QtQuick\nQtObject{function popup(c){return c} property color accent:"blue";property color fillHover:"#333333";property bool isLight:false;property color textPrimary:"white";property color textSecondary:"gray";function ink(item,secondary){return "white"} function themed(item){return false}}')
    state=(source/'services/WidgetState.qml').read_text()
    limits=state[state.index('    function area('):state.index('    readonly property int desktopOffsetX')]+state[state.index('    function resizeLimits('):state.index('    function sizeOf(')]
    put('qs/services/WidgetPlacement.js',(source/'services/WidgetPlacement.js').read_text())

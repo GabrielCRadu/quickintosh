@@ -6,16 +6,6 @@ import qs.services
 Singleton {
     id: root
 
-    readonly property var commands: [
-        { name: "model",    args: "set <nom>",                 desc: I18n.tr("Changer de modèle") },
-        { name: "provider", args: I18n.tr("set <id> [key <clé>]"),       desc: I18n.tr("Changer de provider, avec clé optionnelle") },
-        { name: "key",      args: I18n.tr("set <provider> <clé> | remove <provider>"), desc: I18n.tr("Définir ou supprimer une clé API") },
-        { name: "add",      args: I18n.tr("<id> <endpoint> <format> <modèle>"), desc: I18n.tr("Ajouter un provider personnalisé") },
-        { name: "chat",     args: "list | load <id> | new | delete <id> | clear", desc: I18n.tr("Gérer les conversations sauvegardées") },
-        { name: "clear",    args: "",                           desc: I18n.tr("Effacer la conversation") },
-        { name: "help",     args: "",                           desc: I18n.tr("Liste des commandes") }
-    ]
-
     readonly property var modelsByProvider: ({
         anthropic: ["claude-sonnet-5", "claude-opus-5", "claude-fable-5", "claude-haiku-4-5"],
         openai:    ["gpt-5.6-sol", "gpt-5.6-terra", "gpt-5.6-luna"],
@@ -23,291 +13,238 @@ Singleton {
         ollama:    []
     })
 
-    readonly property var builtinProviders: ["anthropic", "openai", "google", "ollama"]
+    readonly property var builtinProviders: Object.keys(modelsByProvider)
     readonly property var formats: ["anthropic", "openai-compat", "gemini"]
+    readonly property var providers: builtinProviders.concat(AiConfig.customProviders.map(entry => entry.id))
+    readonly property var verbs: ["list", "load", "new", "delete", "clear"]
 
-    function allProviders() {
-        var custom = (AiConfig.customProviders || []).map(function(p) { return p.id })
-        return root.builtinProviders.concat(custom)
+    function command(name, args, description) {
+        return {name, args, desc: I18n.tr(description)}
     }
 
-    function isCustomProvider(id) {
-        return (AiConfig.customProviders || []).some(function(p) { return p.id === id })
+    readonly property var commands: [
+        command("model", "set <nom>", "Changer de modèle"),
+        command("provider", I18n.tr("set <id> [key <clé>]"), "Changer de provider, avec clé optionnelle"),
+        command("key", I18n.tr("set <provider> <clé> | remove <provider>"), "Définir ou supprimer une clé API"),
+        command("add", I18n.tr("<id> <endpoint> <format> <modèle>"), "Ajouter un provider personnalisé"),
+        command("chat", "list | load <id> | new | delete <id> | clear", "Gérer les conversations sauvegardées"),
+        command("clear", "", "Effacer la conversation"),
+        command("help", "", "Liste des commandes")
+    ]
+
+    function modelsFor(id) {
+        if (id === "ollama") return AiConfig.ollamaModels
+        if (builtinProviders.includes(id)) return modelsByProvider[id]
+        const name = AiConfig.customProviders.find(entry => entry.id === id)?.model
+        return name ? [name] : []
     }
 
-    function customProvider(id) {
-        var list = AiConfig.customProviders || []
-        for (var i = 0; i < list.length; i++) if (list[i].id === id) return list[i]
-        return null
+    function needsKey(id) {
+        return id !== "ollama" && !AiConfig.getKey(id)
     }
 
-    function modelsFor(providerId) {
-        if (providerId === "ollama") return AiConfig.ollamaModels
-        if (root.modelsByProvider[providerId]) return root.modelsByProvider[providerId]
-        var cp = root.customProvider(providerId)
-        if (cp && cp.model) return [cp.model]
-        return []
+    function isSlashCommand(text) {
+        return /^\s*\/\S/.test(text)
     }
 
-    function allowsFreeformModel(providerId) {
-        return providerId !== "ollama"
-    }
-
-    function isSlashCommand(line) {
-        return /^\/\S+/.test(line.trim())
-    }
-
-    function tokenize(line) {
-        var t = line.trim()
-        if (t.indexOf("/") !== 0) return null
-        return t.substring(1).split(/\s+/)
-    }
-
-    function needsKey(providerId) {
-        return providerId !== "ollama" && AiConfig.getKey(providerId) === ""
-    }
-
+    // Keep the fragment being typed separate from completed arguments.
     function suggest(text) {
-        if (text.indexOf("/") !== 0) return []
-
-        var body = text.substring(1)
-        var endsWithSpace = /\s$/.test(body)
-        var parts = body.split(/\s+/).filter(function(p) { return p !== "" })
-
-        if (parts.length === 0) {
-            return root.commands.map(function(c) {
-                return { value: c.name, label: "/" + c.name, sub: "", desc: c.desc, insertSuffix: " ", freeform: false, terminal: c.args === "" }
-            })
+        if (!text.startsWith("/")) return []
+        const terms = text.slice(1).replace(/^\s+/, "").split(/\s+/)
+        const fragment = terms.pop()
+        const prefix = fragment.toLowerCase()
+        if (!terms.length) {
+            return commands.filter(c => c.name.startsWith(prefix)).map(c =>
+                hint(c.name, c.desc, {label: "/" + c.name, terminal: !c.args}))
         }
-
-        var cmd = parts[0].toLowerCase()
-        var typing = endsWithSpace ? "" : parts[parts.length - 1]
-        var fixedParts = endsWithSpace ? parts : parts.slice(0, parts.length - 1)
-
-        if (parts.length === 1 && !endsWithSpace) {
-            var frag = typing.toLowerCase()
-            return root.commands
-                .filter(function(c) { return c.name.indexOf(frag) === 0 })
-                .map(function(c) {
-                    return { value: c.name, label: "/" + c.name, sub: "", desc: c.desc, insertSuffix: " ", freeform: false, terminal: c.args === "" }
-                })
-        }
-
-        if (root.commands.every(function(c) { return c.name !== cmd })) return []
-
-        if (cmd === "model")    return root._suggestModel(fixedParts.slice(1), typing)
-        if (cmd === "provider") return root._suggestProvider(fixedParts.slice(1), typing)
-        if (cmd === "key")      return root._suggestKey(fixedParts.slice(1), typing)
-        if (cmd === "add")      return root._suggestAdd(fixedParts.slice(1), typing)
-        if (cmd === "chat")     return root._suggestChat(fixedParts.slice(1), typing)
-        return []
-    }
-
-    function _filterList(list, typing, toItem) {
-        var f = typing.toLowerCase()
-        return list
-            .filter(function(v) { return f === "" || v.toLowerCase().indexOf(f) === 0 })
-            .map(toItem)
-    }
-
-    function _suggestModel(rest, typing) {
-        if (rest.length === 0) {
-            return root._filterList(["set"], typing, function(v) {
-                return { value: v, label: "set", sub: I18n.tr("<nom du modèle>"), desc: I18n.tr("Changer de modèle"), insertSuffix: " ", freeform: false }
-            })
-        }
-        if (rest[0] === "set" && rest.length === 1) {
-            var list = root.modelsFor(AiConfig.provider)
-            var known = root._filterList(list, typing, function(m) {
-                return { value: m, label: m, sub: "", desc: m === AiConfig.cloudModel ? I18n.tr("modèle actif") : "connu", insertSuffix: "", freeform: false }
-            })
-            if (root.allowsFreeformModel(AiConfig.provider)) {
-                known.push({ value: typing, label: typing !== "" ? typing : I18n.tr("<nom du modèle>"), sub: "", desc: I18n.tr("autre modèle (texte libre)"), insertSuffix: "", freeform: true })
-            } else if (known.length === 0) {
-                known.push({ value: "", label: list.length === 0 ? I18n.tr("Aucun modèle Ollama installé") : I18n.tr("Aucune correspondance"), sub: "", desc: list.length === 0 ? I18n.tr("essaie : ollama pull <modèle>") : "", insertSuffix: "", freeform: true, nonInsertable: true })
+        const verb = terms.shift().toLowerCase()
+        const count = terms.length
+        const action = terms[0]
+        switch (verb) {
+        case "add":
+            switch (count) {
+            case 0: return field(fragment, "<identifiant>", I18n.tr("ex : monprovider"), " ")
+            case 1: return field(fragment, "<endpoint>", I18n.tr("URL complète de l'API"), " ")
+            case 2: return formats.filter(f => f.startsWith(prefix)).map(f => hint(f))
+            case 3: return field(fragment, I18n.tr("<nom du modèle>"))
+            case 4: return submit("valider — ajoute " + action)
             }
-            return known
-        }
-        if (rest[0] === "set" && rest.length === 2) {
-            return [{ value: "", label: I18n.tr("Entrée"), sub: "", desc: I18n.tr("valider — modèle : ") + rest[1], insertSuffix: "", freeform: true, submitNow: true }]
-        }
-        return []
-    }
-
-    function _suggestProvider(rest, typing) {
-        if (rest.length === 0) {
-            return root._filterList(["set"], typing, function(v) {
-                return { value: v, label: "set", sub: I18n.tr("<id> [key <clé>]"), desc: I18n.tr("Changer de provider"), insertSuffix: " ", freeform: false }
-            })
-        }
-        if (rest[0] === "set" && rest.length === 1) {
-            return root._filterList(root.allProviders(), typing, function(p) {
-                return { value: p, label: p, sub: "", desc: p === AiConfig.provider ? "actif" : (root.needsKey(p) ? I18n.tr("pas de clé") : ""), insertSuffix: " ", freeform: false }
-            })
-        }
-        if (rest[0] === "set" && rest.length === 2) {
-            var pid = rest[1].toLowerCase()
-            if (root.needsKey(pid)) {
-                return root._filterList(["key"], typing, function(v) {
-                    return { value: v, label: "key", sub: I18n.tr("<clé>"), desc: I18n.tr("Ajouter la clé API de ") + pid + " maintenant", insertSuffix: " ", freeform: false }
-                })
+            break
+        case "chat":
+            if (!count) return chatOptions(prefix)
+            if (count === 1 && takesId(action)) return historyMatches(prefix)
+            break
+        case "model":
+            if (!count) return keyword(prefix, "set", I18n.tr("<nom du modèle>"), I18n.tr("Changer de modèle"))
+            if (action !== "set") break
+            if (count === 1) return modelMatches(fragment)
+            if (count === 2) return submit(I18n.tr("valider — modèle : ") + terms[1])
+            break
+        case "provider":
+            if (!count) return keyword(prefix, "set", I18n.tr("<id> [key <clé>]"), I18n.tr("Changer de provider"))
+            if (action !== "set") break
+            if (count === 1) return providerMatches(prefix, "provider")
+            if (count === 2) {
+                const id = terms[1].toLowerCase()
+                if (!needsKey(id)) return submit("valider — " + id + I18n.tr(" a déjà une clé"))
+                return keyword(prefix, "key", I18n.tr("<clé>"), I18n.tr("Ajouter la clé API de ") + id + " maintenant")
             }
-            return [{ value: "", label: I18n.tr("Entrée"), sub: "", desc: "valider — " + pid + I18n.tr(" a déjà une clé"), insertSuffix: "", freeform: true, submitNow: true }]
-        }
-        if (rest[0] === "set" && rest[2] === "key" && rest.length === 3) {
-            return [{ value: typing, label: typing !== "" ? typing : I18n.tr("<colle ta clé ici>"), sub: "", desc: I18n.tr("puis Entrée"), insertSuffix: "", freeform: true }]
-        }
-        if (rest[0] === "set" && rest[2] === "key" && rest.length === 4) {
-            return [{ value: "", label: I18n.tr("Entrée"), sub: "", desc: I18n.tr("valider — provider et clé prêts"), insertSuffix: "", freeform: true, submitNow: true }]
-        }
-        return []
-    }
-
-    function _suggestKey(rest, typing) {
-        if (rest.length === 0) {
-            return root._filterList(["set", "remove"], typing, function(v) {
-                return v === "set"
-                    ? { value: v, label: "set", sub: I18n.tr("<provider> <clé>"), desc: I18n.tr("Définir une clé API"), insertSuffix: " ", freeform: false }
-                    : { value: v, label: I18n.tr("remove"), sub: "<provider>", desc: I18n.tr("Supprimer une clé API"), insertSuffix: " ", freeform: false }
-            })
-        }
-        if (rest[0] === "set" && rest.length === 1) {
-            return root._filterList(root.allProviders().filter(function(p) { return p !== "ollama" }), typing, function(p) {
-                return { value: p, label: p, sub: "", desc: AiConfig.getKey(p) !== "" ? I18n.tr("clé déjà définie — sera remplacée") : I18n.tr("aucune clé"), insertSuffix: " ", freeform: false }
-            })
-        }
-        if (rest[0] === "set" && rest.length === 2) {
-            return [{ value: typing, label: typing !== "" ? typing : I18n.tr("<colle ta clé ici>"), sub: "", desc: I18n.tr("puis Entrée"), insertSuffix: "", freeform: true }]
-        }
-        if (rest[0] === "set" && rest.length === 3) {
-            return [{ value: "", label: I18n.tr("Entrée"), sub: "", desc: I18n.tr("valider — clé enregistrée pour ") + rest[1], insertSuffix: "", freeform: true, submitNow: true }]
-        }
-        if (rest[0] === "remove" && rest.length === 1) {
-            var withKey = root.allProviders().filter(function(p) { return p !== "ollama" && AiConfig.getKey(p) !== "" })
-            if (withKey.length === 0) {
-                return [{ value: "", label: I18n.tr("Aucune clé enregistrée"), sub: "", desc: "", insertSuffix: "", freeform: true, nonInsertable: true }]
+            if (terms[2] !== "key") break
+            if (count === 3) return field(fragment, I18n.tr("<colle ta clé ici>"))
+            if (count === 4) return submit(I18n.tr("valider — provider et clé prêts"))
+            break
+        case "key":
+            if (!count) {
+                const set = keyword(prefix, "set", I18n.tr("<provider> <clé>"), I18n.tr("Définir une clé API"))
+                return set.concat(keyword(prefix, "remove", "<provider>", I18n.tr("Supprimer une clé API")))
             }
-            return root._filterList(withKey, typing, function(p) {
-                return { value: p, label: p, sub: "", desc: I18n.tr("supprimer sa clé"), insertSuffix: "", freeform: false, terminal: true }
-            })
+            if (action !== "set" && action !== "remove") break
+            if (count === 1) return providerMatches(prefix, action)
+            if (action === "remove") break
+            if (count === 2) return field(fragment, I18n.tr("<colle ta clé ici>"))
+            if (count === 3) return submit(I18n.tr("valider — clé enregistrée pour ") + terms[1])
         }
         return []
     }
 
-    function _suggestAdd(rest, typing) {
-        if (rest.length === 0) {
-            return [{ value: typing, label: typing !== "" ? typing : "<identifiant>", sub: "", desc: I18n.tr("ex : monprovider"), insertSuffix: " ", freeform: true }]
-        }
-        if (rest.length === 1) {
-            return [{ value: typing, label: typing !== "" ? typing : "<endpoint>", sub: "", desc: I18n.tr("URL complète de l'API"), insertSuffix: " ", freeform: true }]
-        }
-        if (rest.length === 2) {
-            return root._filterList(root.formats, typing, function(f) {
-                return { value: f, label: f, sub: "", desc: "", insertSuffix: " ", freeform: false }
-            })
-        }
-        if (rest.length === 3) {
-            return [{ value: typing, label: typing !== "" ? typing : I18n.tr("<nom du modèle>"), sub: "", desc: I18n.tr("puis Entrée"), insertSuffix: "", freeform: true }]
-        }
-        if (rest.length === 4) {
-            return [{ value: "", label: I18n.tr("Entrée"), sub: "", desc: "valider — ajoute " + rest[0], insertSuffix: "", freeform: true, submitNow: true }]
-        }
-        return []
+    function hint(value, desc = "", extra = {}) {
+        return Object.assign({value, label: value, sub: "", desc, insertSuffix: " ", freeform: false}, extra)
     }
 
-    function _suggestChat(rest, typing) {
-        if (rest.length === 0) {
-            return root._filterList(["list", "load", "new", "delete", "clear"], typing, function(v) {
-                var descs = { list: I18n.tr("Voir les conversations sauvegardées"), load: "Charger une conversation", new: I18n.tr("Démarrer une nouvelle conversation"), delete: I18n.tr("Supprimer une conversation"), clear: I18n.tr("Supprimer tout l'historique") }
-                var terminal = (v === "list" || v === "new" || v === "clear")
-                return { value: v, label: v, sub: "", desc: descs[v], insertSuffix: terminal ? "" : " ", freeform: false, terminal: terminal }
-            })
+    function keyword(prefix, name, sub, desc) {
+        return name.startsWith(prefix) ? [hint(name, desc, {sub, label: name === "remove" ? I18n.tr(name) : name})] : []
+    }
+
+    function field(value, placeholder, desc = I18n.tr("puis Entrée"), suffix = "") {
+        return [hint(value, desc, {label: value || placeholder, freeform: true, insertSuffix: suffix})]
+    }
+
+    function submit(desc) {
+        return [hint("", desc, {label: I18n.tr("Entrée"), submitNow: true, insertSuffix: "", freeform: true})]
+    }
+
+    function unavailable(label, desc = "") {
+        return [hint("", desc, {label, nonInsertable: true, insertSuffix: "", freeform: true})]
+    }
+
+    function takesId(action) {
+        return action === "load" || action === "delete"
+    }
+
+    function chatOptions(prefix) {
+        const descriptions = {
+            list: I18n.tr("Voir les conversations sauvegardées"), load: "Charger une conversation",
+            new: I18n.tr("Démarrer une nouvelle conversation"), delete: I18n.tr("Supprimer une conversation"),
+            clear: I18n.tr("Supprimer tout l'historique")
         }
-        if ((rest[0] === "load" || rest[0] === "delete") && rest.length === 1) {
-            var chats = AiChats.chats
-            if (chats.length === 0) {
-                return [{ value: "", label: I18n.tr("Aucune conversation sauvegardée"), sub: "", desc: "", insertSuffix: "", freeform: true, nonInsertable: true }]
+        return verbs.filter(v => v.startsWith(prefix)).map(v =>
+            hint(v, descriptions[v], {terminal: !takesId(v), insertSuffix: takesId(v) ? " " : ""}))
+    }
+
+    function historyMatches(prefix) {
+        const rows = AiChats.chats
+        if (!rows.length) return unavailable(I18n.tr("Aucune conversation sauvegardée"))
+        const matches = []
+        for (const row of rows) {
+            if (prefix && !row.id.toLowerCase().startsWith(prefix)) continue
+            const date = new Date(row.updatedAt).toLocaleDateString()
+            matches.push({value: row.id, label: row.title, desc: date, sub: "", insertSuffix: "", terminal: true, freeform: false})
+        }
+        return matches
+    }
+
+    function providerMatches(prefix, mode) {
+        const options = []
+        let saved = false
+        for (const provider of providers) {
+            if (provider === "ollama" && mode !== "provider") continue
+            const missing = needsKey(provider)
+            if (!missing) saved = true
+            if (!provider.toLowerCase().startsWith(prefix)) continue
+            if (mode === "remove") {
+                if (!missing) options.push(hint(provider, I18n.tr("supprimer sa clé"), {terminal: true, insertSuffix: ""}))
+            } else if (mode === "set") {
+                options.push(hint(provider, missing ? I18n.tr("aucune clé") : I18n.tr("clé déjà définie — sera remplacée")))
+            } else {
+                const state = provider === AiConfig.provider ? "actif" : (missing ? I18n.tr("pas de clé") : "")
+                options.push(hint(provider, state))
             }
-            return root._filterList(chats.map(function(c) { return c.id }), typing, function(id) {
-                var c = chats.find(function(x) { return x.id === id })
-                return { value: id, label: c.title, sub: "", desc: new Date(c.updatedAt).toLocaleDateString(), insertSuffix: "", freeform: false, terminal: true }
-            })
         }
-        return []
+        return mode === "remove" && !saved ? unavailable(I18n.tr("Aucune clé enregistrée")) : options
+    }
+
+    function modelMatches(fragment) {
+        const models = modelsFor(AiConfig.provider)
+        const prefix = fragment.toLowerCase()
+        const options = models.filter(name => name.toLowerCase().startsWith(prefix)).map(name =>
+            hint(name, name === AiConfig.cloudModel ? I18n.tr("modèle actif") : "connu", {insertSuffix: ""}))
+        if (AiConfig.provider !== "ollama")
+            return options.concat(field(fragment, I18n.tr("<nom du modèle>"), I18n.tr("autre modèle (texte libre)")))
+        if (!models.length) return unavailable(I18n.tr("Aucun modèle Ollama installé"), I18n.tr("essaie : ollama pull <modèle>"))
+        return options.length ? options : unavailable(I18n.tr("Aucune correspondance"))
     }
 
     function validate(line) {
-        var tokens = root.tokenize(line)
-        if (!tokens || tokens.length === 0) return { ok: false, error: "Commande vide" }
-        var cmd = tokens[0].toLowerCase()
-        var rest = tokens.slice(1)
+        const input = line.trim()
+        if (!input.startsWith("/")) return {ok: false, error: "Commande vide"}
+        const rest = input.slice(1).split(/\s+/)
+        const cmd = rest.shift().toLowerCase()
+        const error = problem(cmd, rest)
+        return error ? {ok: false, error} : {ok: true, cmd, rest}
+    }
 
-        if (root.commands.every(function(c) { return c.name !== cmd }))
-            return { ok: false, error: "Commande inconnue : /" + cmd + " — essaie /help" }
-
-        if (cmd === "clear" || cmd === "help") return { ok: true, cmd: cmd, rest: rest }
-
-        if (cmd === "model") {
-            if (rest[0] !== "set" || !rest[1]) return { ok: false, error: "Syntaxe : /model set <nom>" }
-            if (!root.allowsFreeformModel(AiConfig.provider)) {
-                var name = rest.slice(1).join(" ")
-                var known = root.modelsFor(AiConfig.provider)
-                if (known.indexOf(name) === -1) {
-                    return { ok: false, error: I18n.tr("Modèle Ollama inconnu : \"") + name + "\". Modèles installés : " + (known.length ? known.join(", ") : "aucun — installe-en un avec 'ollama pull <modèle>'") }
+    function problem(cmd, args) {
+        const [action, value, option, last] = args
+        const id = value?.toLowerCase()
+        switch (cmd) {
+        case "clear":
+        case "help":
+            break
+        case "chat":
+            if (!verbs.includes(action)) return "Syntaxe : /chat list | load <id> | new | delete <id> | clear"
+            if (!takesId(action)) break
+            if (!value) return "Syntaxe : /chat " + action + " <id>"
+            if (!AiChats.chats.some(row => row.id === value)) return 'Conversation introuvable : "' + value + '"'
+            break
+        case "add":
+            if (!action) return I18n.tr("Syntaxe : /add <id> <endpoint> <format> <modèle>")
+            if (builtinProviders.includes(action.toLowerCase()))
+                return '"' + action + '" est déjà un provider intégré, choisis un autre identifiant'
+            if (!value || !/^https?:\/\//.test(value)) return I18n.tr("L'endpoint doit être une URL complète (http:// ou https://)")
+            if (!formats.includes(option)) return 'Format inconnu : "' + (option || "") + '". Choisis parmi : ' + formats.join(", ")
+            if (!last) return I18n.tr("Il manque le nom du modèle")
+            break
+        case "key":
+            if (action === "remove") {
+                if (!value) return "Syntaxe : /key remove <provider>"
+                if (!AiConfig.getKey(id)) return I18n.tr('Aucune clé enregistrée pour "') + id + '"'
+                break
+            }
+            if (action !== "set" || !value) return I18n.tr("Syntaxe : /key set <provider> <clé> ou /key remove <provider>")
+            if (id === "ollama" || !providers.includes(id)) return 'Provider inconnu : "' + value + '"'
+            if (!option) return I18n.tr("Il manque la clé. Syntaxe : /key set ") + id + I18n.tr(" <clé>")
+            break
+        case "provider":
+            if (action !== "set" || !value) return I18n.tr("Syntaxe : /provider set <id> [key <clé>]")
+            if (!providers.includes(id))
+                return 'Provider inconnu : "' + value + '". Choisis parmi : ' + providers.join(", ") + " — ou ajoute-le avec /add"
+            if (option && option !== "key") return "Syntaxe : /provider set " + value + I18n.tr(" key <clé>")
+            if (option && !last) return I18n.tr("Il manque la clé après 'key'")
+            break
+        case "model":
+            if (action !== "set" || !value) return "Syntaxe : /model set <nom>"
+            if (AiConfig.provider === "ollama") {
+                const requested = args.slice(1).join(" ")
+                const list = AiConfig.ollamaModels
+                if (!list.includes(requested)) {
+                    const names = list.join(", ") || "aucun — installe-en un avec 'ollama pull <modèle>'"
+                    return I18n.tr('Modèle Ollama inconnu : "') + requested + '". Modèles installés : ' + names
                 }
             }
-            return { ok: true, cmd: cmd, rest: rest }
+            break
+        default:
+            return "Commande inconnue : /" + cmd + " — essaie /help"
         }
-
-        if (cmd === "provider") {
-            if (rest[0] !== "set" || !rest[1]) return { ok: false, error: I18n.tr("Syntaxe : /provider set <id> [key <clé>]") }
-            if (root.allProviders().indexOf(rest[1].toLowerCase()) === -1)
-                return { ok: false, error: "Provider inconnu : \"" + rest[1] + "\". Choisis parmi : " + root.allProviders().join(", ") + " — ou ajoute-le avec /add" }
-            if (rest.length > 2 && rest[2] !== "key")
-                return { ok: false, error: "Syntaxe : /provider set " + rest[1] + I18n.tr(" key <clé>") }
-            if (rest[2] === "key" && !rest[3])
-                return { ok: false, error: I18n.tr("Il manque la clé après 'key'") }
-            return { ok: true, cmd: cmd, rest: rest }
-        }
-
-        if (cmd === "key") {
-            if (rest[0] === "remove") {
-                if (!rest[1]) return { ok: false, error: "Syntaxe : /key remove <provider>" }
-                var pidR = rest[1].toLowerCase()
-                if (AiConfig.getKey(pidR) === "") return { ok: false, error: I18n.tr("Aucune clé enregistrée pour \"") + pidR + "\"" }
-                return { ok: true, cmd: cmd, rest: rest }
-            }
-            if (rest[0] !== "set" || !rest[1]) return { ok: false, error: I18n.tr("Syntaxe : /key set <provider> <clé> ou /key remove <provider>") }
-            var pid = rest[1].toLowerCase()
-            if (root.allProviders().indexOf(pid) === -1 || pid === "ollama")
-                return { ok: false, error: "Provider inconnu : \"" + rest[1] + "\"" }
-            if (!rest[2]) return { ok: false, error: I18n.tr("Il manque la clé. Syntaxe : /key set ") + pid + I18n.tr(" <clé>") }
-            return { ok: true, cmd: cmd, rest: rest }
-        }
-
-        if (cmd === "add") {
-            if (!rest[0]) return { ok: false, error: I18n.tr("Syntaxe : /add <id> <endpoint> <format> <modèle>") }
-            if (root.builtinProviders.indexOf(rest[0].toLowerCase()) !== -1)
-                return { ok: false, error: "\"" + rest[0] + "\" est déjà un provider intégré, choisis un autre identifiant" }
-            if (!rest[1] || !/^https?:\/\//.test(rest[1]))
-                return { ok: false, error: I18n.tr("L'endpoint doit être une URL complète (http:// ou https://)") }
-            if (!rest[2] || root.formats.indexOf(rest[2]) === -1)
-                return { ok: false, error: "Format inconnu : \"" + (rest[2] || "") + "\". Choisis parmi : " + root.formats.join(", ") }
-            if (!rest[3]) return { ok: false, error: I18n.tr("Il manque le nom du modèle") }
-            return { ok: true, cmd: cmd, rest: rest }
-        }
-
-        if (cmd === "chat") {
-            var sub = rest[0]
-            if (!sub || ["list", "load", "new", "delete", "clear"].indexOf(sub) === -1)
-                return { ok: false, error: "Syntaxe : /chat list | load <id> | new | delete <id> | clear" }
-            if ((sub === "load" || sub === "delete") && !rest[1])
-                return { ok: false, error: "Syntaxe : /chat " + sub + " <id>" }
-            if ((sub === "load" || sub === "delete") && AiChats.chats.every(function(c) { return c.id !== rest[1] }))
-                return { ok: false, error: "Conversation introuvable : \"" + rest[1] + "\"" }
-            return { ok: true, cmd: cmd, rest: rest }
-        }
-
-        return { ok: false, error: "Commande inconnue : /" + cmd }
+        return ""
     }
 }

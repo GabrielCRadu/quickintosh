@@ -706,3 +706,23 @@ Um teste local alternou a ordem dos dois componentes no mesmo processo em 12 par
 Os 238 testes da suíte isolada passaram em 130,926 segundos.
 
 Após integrar as mudanças até `116062cd`, a comparação foi repetida com a navegação anterior sobre a mesma árvore da shell atualizada. O manifesto das 280 imagens manteve o SHA-256 acima nos dois casos. O teste do histórico e 16 testes de regressão passaram nessa versão. A compilação Arch, a instalação limpa, a atualização e a reversão passaram novamente. A cópia de `THIRD_PARTY.md` instalada no pacote corresponde ao arquivo do repositório e mantém o aviso MIT de Rickky junto às licenças distribuídas.
+
+### Comandos e sugestões do histórico
+
+A referência é `d29fd391`. Antes de editar a shell, foram preservados o arquivo de comandos, as respostas a 52 entradas sintéticas e os quadros do menu. Os respectivos SHA-256 são os seguintes.
+
+| Referência | SHA-256 |
+| --- | --- |
+| `AiCommands.qml` | `f8672f13e455fcdefdc2e1b8521d068b7357c7e19ca241f456f4d5d8ee7b08a8` |
+| JSON dos casos de `tests/test_ai_commands.py` | `853f65a4cdd24bcb380edbc5c68943337505ad3ebac6a506bc19b79f352f2945` |
+| Manifesto de `CommandReview` | `b24991d053d4c8250e743220c4e410c1ba908cc4fc00bbcae02e64bfed2be99a` |
+
+A busca de conversas para `/chat load` e `/chat delete` passou a percorrer o histórico uma vez. Na comparação com o arquivo correspondente de Lickintosh em `6e8f51b8`, os trios de linhas normalizadas em comum passaram de 120 para 2. Essa medida ajuda a localizar trechos para revisão e não determina autoria.
+
+No pacote Arch compilado, os 52 resultados de identificação, validação e sugestões coincidiram com a referência. Para reproduzir a comparação, defina `QI_COMMAND_REPORT` como um caminho JSON gravável dentro do ambiente isolado em cada execução. A mediana de seis lotes após aquecimento, cada um com 40 consultas sobre 100 conversas sintéticas, passou de 39 para 25 ms. A medição cobre somente essa operação local.
+
+A cena `CommandReview` usa o menu real para ajuda, modelos, provedores, conversas, chaves e formatos. A seleção muda da primeira para a segunda opção. Foram comparados os quadros de 0, 20, 40, 60 e 80 ms em modo claro e escuro a 100%, 125%, 150% e 200%. As 240 capturas do pacote coincidiram pixel a pixel e os 44 shaders permaneceram idênticos em bytes.
+
+A instalação limpa, a atualização e a restauração passaram em diretórios pessoais temporários. Os 18 cenários de conversa com provedores simulados passaram com o novo arquivo sobre a shell de referência. A comparação dos diretórios da shell compilada confirmou que somente esse arquivo mudou. Não houve ativação na sessão do usuário nem consultas a provedores reais.
+
+Três falhas da suíte isolada foram reproduzidas também no pacote anterior. O ambiente de teste da rede passou a carregar o componente `Retry` e o tema simulado da galeria passou a definir `fillHover`. Os três casos passaram nos dois pacotes após esse ajuste. A nova execução dos 239 testes selecionados passou em 137,048 segundos no pacote atualizado.
