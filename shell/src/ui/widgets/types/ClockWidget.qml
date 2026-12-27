@@ -44,6 +44,8 @@ WidgetBase {
             readonly property real vertical: height / 2 - 9 * unit
             readonly property real corner: Math.max(22 - 9 * unit, 4 * unit)
 
+            readonly property int secs: clock.seconds
+
             SystemClock { id: clock; precision: SystemClock.Seconds }
 
             // Measure along the ray to a straight edge or the arc at the corner.
@@ -74,13 +76,15 @@ WidgetBase {
                     y: (dial.height - height) / 2 + offset * dy
                     color: dial.ink
                     opacity: {
-                        const s = clock.seconds
+                        const s = dial.secs
                         const intensity = index <= s
                             ? .4 + .58 * (index / Math.max(s, 1))
                             : .12 + .28 * ((index - s) / (60 - s))
                         return host.look?.light ? intensity : .9 * intensity
                     }
                     Behavior on opacity {
+                        // Drawn every second, for as long as the desktop is seen.
+                        enabled: !(host.desktopWidget && RenderingState.desktopHidden)
                         NumberAnimation { duration: ShellMotion.duration(220) }
                     }
                 }

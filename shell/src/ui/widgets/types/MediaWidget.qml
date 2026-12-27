@@ -192,6 +192,7 @@ WidgetBase {
         weight: Font.Medium
         pixelSize: widget.unit * (widget.compact ? 18 : 21)
         startPad: widget.unit * 17
+        still: widget.desktopWidget && RenderingState.desktopHidden
         fade: widget.unit * 20
     }
 

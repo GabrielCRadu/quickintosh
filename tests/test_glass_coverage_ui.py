@@ -38,7 +38,7 @@ ShellRoot {
     element: 'menus'; wallpaperPath: Quickshell.env('GLASS_PICTURE'); screenSize: Qt.size(1000, 700); tint: '#20304050'
     captureWindows: false
    }
-   PrismSurface { id: prism; backdrop: glass; cornerRadius: 24; transformOrigin: Item.TopLeft }
+   LiquidGlass { id: prism; backdrop: glass; cornerRadius: 24; transformOrigin: Item.TopLeft; noise: 0 }
    LiquidGlass { id: liquid; backdrop: glass; x: prism.x + 20; y: prism.y + prism.height + 10; width: 90; height: 60; noise: 0 }
   }
  }
