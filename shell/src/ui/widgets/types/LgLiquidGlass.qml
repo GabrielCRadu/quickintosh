@@ -155,7 +155,8 @@ Item {
         }
     }
 
-    // Shared screen-wide Dual Kawase (iters=1) blur cache across all lg_* widgets on the same wallpaper.
+    // Shared screen-wide Dual Kawase (iters=1) blur cache across all lg_* widgets on the same wallpaper
+    // (instantiates LgSharedBlur.qml lazily via lgSharedBlur.js).
     readonly property string _sharedBlurId: "lg_" + Math.random().toString(36).slice(2)
     property var _sharedBlurEntry: null
     readonly property bool _wantSharedBlur: glass._blurActive
