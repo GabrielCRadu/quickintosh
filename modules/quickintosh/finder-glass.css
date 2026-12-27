@@ -419,7 +419,7 @@ window.nautilus-window .qi-periods scale slider { background: @accent_color; }
 window.nautilus-window .qi-periods scale trough { min-height: 4px; }
 /* The gallery header floats over the thumbnails. Keep its five groups
  * independent so the tint follows the pixels behind each one. */
-window.nautilus-window .qi-gallery-row { margin: 0 12px 0 6px; }
+window.nautilus-window .qi-gallery-row { margin: 0 6px; }
 window.nautilus-window .qi-gallery-row .qi-lens {
   background: transparent;
   border-radius: 22px;
@@ -450,7 +450,6 @@ window.nautilus-window .qi-gallery-row .qi-caption label {
 window.nautilus-window .qi-gallery-row .qi-caption .heading { font-size: 15px; }
 window.nautilus-window .qi-gallery-row .qi-caption .caption { opacity: .9; font-size: 12px; }
 
-window.nautilus-window .qi-gallery-row.qi-compact { margin-right: 5px; }
 window.nautilus-window .qi-gallery-row.qi-compact .qi-lens button.text-button {
   font-size: 12px;
   padding: 0 2px;
@@ -566,7 +565,7 @@ window.nautilus-window .content-pane headerbar .qi-editor {
   border-radius: 20px;
   box-shadow: 0 2px 7px alpha(black,.14);
 }
-window.nautilus-window .content-pane headerbar .qi-editor:focus-within {
+window.nautilus-window:not(.qi-pointer-focus) .content-pane headerbar .qi-editor:focus-within {
   outline: 1px solid alpha(@accent_color,.68);
   outline-offset: -1px;
 }

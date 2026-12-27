@@ -90,7 +90,9 @@ def main():
     def history_layout(text):
      buttons=[bounds(text,'GtkButton',f'action=slot.{direction} mapped=1') for direction in ('back','forward')]
      assert all(len(group)==1 for group in buttons),buttons
-     return bounds(text,'NautilusHistoryControls','.quickintosh-glass-navigation mapped=1'),buttons
+     lens=bounds(text,'Gtk(?:Toggle)?Button','action=slot.search-visible mapped=1')
+     assert len(lens)==1 and lens[0][2:]==[36,36],lens
+     return bounds(text,'NautilusHistoryControls','.quickintosh-glass-navigation mapped=1'),buttons,lens
     assert history_layout(empty)==history_layout(search),(history_layout(empty),history_layout(search))
     nav=bounds(search,'NautilusHistoryControls','.quickintosh-glass-navigation mapped=1')
     assert len(nav)==1 and nav[0][2:]==[74,36],nav
