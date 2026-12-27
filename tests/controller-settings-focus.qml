@@ -78,6 +78,35 @@ ShellRoot {
                 break
             case 9:
                 expect(nav.engaged && nav.current?.controllerId===17, "Keyboard navigation did not resume")
+                Controllers.method="controller"
+                Controllers.rawMove(0)
+                break
+            case 10:
+                expect(panel.section==="device" && !!nav.current && nav.engaged, "Gamepad lost focus on the device page")
+                panel.assistant.enabled=true // The isolated test has no controller daemon.
+                Controllers.rawMove(3)
+                break
+            case 11:
+                expect(panel.section==="setup" && nav.current===panel.assistant.nextAction && nav.engaged, "Gamepad lost Next")
+                // No controller daemon in this test. Drive the same step change
+                // emitted by the wizard when a bumper advances the page.
+                panel.assistant.changeStep(1)
+                break
+            case 12:
+                expect(panel.assistant.step===1 && !!nav.current && nav.engaged, "Gamepad lost focus on Controller layout")
+                Controllers.rawMove(12)
+                break
+            case 13:
+                expect(nav.engaged && !!nav.current, "Explicit wizard navigation failed")
+                panel.assistant.changeStep(2)
+                break
+            case 14:
+                expect(panel.assistant.step===2 && !nav.current && !nav.engaged, "Button test inherited a selection")
+                Controllers.rawMove(0)
+                Controllers.rawMove(12)
+                break
+            case 15:
+                expect(!nav.current && !nav.engaged, "Button test started navigation")
                 console.log("PASS controller settings focus")
                 Qt.exit(0)
             }
