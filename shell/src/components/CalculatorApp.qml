@@ -28,7 +28,7 @@ Scope {
   historyShown=opening
   if(windowControls.hyprlandSession && window.backingWindowVisible){
    windowSizeDelay.stop()
-   windowControls.resize(targetWidth,window.height)
+   windowControls.resize(targetWidth,window.height,true)
   }
  }
  property bool converting:false

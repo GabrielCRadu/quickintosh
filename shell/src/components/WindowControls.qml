@@ -123,9 +123,9 @@ Item {
         else forget.running = true
     }
     function focusWindow() { _focusRequested = true; refresh(); applyPending() }
-    function resize(width, height) {
+    function resize(width, height, keepRight = false) {
         if (!window || maximized || minimized || width <= 0 || height <= 0) return
-        _resizeRequest = {width: width, height: height}
+        _resizeRequest = {width: width, height: height, keepRight: keepRight}
         refresh(); applyPending()
     }
     function workarea() {
@@ -176,7 +176,9 @@ Item {
             // a clamped window past the workarea at fractional/high scaling.
             const width = Math.round(Math.floor(Math.min(size.width, area.width / ratio)) * ratio)
             const height = Math.round(Math.floor(Math.min(size.height, area.height / ratio)) * ratio)
-            const x = Math.max(area.x, Math.min(nativeClient.at[0], area.x + area.width - width)), y = Math.max(area.y, Math.min(nativeClient.at[1], area.y + area.height - height))
+            const left = nativeClient.at[0] + (size.keepRight ? nativeClient.size[0] - width : 0)
+            const x = Math.max(area.x, Math.min(left, area.x + area.width - width))
+            const y = Math.max(area.y, Math.min(nativeClient.at[1], area.y + area.height - height))
             dispatcher.script = 'hl.dispatch(hl.dsp.window.resize({x=' + width + ',y=' + height + ',window=' + selector + '}));hl.dispatch(hl.dsp.window.move({x=' + x + ',y=' + y + ',window=' + selector + '}))'
             dispatcher.running = true
         } else if (_focusRequested) {
