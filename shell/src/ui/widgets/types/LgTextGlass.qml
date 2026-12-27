@@ -7,6 +7,7 @@
 import QtQuick
 import Quickshell
 import qs.services
+import "lgSharedBlur.js" as SharedBlur
 
 Item {
     id: glass
@@ -86,7 +87,7 @@ Item {
         }
         if (px !== _offX || py !== _offY) {
             _offX = px; _offY = py
-            if (!_animatedWallpaper && wallpaperTex.sourceItem !== null) wallpaperTex.scheduleUpdate()
+            if (!_animatedWallpaper && !glass._useSharedBlur && wallpaperTex.sourceItem !== null) wallpaperTex.scheduleUpdate()
             markDirty()
         }
     }
@@ -125,16 +126,66 @@ Item {
         }
         _watchedAncestors = list
     }
+    readonly property string _sharedBlurId: "lgt_" + Math.random().toString(36).slice(2)
+    property var _sharedBlurEntry: null
+    readonly property bool _wantSharedBlur: glass._blurActive
+        && glass.blurAlgorithm === 0
+        && glass.coordRoot !== null
+        && glass.wallpaperItem !== null
+    readonly property bool _useSharedBlur: glass._wantSharedBlur
+        && glass._sharedBlurEntry !== null
+        && glass._sharedBlurEntry.item !== null
+    function _syncSharedBlur() {
+        if (!glass._wantSharedBlur) {
+            if (glass._sharedBlurEntry) {
+                SharedBlur.release(glass._sharedBlurEntry, glass._sharedBlurId)
+                glass._sharedBlurEntry = null
+            }
+            return
+        }
+        const cur = glass._sharedBlurEntry
+        if (cur && cur.root === glass.coordRoot && cur.wp === glass.wallpaperItem
+                && cur.mirror === !!glass.mirrorBackdropY && cur.shaderDir === glass._resolvedShaderDir) {
+            cur.item.sourceW = glass._sourceW
+            cur.item.sourceH = glass._sourceH
+            cur.item.setConsumerLive(glass._sharedBlurId, !glass._desktopPaused && glass._animatedWallpaper)
+            return
+        }
+        if (cur) {
+            SharedBlur.release(cur, glass._sharedBlurId)
+            glass._sharedBlurEntry = null
+        }
+        const next = SharedBlur.acquire(
+            glass.coordRoot, glass.wallpaperItem, glass.mirrorBackdropY,
+            glass._resolvedShaderDir, glass._sourceW, glass._sourceH)
+        glass._sharedBlurEntry = next
+        if (next && next.item) {
+            next.item.setConsumerLive(glass._sharedBlurId, !glass._desktopPaused && glass._animatedWallpaper)
+        }
+    }
+    on_WantSharedBlurChanged: _syncSharedBlur()
+    onWallpaperItemChanged: { updateGeometry(); _syncSharedBlur() }
+    on_SourceWChanged: if (_sharedBlurEntry && _sharedBlurEntry.item) _sharedBlurEntry.item.sourceW = _sourceW
+    on_SourceHChanged: if (_sharedBlurEntry && _sharedBlurEntry.item) _sharedBlurEntry.item.sourceH = _sourceH
+    on_DesktopPausedChanged: if (_sharedBlurEntry && _sharedBlurEntry.item) _sharedBlurEntry.item.setConsumerLive(glass._sharedBlurId, !glass._desktopPaused && glass._animatedWallpaper)
+    on_AnimatedWallpaperChanged: if (_sharedBlurEntry && _sharedBlurEntry.item) _sharedBlurEntry.item.setConsumerLive(glass._sharedBlurId, !glass._desktopPaused && glass._animatedWallpaper)
+
     onParentChanged: { _connectAncestors(); updateGeometry() }
-    onCoordRootChanged: { _connectAncestors(); updateGeometry() }
+    onCoordRootChanged: { _connectAncestors(); updateGeometry(); _syncSharedBlur() }
     Timer {
         interval: 16
         repeat: true
         running: glass._dirtyBurst && !glass.solidMode && glass.active && glass.visible && !glass._desktopPaused && glass.width > 0 && glass.height > 0
         onTriggered: glass.updateGeometry()
     }
-    Component.onCompleted: { _connectAncestors(); updateGeometry(); markDirty() }
-    Component.onDestruction: _disconnectAncestors()
+    Component.onCompleted: { _connectAncestors(); updateGeometry(); _syncSharedBlur(); markDirty() }
+    Component.onDestruction: {
+        _disconnectAncestors()
+        if (glass._sharedBlurEntry) {
+            SharedBlur.release(glass._sharedBlurEntry, glass._sharedBlurId)
+            glass._sharedBlurEntry = null
+        }
+    }
 
     readonly property bool _directSource: glass.wallpaperItem !== null
         && glass.wallpaperItem.toString().indexOf("ShaderEffectSource") >= 0
@@ -211,8 +262,8 @@ Item {
     // --- Wallpaper capture & optional Dual Kawase (0) / Gaussian (1) blur ---
     ShaderEffectSource {
         id: wallpaperTex; anchors.fill: parent; opacity: 0
-        sourceItem: (glass.solidMode || glass._directSource) ? null : glass.wallpaperItem
-        live: !glass.solidMode && !glass._directSource && glass._animatedWallpaper
+        sourceItem: (glass.solidMode || glass._directSource || glass._useSharedBlur) ? null : glass.wallpaperItem
+        live: !glass.solidMode && !glass._directSource && !glass._useSharedBlur && glass._animatedWallpaper
         hideSource: false; smooth: true; mipmap: true
         textureMirroring: glass.mirrorBackdropY ? ShaderEffectSource.MirrorVertically : ShaderEffectSource.NoMirroring
         onSourceItemChanged: if (sourceItem !== null) scheduleUpdate()
@@ -327,7 +378,7 @@ Item {
     Loader {
         id: blurLoader
         anchors.fill: parent
-        active: glass._blurActive
+        active: glass._blurActive && !glass._useSharedBlur
         sourceComponent: glass.blurAlgorithm === 1 ? gaussianBlurComp : kawaseBlurComp
     }
 
@@ -339,9 +390,11 @@ Item {
         visible: true
         fragmentShader: Qt.resolvedUrl(glass._resolvedShaderDir + "liquidglasstext.frag.qsb")
 
-        property variant backdrop: glass._blurActive
-            ? (blurLoader.item ? blurLoader.item.output : glass._effectiveWallpaperTex)
-            : glass._effectiveWallpaperTex
+        property variant backdrop: glass._useSharedBlur
+            ? glass._sharedBlurEntry.item.output
+            : (glass._blurActive
+                ? (blurLoader.item ? blurLoader.item.output : glass._effectiveWallpaperTex)
+                : glass._effectiveWallpaperTex)
         property variant sdfTex: sdfTexSrc
         property variant maskTex: maskSrc
         property size size: Qt.size(glass._widgetW, glass._widgetH)
@@ -357,7 +410,7 @@ Item {
             ? Qt.vector4d(glass.solidColor.r, glass.solidColor.g, glass.solidColor.b, 1.0)
             : Qt.vector4d(glass.tint.r, glass.tint.g, glass.tint.b, glass.tintAlpha)
         property real specStrength: glass.specEnabled ? glass.specStrength : 0.0
-        property vector2d uvOffset: glass._blurActive ? Qt.vector2d(0, 0) : glass._uvOff
-        property vector2d uvScale: glass._blurActive ? Qt.vector2d(1, 1) : glass._uvSc
+        property vector2d uvOffset: (glass._blurActive && !glass._useSharedBlur) ? Qt.vector2d(0, 0) : glass._uvOff
+        property vector2d uvScale: (glass._blurActive && !glass._useSharedBlur) ? Qt.vector2d(1, 1) : glass._uvSc
     }
 }
