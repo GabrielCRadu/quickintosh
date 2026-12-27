@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Ported from jaxparrow07/liquidglass-kde-widgets (packages/music/contents/ui/main.qml).
 // Original copyright: Jack Faith (https://github.com/jaxparrow07/liquidglass-kde-widgets).
-// Adapted for Quickshell / Quickintosh using MprisState, LyricsState, existing notch SVG
-// icons (no Apple assets), and bundled SIL OFL DM Sans.
+// Adapted for Quickshell / Quickintosh using MprisState, LyricsState, AlbumSamples,
+// existing notch SVG icons (no Apple assets), and bundled SIL OFL DM Sans.
 
 import QtQuick
 import QtQuick.Layouts
@@ -33,21 +33,26 @@ WidgetBase {
         : ((host.isGlass && host.isLight) ? "#ffffff" : "#000000")
     readonly property color solidBgTop: _hasTint
         ? Qt.hsla(Math.max(0, _rawSample.hslHue), Math.max(_rawSample.hslSaturation, 0.30), 0.15 + _rawSample.hslLightness * 0.35, 1.0)
-        : "#1A1B1E"
+        : (host.isLight ? "#ffffff" : "#1A1B1E")
     readonly property color solidBgBot: _hasTint
         ? Qt.hsla(Math.max(0, _rawSample.hslHue), Math.max(_rawSample.hslSaturation, 0.25), 0.06 + _rawSample.hslLightness * 0.20, 1.0)
-        : "#0E0F11"
+        : (host.isLight ? "#ffffff" : "#1A1B1E")
+    readonly property color accentColor: _hasTint
+        ? Qt.hsla(Math.max(0, _rawSample.hslHue), Math.max(_rawSample.hslSaturation, 0.55), Math.max(_rawSample.hslLightness, 0.75), 1.0)
+        : host.fgColor
+    readonly property color lyricsAccentColor: _hasTint ? host._sampledTint : Qt.rgba(1, 1, 1, 0.35)
     readonly property color glassTint: host.isGlass && host._hasTint
         ? host._sampledTint
         : ((host.isGlass && host.isLight) ? "#ffffff" : "#000000")
     readonly property bool _darkScrim: host.lyricsActive && host._layout === "tallwide"
-    readonly property color fgColor: (host.isGlass && host.isLight && !host._hasTint && !host._darkScrim) ? "#1A1B1E" : "#ffffff"
-    readonly property color secColor: (host.isGlass && host.isLight && !host._hasTint && !host._darkScrim) ? Qt.rgba(0.1, 0.1, 0.12, 0.58) : Qt.rgba(1, 1, 1, 0.60)
+    readonly property color fgColor: (host.isLight && !host._hasTint && !host._darkScrim) ? "#1A1B1E" : "#ffffff"
+    readonly property color secColor: (host.isLight && !host._hasTint && !host._darkScrim) ? Qt.rgba(0.102, 0.106, 0.118, 0.55) : Qt.rgba(1, 1, 1, 0.55)
 
     readonly property bool lyricsBlur: host.widgetData?.lgLyricsBlur !== false
     readonly property bool lyricsShowTitle: host.widgetData?.lgLyricsShowTitle !== false
     readonly property real lyricsActiveOp: (host.widgetData?.lgLyricsActiveOpacity ?? 100) / 100
     readonly property real lyricsInactiveOp: (host.widgetData?.lgLyricsInactiveOpacity ?? 40) / 100
+    readonly property bool reduceMotion: SettingsPreferences.accessibility.reduceMotion
 
     function _syncArtProbe() {
         if (typeof AlbumSamples === "undefined") return
@@ -68,7 +73,7 @@ WidgetBase {
     readonly property bool hasPlayer: typeof MprisState !== "undefined" && MprisState.hasPlayer
     readonly property bool isPlaying: typeof MprisState !== "undefined" && MprisState.isPlaying
     readonly property string trackTitle: hasPlayer && MprisState.trackTitle ? MprisState.trackTitle : I18n.tr("Not Playing")
-    readonly property string trackArtist: hasPlayer ? (MprisState.trackArtist || "") : I18n.tr("Play something to see it here")
+    readonly property string trackArtist: hasPlayer ? (MprisState.trackArtist || "—") : I18n.tr("Play something to see it here")
     readonly property string artUrl: hasPlayer ? (MprisState.artUrl || "") : ""
     readonly property real trackPos: hasPlayer ? MprisState.position : 0
     readonly property real trackLen: hasPlayer ? MprisState.length : 0
@@ -77,9 +82,14 @@ WidgetBase {
     readonly property bool canNext: hasPlayer && MprisState.canGoNext
 
     property bool lyricsActive: false
+    property bool _lyricsAnimating: false
     onLyricsActiveChanged: {
+        host._lyricsAnimating = true
+        lyricsAnimReset.restart()
         if (typeof LyricsState !== "undefined" && LyricsState.watch) LyricsState.watch(host.lyricsActive)
     }
+    Timer { id: lyricsAnimReset; interval: 250; onTriggered: host._lyricsAnimating = false }
+
     Component.onCompleted: {
         if (typeof MprisState !== "undefined" && MprisState.watchPosition) MprisState.watchPosition(true)
         host._syncArtProbe()
@@ -99,8 +109,8 @@ WidgetBase {
 
     readonly property real _ar: host.width / Math.max(1, host.height)
     readonly property string _layout: _ar >= 3.0 ? "bar"
-        : _ar >= 1.5 ? "wide"
-        : (_ar <= 0.85 && host.height >= host.width * 1.45) ? "tallwide"
+        : _ar >= 1.6 ? "wide"
+        : (_ar <= 0.85 && host.height >= host.width * 1.55) ? "tallwide"
         : "square"
 
     LgLiquidGlass {
@@ -139,7 +149,7 @@ WidgetBase {
     component ArtBox: Rectangle {
         property real cr: 12
         radius: cr
-        color: Qt.rgba(1, 1, 1, 0.12)
+        color: Qt.rgba(host.fgColor.r, host.fgColor.g, host.fgColor.b, 0.10)
         clip: true
         TintedSvg {
             visible: host.artUrl === ""
@@ -165,292 +175,486 @@ WidgetBase {
         Rectangle { id: artMask; anchors.fill: parent; radius: parent.cr; visible: false; layer.enabled: true }
     }
 
+    // Matches reference ControlButton.qml press/release scale bounce (100ms InQuad -> 300ms OutBack overshoot 2.5)
     component CtrlBtn: Item {
+        id: cb
         property url icon: ""
         property bool activeBtn: true
-        property real iconFrac: 0.52
+        property real iconSize: 20
+        property real iconScale: 1.0
         signal clicked()
-        opacity: activeBtn ? (ma.pressed ? 0.55 : (ma.containsMouse ? 0.85 : 1.0)) : 0.35
+        implicitWidth: iconSize * 1.4
+        implicitHeight: iconSize * 1.6
+        opacity: activeBtn ? (ma.containsMouse ? 0.88 : 1.0) : 0.30
+        Behavior on opacity { NumberAnimation { duration: 120 } }
+
         TintedSvg {
             anchors.centerIn: parent
-            width: parent.width * parent.iconFrac; height: width
-            source: parent.icon; color: host.fgColor
+            width: cb.iconSize; height: cb.iconSize
+            source: cb.icon; color: host.fgColor
+            scale: cb.iconScale
+        }
+        SequentialAnimation {
+            id: bounceAnim
+            NumberAnimation { target: cb; property: "iconScale"; to: 0.7; duration: host.reduceMotion ? 0 : 100; easing.type: Easing.InQuad }
+            NumberAnimation { target: cb; property: "iconScale"; to: 1.0; duration: host.reduceMotion ? 0 : 300; easing.type: Easing.OutBack; easing.overshoot: 2.5 }
         }
         MouseArea {
-            id: ma; anchors.fill: parent; hoverEnabled: true; enabled: parent.activeBtn
+            id: ma; anchors.fill: parent; hoverEnabled: true; enabled: cb.activeBtn
             cursorShape: Qt.PointingHandCursor
-            onClicked: parent.clicked()
+            onClicked: { bounceAnim.restart(); cb.clicked() }
         }
     }
 
-    // ── Bar Layout ───────────────────────────────────────────────
-    RowLayout {
+    // Matches reference MusicSlider.qml (hover track height 150ms OutCubic, fill width 200ms)
+    component ScrubBar: Item {
+        id: sb
+        property real fontSize: 10
+        implicitHeight: barHit.height + 2 + timeRow.implicitHeight
+        function _seekTo(mx) {
+            if (host.hasPlayer && host.trackLen > 0)
+                MprisState.seek(Math.max(0, Math.min(1, mx / Math.max(1, barHit.width))) * host.trackLen)
+        }
+        Item {
+            id: barHit
+            anchors { top: parent.top; left: parent.left; right: parent.right }
+            height: 12
+            Rectangle {
+                id: track
+                anchors.verticalCenter: parent.verticalCenter
+                width: parent.width
+                height: sbMouse.containsMouse || sbMouse.pressed ? 6 : 4
+                radius: height / 2
+                color: Qt.rgba(host.fgColor.r, host.fgColor.g, host.fgColor.b, 0.20)
+                Behavior on height { NumberAnimation { duration: 150; easing.type: Easing.OutCubic } }
+                Rectangle {
+                    anchors { left: parent.left; top: parent.top; bottom: parent.bottom }
+                    width: parent.width * host.progress
+                    radius: parent.radius
+                    color: host.accentColor
+                    Behavior on width { NumberAnimation { duration: 200 } }
+                }
+            }
+            MouseArea {
+                id: sbMouse; anchors.fill: parent; hoverEnabled: true
+                enabled: host.hasPlayer && host.trackLen > 0
+                cursorShape: Qt.PointingHandCursor
+                onPressed: function(mouse) { sb._seekTo(mouse.x) }
+                onPositionChanged: function(mouse) { if (pressed) sb._seekTo(mouse.x) }
+            }
+        }
+        Item {
+            id: timeRow
+            anchors { top: barHit.bottom; topMargin: 2; left: parent.left; right: parent.right }
+            implicitHeight: Math.max(10, sb.fontSize * 1.2)
+            Text {
+                anchors.left: parent.left
+                text: host.fmtSec(host.trackPos)
+                color: host.fgColor; opacity: 0.55
+                font.family: host.fontName; font.pixelSize: sb.fontSize
+                font.features: ({ "tnum": 1 })
+            }
+            Text {
+                anchors.right: parent.right
+                text: host.fmtSec(host.trackLen)
+                color: host.fgColor; opacity: 0.55
+                font.family: host.fontName; font.pixelSize: sb.fontSize
+                font.features: ({ "tnum": 1 })
+            }
+        }
+    }
+
+    component LyricsPill: Rectangle {
+        id: lp
+        property real s: 190
+        property real pillHeight: Math.round(s * 0.09)
+        property real fontPx: Math.max(8, Math.round(s * 0.05))
+        property real iconPx: Math.round(s * 0.068)
+        property real padH: Math.round(s * 0.08)
+        width: lpRow.width + padH
+        height: pillHeight
+        radius: height / 2
+        color: host.lyricsActive ? host.lyricsAccentColor : Qt.rgba(1, 1, 1, 0.30)
+        Behavior on color { ColorAnimation { duration: 280 } }
+        Row {
+            id: lpRow; anchors.centerIn: parent; spacing: Math.round(lp.s * 0.025)
+            TintedSvg {
+                anchors.verticalCenter: parent.verticalCenter
+                width: lp.iconPx; height: lp.iconPx
+                source: Qt.resolvedUrl("../../../assets/icons/notch/file-text.svg")
+                color: "#ffffff"
+            }
+            Text {
+                anchors.verticalCenter: parent.verticalCenter
+                text: I18n.tr("Lyrics"); color: "#ffffff"
+                font.family: host.fontName; font.pixelSize: lp.fontPx
+                font.weight: host.hasUserFont ? Font.Medium : Font.Normal
+                font.variableAxes: host.hasUserFont ? ({}) : ({ "wght": 500 })
+            }
+        }
+        MouseArea {
+            anchors.fill: parent; cursorShape: Qt.PointingHandCursor
+            onClicked: host.lyricsActive = !host.lyricsActive
+        }
+    }
+
+    // ── Bar Layout (matches reference BarLayout.qml) ─────────────
+    Item {
         visible: host._layout === "bar"
         anchors.fill: parent
-        anchors.margins: Math.round(host.height * 0.12)
-        spacing: Math.round(host.height * 0.12)
+        readonly property real h: height
+        readonly property real pad: Math.round(h * 0.12)
 
         ArtBox {
-            Layout.preferredWidth: host.height * 0.72
-            Layout.preferredHeight: host.height * 0.72
-            cr: Math.max(6, host.height * 0.14)
+            id: barArt
+            anchors { left: parent.left; top: parent.top; bottom: parent.bottom; margins: parent.pad }
+            width: height
+            cr: Math.round(height * 0.12)
         }
-        ColumnLayout {
-            Layout.fillWidth: true; spacing: 1
-            Text {
-                Layout.fillWidth: true; elide: Text.ElideRight
-                text: host.trackTitle; color: host.fgColor
-                font.family: host.fontName; font.pixelSize: Math.max(10, Math.round(host.height * 0.22))
-                font.weight: host.hasUserFont ? Font.DemiBold : Font.Normal
-                font.variableAxes: host.hasUserFont ? ({}) : ({ "wght": 600 })
+
+        Item {
+            anchors {
+                left: barArt.right; leftMargin: parent.pad
+                top: parent.top; bottom: parent.bottom
+                right: barControls.left; rightMargin: Math.round(parent.pad * 0.5)
+                topMargin: parent.pad; bottomMargin: parent.pad
             }
-            Text {
-                Layout.fillWidth: true; elide: Text.ElideRight
-                text: host.trackArtist; color: host.secColor
-                font.family: host.fontName; font.pixelSize: Math.max(9, Math.round(host.height * 0.17))
+            Column {
+                anchors { left: parent.left; right: parent.right; top: parent.top }
+                spacing: 1
+                Text {
+                    width: parent.width; elide: Text.ElideRight
+                    text: host.trackTitle; color: host.fgColor
+                    font.family: host.fontName
+                    font.pixelSize: Math.max(8, Math.round(parent.parent.parent.h * 0.19))
+                    font.weight: host.hasUserFont ? Font.DemiBold : Font.Normal
+                    font.variableAxes: host.hasUserFont ? ({}) : ({ "wght": 600 })
+                }
+                Text {
+                    width: parent.width; elide: Text.ElideRight
+                    text: host.trackArtist; color: host.secColor
+                    font.family: host.fontName
+                    font.pixelSize: Math.max(6, Math.round(parent.parent.parent.h * 0.14))
+                    font.weight: host.hasUserFont ? Font.Medium : Font.Normal
+                    font.variableAxes: host.hasUserFont ? ({}) : ({ "wght": 500 })
+                }
+            }
+            Rectangle {
+                anchors { left: parent.left; right: parent.right; bottom: parent.bottom }
+                height: 3; radius: 1.5
+                color: Qt.rgba(host.fgColor.r, host.fgColor.g, host.fgColor.b, 0.15)
+                Rectangle {
+                    anchors { left: parent.left; top: parent.top; bottom: parent.bottom }
+                    width: parent.width * host.progress
+                    radius: parent.radius; color: host.accentColor; opacity: 0.85
+                    Behavior on width { NumberAnimation { duration: 200 } }
+                }
             }
         }
+
         Row {
-            spacing: 4
-            CtrlBtn { width: Math.round(host.height * 0.44); height: width; icon: Qt.resolvedUrl("../../../assets/icons/notch/skip-back.svg"); activeBtn: host.canPrev; onClicked: if (host.hasPlayer) MprisState.previous() }
-            CtrlBtn { width: Math.round(host.height * 0.48); height: width; icon: Qt.resolvedUrl("../../../assets/icons/notch/" + (host.isPlaying ? "pause" : "play") + ".svg"); activeBtn: host.hasPlayer; onClicked: if (host.hasPlayer) MprisState.togglePlaying() }
-            CtrlBtn { width: Math.round(host.height * 0.44); height: width; icon: Qt.resolvedUrl("../../../assets/icons/notch/skip-forward.svg"); activeBtn: host.canNext; onClicked: if (host.hasPlayer) MprisState.next() }
+            id: barControls
+            anchors { right: parent.right; rightMargin: parent.pad; verticalCenter: parent.verticalCenter }
+            spacing: Math.round(parent.h * 0.08)
+            readonly property real ico: Math.max(14, Math.round(parent.h * 0.28))
+            CtrlBtn { iconSize: barControls.ico; icon: Qt.resolvedUrl("../../../assets/icons/notch/skip-back.svg"); activeBtn: host.canPrev; onClicked: if (host.hasPlayer) MprisState.previous() }
+            CtrlBtn { iconSize: barControls.ico; icon: Qt.resolvedUrl("../../../assets/icons/notch/" + (host.isPlaying ? "pause" : "play") + ".svg"); activeBtn: host.hasPlayer; onClicked: if (host.hasPlayer) MprisState.togglePlaying() }
+            CtrlBtn { iconSize: barControls.ico; icon: Qt.resolvedUrl("../../../assets/icons/notch/skip-forward.svg"); activeBtn: host.canNext; onClicked: if (host.hasPlayer) MprisState.next() }
         }
     }
 
-    // ── Square Layout ────────────────────────────────────────────
+    // ── Square Layout (matches reference SquareLayout.qml) ───────
     Item {
         visible: host._layout === "square"
         anchors.fill: parent
-        anchors.margins: Math.round(Math.min(host.width, host.height) * 0.08)
+        readonly property real s: Math.min(width, height)
+        readonly property real m: Math.round(s * 0.08)
 
-        readonly property real minS: Math.min(width, height)
-        ArtBox {
-            id: sqArt
-            anchors.top: parent.top; anchors.left: parent.left
-            width: parent.minS * 0.42; height: width
-            cr: Math.max(8, width * 0.18)
-        }
-        CtrlBtn {
-            anchors.top: parent.top; anchors.right: parent.right
-            width: Math.max(22, parent.minS * 0.18); height: width
-            icon: Qt.resolvedUrl("../../../assets/icons/notch/" + (host.isPlaying ? "pause" : "play") + ".svg")
-            activeBtn: host.hasPlayer
-            onClicked: if (host.hasPlayer) MprisState.togglePlaying()
-        }
-        Column {
-            anchors { left: parent.left; right: parent.right; bottom: sqProg.top; bottomMargin: Math.max(6, parent.minS * 0.045) }
-            spacing: 2
-            Text {
-                width: parent.width; elide: Text.ElideRight
-                text: host.trackTitle; color: host.fgColor
-                font.family: host.fontName; font.pixelSize: Math.max(10, Math.round(parent.parent.minS * 0.10))
-                font.weight: host.hasUserFont ? Font.DemiBold : Font.Normal
-                font.variableAxes: host.hasUserFont ? ({}) : ({ "wght": 600 })
-            }
-            Text {
-                width: parent.width; elide: Text.ElideRight
-                text: host.trackArtist; color: host.secColor
-                font.family: host.fontName; font.pixelSize: Math.max(9, Math.round(parent.parent.minS * 0.08))
+        // Full-bleed squircle-masked album art background with bottom dark scrim
+        Item {
+            id: sqBgSrc
+            anchors.fill: parent; visible: false; layer.enabled: true
+            Image { anchors.fill: parent; source: host.artUrl; fillMode: Image.PreserveAspectCrop; smooth: true; asynchronous: true }
+            Rectangle {
+                anchors.fill: parent
+                gradient: Gradient {
+                    GradientStop { position: 0.0;  color: Qt.rgba(0, 0, 0, 0.35) }
+                    GradientStop { position: 0.35; color: Qt.rgba(0, 0, 0, 0.45) }
+                    GradientStop { position: 0.85; color: Qt.rgba(0, 0, 0, 0.90) }
+                    GradientStop { position: 1.0;  color: Qt.rgba(0, 0, 0, 0.97) }
+                }
             }
         }
+        LgSquircleMask { id: sqMask; anchors.fill: parent; cornerRadius: glass.radius; roundness: glass.roundness }
+        MultiEffect { anchors.fill: parent; source: sqBgSrc; maskEnabled: true; maskSource: sqMask; visible: host.artUrl !== "" }
+
+        // Fallback centered art square when no album art
         Rectangle {
-            id: sqProg
-            anchors { left: parent.left; right: parent.right; bottom: parent.bottom }
-            height: 4; radius: 2; color: Qt.rgba(host.fgColor.r, host.fgColor.g, host.fgColor.b, 0.22)
-            Rectangle { width: parent.width * host.progress; height: parent.height; radius: 2; color: host.fgColor }
+            visible: host.artUrl === ""
+            anchors.centerIn: parent
+            width: parent.s * 0.30; height: width; radius: width * 0.15
+            color: Qt.rgba(host.fgColor.r, host.fgColor.g, host.fgColor.b, 0.08)
+            TintedSvg {
+                anchors.centerIn: parent; width: parent.width * 0.50; height: width
+                source: Qt.resolvedUrl("../../../assets/icons/notch/music.svg")
+                color: host.secColor
+            }
+        }
+
+        Item {
+            anchors.fill: parent; anchors.margins: parent.m
+            Column {
+                anchors { left: parent.left; right: parent.right; bottom: sqControls.top; bottomMargin: Math.round(parent.parent.s * 0.04) }
+                spacing: 2
+                Text {
+                    width: parent.width; horizontalAlignment: Text.AlignHCenter; elide: Text.ElideRight
+                    text: host.trackTitle; color: host.fgColor
+                    font.family: host.fontName; font.pixelSize: Math.max(12, Math.round(parent.parent.parent.s * 0.068))
+                    font.weight: host.hasUserFont ? Font.DemiBold : Font.Normal
+                    font.variableAxes: host.hasUserFont ? ({}) : ({ "wght": 600 })
+                }
+                Text {
+                    width: parent.width; horizontalAlignment: Text.AlignHCenter; elide: Text.ElideRight
+                    text: host.trackArtist; color: host.secColor
+                    font.family: host.fontName; font.pixelSize: Math.max(9, Math.round(parent.parent.parent.s * 0.049))
+                }
+            }
+            Row {
+                id: sqControls
+                anchors { bottom: parent.bottom; horizontalCenter: parent.horizontalCenter }
+                spacing: Math.round(parent.parent.s * 0.08)
+                readonly property real ico: Math.max(20, Math.round(parent.parent.s * 0.11))
+                CtrlBtn { iconSize: sqControls.ico; icon: Qt.resolvedUrl("../../../assets/icons/notch/skip-back.svg"); activeBtn: host.canPrev; onClicked: if (host.hasPlayer) MprisState.previous() }
+                CtrlBtn { iconSize: sqControls.ico; icon: Qt.resolvedUrl("../../../assets/icons/notch/" + (host.isPlaying ? "pause" : "play") + ".svg"); activeBtn: host.hasPlayer; onClicked: if (host.hasPlayer) MprisState.togglePlaying() }
+                CtrlBtn { iconSize: sqControls.ico; icon: Qt.resolvedUrl("../../../assets/icons/notch/skip-forward.svg"); activeBtn: host.canNext; onClicked: if (host.hasPlayer) MprisState.next() }
+            }
         }
     }
 
-    // ── Wide Layout ──────────────────────────────────────────────
+    // ── Wide Layout (matches reference WideLayout.qml) ───────────
     Item {
         id: wideBox
         visible: host._layout === "wide"
         anchors.fill: parent
-        anchors.margins: Math.round(host.height * 0.10)
+        readonly property real s: height
+        readonly property real m: Math.round(s * 0.08)
 
-        ArtBox {
-            id: wideArt
-            visible: !host.lyricsActive
-            anchors.left: parent.left; anchors.verticalCenter: parent.verticalCenter
-            height: parent.height; width: height
-            cr: Math.max(10, height * 0.16)
-        }
-
-        // Synced lyrics view in wide mode
+        // Normal content (cross-fades out 280ms OutQuart when lyrics active)
         Item {
-            visible: host.lyricsActive
-            anchors { left: parent.left; top: parent.top; bottom: parent.bottom; right: parent.right }
+            anchors.fill: parent
+            opacity: host.lyricsActive ? 0 : 1
+            visible: opacity > 0
+            Behavior on opacity { NumberAnimation { duration: host.reduceMotion ? 0 : 280; easing.type: Easing.OutQuart } }
 
-            ColumnLayout {
-                anchors.fill: parent; spacing: 4
-                RowLayout {
-                    Layout.fillWidth: true
-                    Text {
-                        visible: host.lyricsShowTitle
-                        Layout.fillWidth: true; elide: Text.ElideRight
-                        text: host.trackTitle + (host.trackArtist ? " — " + host.trackArtist : "")
-                        color: host.secColor; font.family: host.fontName
-                        font.pixelSize: Math.max(10, Math.round(host.height * 0.09))
+            Item {
+                anchors.fill: parent; anchors.margins: wideBox.m
+
+                ScrubBar {
+                    id: wideSlider
+                    anchors { left: parent.left; right: parent.right; bottom: parent.bottom }
+                    fontSize: Math.max(9, Math.round(wideBox.s * 0.048))
+                }
+
+                Item {
+                    anchors { top: parent.top; left: parent.left; right: parent.right; bottom: wideSlider.top; bottomMargin: Math.round(wideBox.s * 0.03) }
+
+                    ArtBox {
+                        id: wideArt
+                        anchors { top: parent.top; left: parent.left; bottom: parent.bottom }
+                        width: height; cr: Math.round(height * 0.08)
                     }
-                    Item { Layout.fillWidth: !host.lyricsShowTitle }
-                    CtrlBtn {
-                        Layout.preferredWidth: Math.max(20, host.height * 0.16); Layout.preferredHeight: Layout.preferredWidth
-                        icon: Qt.resolvedUrl("../../../assets/icons/notch/file-text.svg")
-                        activeBtn: true
-                        onClicked: host.lyricsActive = false
+
+                    Item {
+                        anchors { top: parent.top; left: wideArt.right; leftMargin: wideBox.m; right: parent.right; bottom: parent.bottom }
+                        Column {
+                            anchors.centerIn: parent; width: parent.width
+                            spacing: Math.round(wideBox.s * 0.03)
+                            Column {
+                                width: parent.width; spacing: 2
+                                Text {
+                                    width: parent.width; horizontalAlignment: Text.AlignHCenter; elide: Text.ElideRight
+                                    text: host.trackTitle; color: host.fgColor
+                                    font.family: host.fontName; font.pixelSize: Math.max(11, Math.round(wideBox.s * 0.082))
+                                    font.weight: host.hasUserFont ? Font.DemiBold : Font.Normal
+                                    font.variableAxes: host.hasUserFont ? ({}) : ({ "wght": 600 })
+                                }
+                                Text {
+                                    width: parent.width; horizontalAlignment: Text.AlignHCenter; elide: Text.ElideRight
+                                    text: host.trackArtist; color: host.secColor
+                                    font.family: host.fontName; font.pixelSize: Math.max(9, Math.round(wideBox.s * 0.060))
+                                }
+                            }
+                            Row {
+                                anchors.horizontalCenter: parent.horizontalCenter
+                                spacing: Math.round(wideBox.s * 0.06)
+                                readonly property real ico: Math.max(20, Math.round(wideBox.s * 0.136))
+                                CtrlBtn { iconSize: parent.ico; icon: Qt.resolvedUrl("../../../assets/icons/notch/skip-back.svg"); activeBtn: host.canPrev; onClicked: if (host.hasPlayer) MprisState.previous() }
+                                CtrlBtn { iconSize: parent.ico; icon: Qt.resolvedUrl("../../../assets/icons/notch/" + (host.isPlaying ? "pause" : "play") + ".svg"); activeBtn: host.hasPlayer; onClicked: if (host.hasPlayer) MprisState.togglePlaying() }
+                                CtrlBtn { iconSize: parent.ico; icon: Qt.resolvedUrl("../../../assets/icons/notch/skip-forward.svg"); activeBtn: host.canNext; onClicked: if (host.hasPlayer) MprisState.next() }
+                            }
+                        }
                     }
                 }
+            }
+        }
+
+        // Synced lyrics view (280ms OutQuart fade + scale 0.96 -> 1.0)
+        Item {
+            anchors.fill: parent
+            opacity: host.lyricsActive ? 1 : 0
+            scale: host.lyricsActive ? 1 : 0.96
+            visible: opacity > 0
+            transformOrigin: Item.Center
+            Behavior on opacity { NumberAnimation { duration: host.reduceMotion ? 0 : 280; easing.type: Easing.OutQuart } }
+            Behavior on scale   { NumberAnimation { duration: host.reduceMotion ? 0 : 280; easing.type: Easing.OutQuart } }
+
+            Text {
+                id: wideLyricsTitle
+                anchors { top: parent.top; topMargin: wideLyricsBtn.height + wideBox.m; left: parent.left; right: parent.right }
+                horizontalAlignment: Text.AlignHCenter; elide: Text.ElideRight
+                visible: host.lyricsActive && host.lyricsShowTitle && host.trackTitle !== ""
+                text: host.trackTitle; color: host.fgColor
+                font.family: host.fontName; font.pixelSize: Math.max(11, Math.round(wideBox.s * 0.06))
+                font.weight: host.hasUserFont ? Font.DemiBold : Font.Normal
+                font.variableAxes: host.hasUserFont ? ({}) : ({ "wght": 600 })
+            }
+            LgSyncedLyricsView {
+                anchors {
+                    fill: parent
+                    topMargin: (wideLyricsTitle.visible ? wideLyricsTitle.implicitHeight + Math.round(wideBox.s * 0.02) : 0) + wideLyricsBtn.height + wideBox.m
+                    leftMargin: wideBox.m; rightMargin: wideBox.m; bottomMargin: wideBox.m
+                }
+                lines: typeof LyricsState !== "undefined" ? LyricsState.lines : []
+                synced: typeof LyricsState !== "undefined" && !!LyricsState.synced
+                status: typeof LyricsState !== "undefined" ? (LyricsState.status || "idle") : "missing"
+                currentPositionSec: host.trackPos
+                fontFamily: host.fontName
+                baseFontSize: Math.max(12, Math.round(wideBox.s * 0.115))
+                blurEnabled: host.lyricsBlur
+                activeOpacity: host.lyricsActiveOp
+                inactiveOpacity: host.lyricsInactiveOp
+                textColor: host.fgColor
+                onSeekTo: (sec) => { if (host.hasPlayer) MprisState.seek(sec) }
+                onRetryLyrics: { if (typeof LyricsState !== "undefined" && LyricsState.fetch) LyricsState.fetch() }
+            }
+        }
+
+        // Single persistent top-right Lyrics pill
+        LyricsPill {
+            id: wideLyricsBtn
+            anchors { top: parent.top; right: parent.right; topMargin: wideBox.m; rightMargin: wideBox.m }
+            s: wideBox.s
+        }
+    }
+
+    // ── Tall / Portrait Layout (matches reference TallWideLayout.qml) ─
+    Item {
+        id: tallBox
+        visible: host._layout === "tallwide"
+        anchors.fill: parent
+        readonly property real s: width
+        readonly property real m: Math.round(s * 0.08)
+        readonly property real btnH: Math.round(s * 0.078)
+
+        Item {
+            anchors.fill: parent; anchors.margins: tallBox.m
+
+            Item {
+                anchors.fill: parent
+                opacity: host.lyricsActive ? 0 : 1
+                visible: opacity > 0
+                Behavior on opacity { NumberAnimation { duration: host.reduceMotion ? 0 : (host.lyricsActive ? 250 : 450); easing.type: Easing.OutQuart } }
+
+                ArtBox {
+                    id: tallArt
+                    anchors { top: parent.top; left: parent.left; right: parent.right }
+                    height: width; cr: Math.round(width * 0.08)
+                }
+                Column {
+                    anchors { top: tallArt.bottom; topMargin: Math.round(tallBox.s * 0.03); left: parent.left; right: parent.right }
+                    spacing: 2
+                    Text {
+                        width: parent.width; elide: Text.ElideRight
+                        text: host.trackTitle; color: host.fgColor
+                        font.family: host.fontName; font.pixelSize: Math.max(11, Math.round(tallBox.s * 0.068))
+                        font.weight: host.hasUserFont ? Font.DemiBold : Font.Normal
+                        font.variableAxes: host.hasUserFont ? ({}) : ({ "wght": 600 })
+                    }
+                    Text {
+                        width: parent.width; elide: Text.ElideRight
+                        text: host.trackArtist; color: host.secColor
+                        font.family: host.fontName; font.pixelSize: Math.max(9, Math.round(tallBox.s * 0.052))
+                    }
+                }
+                ScrubBar {
+                    id: tallSlider
+                    anchors { left: parent.left; right: parent.right; bottom: parent.bottom }
+                    fontSize: Math.max(8, Math.round(tallBox.s * 0.040))
+                }
+            }
+
+            // Lyrics view (280ms OutQuart fade + scale)
+            Item {
+                anchors { top: parent.top; topMargin: tallBox.m; left: parent.left; right: parent.right; bottom: tallLyricsBtn.top; bottomMargin: Math.round(tallBox.s * 0.04) }
+                opacity: host.lyricsActive ? 1 : 0
+                scale: host.lyricsActive ? 1 : 0.96
+                visible: opacity > 0
+                transformOrigin: Item.Center
+                Behavior on opacity { NumberAnimation { duration: host.reduceMotion ? 0 : 280; easing.type: Easing.OutQuart } }
+                Behavior on scale   { NumberAnimation { duration: host.reduceMotion ? 0 : 280; easing.type: Easing.OutQuart } }
+
+                Text {
+                    id: tallLyricsTitle
+                    anchors { top: parent.top; left: parent.left; right: parent.right }
+                    horizontalAlignment: Text.AlignHCenter; elide: Text.ElideRight
+                    visible: host.lyricsActive && host.lyricsShowTitle && host.trackTitle !== ""
+                    text: host.trackTitle; color: host.fgColor
+                    font.family: host.fontName; font.pixelSize: Math.max(11, Math.round(tallBox.s * 0.056))
+                    font.weight: host.hasUserFont ? Font.DemiBold : Font.Normal
+                    font.variableAxes: host.hasUserFont ? ({}) : ({ "wght": 600 })
+                }
                 LgSyncedLyricsView {
-                    Layout.fillWidth: true; Layout.fillHeight: true
+                    anchors { fill: parent; topMargin: tallLyricsTitle.visible ? tallLyricsTitle.implicitHeight + Math.round(tallBox.s * 0.02) : 0 }
                     lines: typeof LyricsState !== "undefined" ? LyricsState.lines : []
                     synced: typeof LyricsState !== "undefined" && !!LyricsState.synced
                     status: typeof LyricsState !== "undefined" ? (LyricsState.status || "idle") : "missing"
                     currentPositionSec: host.trackPos
                     fontFamily: host.fontName
-                    baseFontSize: Math.max(11, Math.round(host.height * 0.115))
+                    baseFontSize: Math.max(11, Math.round(tallBox.s * 0.070))
                     blurEnabled: host.lyricsBlur
                     activeOpacity: host.lyricsActiveOp
                     inactiveOpacity: host.lyricsInactiveOp
                     textColor: host.fgColor
-                    onSeekTo: (s) => { if (host.hasPlayer) MprisState.seek(s) }
+                    onSeekTo: (sec) => { if (host.hasPlayer) MprisState.seek(sec) }
                     onRetryLyrics: { if (typeof LyricsState !== "undefined" && LyricsState.fetch) LyricsState.fetch() }
                 }
             }
-        }
 
-        ColumnLayout {
-            visible: !host.lyricsActive
-            anchors { left: wideArt.right; leftMargin: Math.round(host.height * 0.10); right: parent.right; top: parent.top; bottom: parent.bottom }
-            spacing: Math.max(4, host.height * 0.03)
-
-            RowLayout {
-                Layout.fillWidth: true
-                ColumnLayout {
-                    Layout.fillWidth: true; spacing: 1
-                    Text {
-                        Layout.fillWidth: true; elide: Text.ElideRight
-                        text: host.trackTitle; color: host.fgColor
-                        font.family: host.fontName; font.pixelSize: Math.max(11, Math.round(host.height * 0.13))
-                        font.weight: host.hasUserFont ? Font.DemiBold : Font.Normal
-                        font.variableAxes: host.hasUserFont ? ({}) : ({ "wght": 600 })
-                    }
-                    Text {
-                        Layout.fillWidth: true; elide: Text.ElideRight
-                        text: host.trackArtist; color: host.secColor
-                        font.family: host.fontName; font.pixelSize: Math.max(10, Math.round(host.height * 0.10))
-                    }
-                }
-                CtrlBtn {
-                    Layout.preferredWidth: Math.max(20, host.height * 0.18); Layout.preferredHeight: Layout.preferredWidth
-                    icon: Qt.resolvedUrl("../../../assets/icons/notch/file-text.svg")
-                    activeBtn: host.hasPlayer
-                    opacity: host.lyricsActive ? 1.0 : 0.55
-                    onClicked: host.lyricsActive = !host.lyricsActive
-                }
-            }
-
-            // Interactive scrub bar
-            Item {
-                Layout.fillWidth: true; Layout.preferredHeight: 16
-                Rectangle {
-                    anchors.verticalCenter: parent.verticalCenter; width: parent.width; height: 4; radius: 2
-                    color: Qt.rgba(host.fgColor.r, host.fgColor.g, host.fgColor.b, 0.22)
-                    Rectangle { width: parent.width * host.progress; height: parent.height; radius: 2; color: host.fgColor }
-                }
-                MouseArea {
-                    anchors.fill: parent; cursorShape: Qt.PointingHandCursor
-                    enabled: host.hasPlayer && host.trackLen > 0
-                    onClicked: (m) => MprisState.seek(Math.max(0, Math.min(1, m.x / width)) * host.trackLen)
-                }
-            }
-
-            RowLayout {
-                Layout.fillWidth: true
-                Text { text: host.fmtSec(host.trackPos); color: host.secColor; font.family: host.fontName; font.pixelSize: Math.max(8, Math.round(host.height * 0.08)); font.features: ({ "tnum": 1 }) }
-                Item { Layout.fillWidth: true }
-                Row {
-                    spacing: Math.max(8, host.height * 0.08)
-                    CtrlBtn { width: Math.max(20, host.height * 0.20); height: width; icon: Qt.resolvedUrl("../../../assets/icons/notch/skip-back.svg"); activeBtn: host.canPrev; onClicked: if (host.hasPlayer) MprisState.previous() }
-                    CtrlBtn { width: Math.max(24, host.height * 0.24); height: width; icon: Qt.resolvedUrl("../../../assets/icons/notch/" + (host.isPlaying ? "pause" : "play") + ".svg"); activeBtn: host.hasPlayer; onClicked: if (host.hasPlayer) MprisState.togglePlaying() }
-                    CtrlBtn { width: Math.max(20, host.height * 0.20); height: width; icon: Qt.resolvedUrl("../../../assets/icons/notch/skip-forward.svg"); activeBtn: host.canNext; onClicked: if (host.hasPlayer) MprisState.next() }
-                }
-                Item { Layout.fillWidth: true }
-                Text { text: host.fmtSec(host.trackLen); color: host.secColor; font.family: host.fontName; font.pixelSize: Math.max(8, Math.round(host.height * 0.08)); font.features: ({ "tnum": 1 }) }
+            // Floating Lyrics pill (slides smoothly 180ms InOutQuart)
+            LyricsPill {
+                id: tallLyricsBtn
+                anchors.right: parent.right
+                s: tallBox.s; pillHeight: tallBox.btnH
+                fontPx: Math.max(7, Math.round(tallBox.s * 0.042))
+                iconPx: Math.round(tallBox.s * 0.052)
+                readonly property real normalY: tallArt.height + Math.round(tallBox.s * 0.03) + Math.round(tallBox.s * 0.08) + Math.round(tallBox.s * 0.055) + 12
+                y: host.lyricsActive ? (tallBox.height - tallBox.m - tallControls.height - Math.round(tallBox.s * 0.04) - tallBox.btnH - tallBox.m) : normalY
+                Behavior on y { enabled: host._lyricsAnimating && !host.reduceMotion; NumberAnimation { duration: 180; easing.type: Easing.InOutQuart } }
             }
         }
-    }
 
-    // ── Tall / Portrait Layout ───────────────────────────────────
-    ColumnLayout {
-        visible: host._layout === "tallwide"
-        anchors.fill: parent
-        anchors.margins: Math.round(Math.min(host.width, host.height) * 0.08)
-        spacing: Math.max(6, host.width * 0.04)
-
-        ArtBox {
-            visible: !host.lyricsActive
-            Layout.fillWidth: true
-            Layout.preferredHeight: width
-            cr: Math.max(12, width * 0.08)
-        }
-        LgSyncedLyricsView {
-            visible: host.lyricsActive
-            Layout.fillWidth: true
-            Layout.fillHeight: true
-            lines: typeof LyricsState !== "undefined" ? LyricsState.lines : []
-            synced: typeof LyricsState !== "undefined" && !!LyricsState.synced
-            status: typeof LyricsState !== "undefined" ? (LyricsState.status || "idle") : "missing"
-            currentPositionSec: host.trackPos
-            fontFamily: host.fontName
-            baseFontSize: Math.max(12, Math.round(host.width * 0.075))
-            blurEnabled: host.lyricsBlur
-            activeOpacity: host.lyricsActiveOp
-            inactiveOpacity: host.lyricsInactiveOp
-            textColor: host.fgColor
-            onSeekTo: (s) => { if (host.hasPlayer) MprisState.seek(s) }
-            onRetryLyrics: { if (typeof LyricsState !== "undefined" && LyricsState.fetch) LyricsState.fetch() }
-        }
-        RowLayout {
-            Layout.fillWidth: true
-            ColumnLayout {
-                Layout.fillWidth: true; spacing: 1
-                Text {
-                    visible: !host.lyricsActive || host.lyricsShowTitle
-                    Layout.fillWidth: true; elide: Text.ElideRight; horizontalAlignment: Text.AlignLeft
-                    text: host.trackTitle; color: host.fgColor
-                    font.family: host.fontName; font.pixelSize: Math.max(12, Math.round(host.width * 0.075))
-                    font.weight: host.hasUserFont ? Font.DemiBold : Font.Normal
-                    font.variableAxes: host.hasUserFont ? ({}) : ({ "wght": 600 })
-                }
-                Text {
-                    visible: !host.lyricsActive || host.lyricsShowTitle
-                    Layout.fillWidth: true; elide: Text.ElideRight; horizontalAlignment: Text.AlignLeft
-                    text: host.trackArtist; color: host.secColor
-                    font.family: host.fontName; font.pixelSize: Math.max(10, Math.round(host.width * 0.058))
-                }
-            }
-            CtrlBtn {
-                Layout.preferredWidth: Math.max(22, host.width * 0.12); Layout.preferredHeight: Layout.preferredWidth
-                icon: Qt.resolvedUrl("../../../assets/icons/notch/file-text.svg")
-                activeBtn: host.hasPlayer
-                opacity: host.lyricsActive ? 1.0 : 0.55
-                onClicked: host.lyricsActive = !host.lyricsActive
-            }
-        }
-        Item {
-            Layout.fillWidth: true; Layout.preferredHeight: 14
-            Rectangle {
-                anchors.verticalCenter: parent.verticalCenter; width: parent.width; height: 4; radius: 2
-                color: Qt.rgba(host.fgColor.r, host.fgColor.g, host.fgColor.b, 0.22)
-                Rectangle { width: parent.width * host.progress; height: parent.height; radius: 2; color: host.fgColor }
-            }
-        }
+        // Controls row (slides smoothly 180ms InOutQuart)
         Row {
-            Layout.alignment: Qt.AlignHCenter; spacing: Math.max(14, host.width * 0.08)
-            CtrlBtn { width: Math.max(24, host.width * 0.14); height: width; icon: Qt.resolvedUrl("../../../assets/icons/notch/skip-back.svg"); activeBtn: host.canPrev; onClicked: if (host.hasPlayer) MprisState.previous() }
-            CtrlBtn { width: Math.max(28, host.width * 0.18); height: width; icon: Qt.resolvedUrl("../../../assets/icons/notch/" + (host.isPlaying ? "pause" : "play") + ".svg"); activeBtn: host.hasPlayer; onClicked: if (host.hasPlayer) MprisState.togglePlaying() }
-            CtrlBtn { width: Math.max(24, host.width * 0.14); height: width; icon: Qt.resolvedUrl("../../../assets/icons/notch/skip-forward.svg"); activeBtn: host.canNext; onClicked: if (host.hasPlayer) MprisState.next() }
+            id: tallControls
+            anchors.horizontalCenter: parent.horizontalCenter
+            readonly property real normalY: tallBox.height - tallBox.m - tallSlider.implicitHeight - Math.round(tallBox.s * 0.03) - height
+            y: host.lyricsActive ? (tallBox.height - tallBox.m - height) : normalY
+            Behavior on y { enabled: host._lyricsAnimating && !host.reduceMotion; NumberAnimation { duration: 180; easing.type: Easing.InOutQuart } }
+            spacing: Math.round(tallBox.s * 0.08)
+            readonly property real ico: Math.max(16, Math.round(tallBox.s * 0.105))
+            CtrlBtn { iconSize: tallControls.ico; icon: Qt.resolvedUrl("../../../assets/icons/notch/skip-back.svg"); activeBtn: host.canPrev; onClicked: if (host.hasPlayer) MprisState.previous() }
+            CtrlBtn { iconSize: tallControls.ico; icon: Qt.resolvedUrl("../../../assets/icons/notch/" + (host.isPlaying ? "pause" : "play") + ".svg"); activeBtn: host.hasPlayer; onClicked: if (host.hasPlayer) MprisState.togglePlaying() }
+            CtrlBtn { iconSize: tallControls.ico; icon: Qt.resolvedUrl("../../../assets/icons/notch/skip-forward.svg"); activeBtn: host.canNext; onClicked: if (host.hasPlayer) MprisState.next() }
         }
     }
 }
