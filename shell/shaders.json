@@ -38,5 +38,11 @@
  {"source": "src/ui/lockscreen/mac/contourglow.frag", "output": "ui/lockscreen/mac/contourglow.frag.qsb", "glsl": "100 es,120,150"},
  {"source": "src/ui/lockscreen/mac/liquidglass.frag", "output": "ui/lockscreen/mac/liquidglass.frag.qsb", "glsl": "100 es,120,150"},
  {"source": "shaders/WorkspaceBand.frag", "output": "workspaceoverview/WorkspaceBand.frag.qsb", "glsl": "100 es,120,150"},
- {"source": "shaders/WorkspaceGlass.frag", "output": "workspaceoverview/WorkspaceGlass.frag.qsb", "glsl": "100 es,120,150"}
+ {"source": "shaders/WorkspaceGlass.frag", "output": "workspaceoverview/WorkspaceGlass.frag.qsb", "glsl": "100 es,120,150"},
+ {"source": "src/assets/shaders/lg-glass/crop.frag", "output": "assets/shaders/lg-glass/crop.frag.qsb", "glsl": "300 es,330"},
+ {"source": "src/assets/shaders/lg-glass/kawase_down.frag", "output": "assets/shaders/lg-glass/kawase_down.frag.qsb", "glsl": "300 es,330"},
+ {"source": "src/assets/shaders/lg-glass/kawase_up.frag", "output": "assets/shaders/lg-glass/kawase_up.frag.qsb", "glsl": "300 es,330"},
+ {"source": "src/assets/shaders/lg-glass/blur_h.frag", "output": "assets/shaders/lg-glass/blur_h.frag.qsb", "glsl": "300 es,330"},
+ {"source": "src/assets/shaders/lg-glass/blur_v.frag", "output": "assets/shaders/lg-glass/blur_v.frag.qsb", "glsl": "300 es,330"},
+ {"source": "src/assets/shaders/lg-glass/liquidglass.frag", "output": "assets/shaders/lg-glass/liquidglass.frag.qsb", "glsl": "300 es,330"}
 ]

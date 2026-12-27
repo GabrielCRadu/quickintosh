@@ -2,7 +2,8 @@
 // Ported from jaxparrow07/liquidglass-kde-widgets (packages/clock-analog/contents/ui/main.qml).
 // Original copyright: Jack Faith (https://github.com/jaxparrow07/liquidglass-kde-widgets).
 // Adapted for Quickshell / Quickintosh on 2026-12-27; KDE/Plasma dependencies replaced
-// with Quickintosh services and Apple SF Pro Rounded replaced with bundled OFL DM Sans.
+// with Quickintosh services + ported LgLiquidGlass shader pipeline. Apple SF Pro Rounded
+// replaced with bundled SIL OFL Rubik (wght=480).
 
 import QtQuick
 import qs.services
@@ -11,30 +12,40 @@ WidgetBase {
     id: host
     fullBleed: true
 
-    // Optional deterministic override for offscreen visual/geometry tests.
+    // Optional deterministic overrides for headless visual/geometry tests.
     property var simulatedDate: null
+    property Item backdropSource: null
+    property Item backdropRoot: null
+    property bool mirrorBackdropY: true
+    property string shaderDirOverride: ""
 
-    readonly property bool isGlass: host.look ? host.look.glass : true
-    readonly property bool isLight: host.look ? host.look.light : false
+    // Style resolution matching upstream MacOSColors + clock-analog/main.qml:
+    //   isGlass: translucent liquid glass shader; content stays white on dark glass,
+    //            near-black on light glass (and ticks remain white on glass per ref lines 34-37).
+    //   isSolid: opaque #1A1B1E outer card by default (or glass when lgOpaqueBackground=false),
+    //            inner circular disc flips #ffffff (light) / #343436 (dark).
     readonly property string themeStyle: host.look ? host.look.theme : "glass"
+    readonly property bool isGlass: host.look ? host.look.glass : true
     readonly property bool isSolidMode: themeStyle === "light" || themeStyle === "dark"
+    readonly property bool isLight: host.look ? host.look.light : false
+    readonly property bool realLight: !host.isGlass && host.isLight
 
-    // Reference: Glass uses white content; Solid Light flips dial ticks/numerals/hands
-    // to dark on a white circular plate inside the dark #1A1B1E outer card.
-    readonly property color dialColor: (isSolidMode && isLight)
-        ? "#000000"
-        : (isGlass ? "#ffffff" : (host.look ? host.look.primary : "#ffffff"))
-    readonly property color foregroundColor: isSolidMode
-        ? (isLight ? "#1A1B1E" : "#ffffff")
-        : (isGlass ? "#ffffff" : (host.look ? host.look.primary : "#ffffff"))
-    readonly property color discColor: isSolidMode
-        ? (isLight ? "#ffffff" : "#343436")
-        : (isGlass ? Qt.rgba(1, 1, 1, 0.20) : (isLight ? Qt.rgba(0, 0, 0, 0.12) : Qt.rgba(1, 1, 1, 0.20)))
+    readonly property bool opaqueBackground: host.widgetData?.lgOpaqueBackground !== false
+    readonly property color glassTint: (host.isGlass && host.isLight) ? "#ffffff" : "#000000"
+    readonly property color foregroundColor: host.isGlass
+        ? (host.isLight ? "#1A1B1E" : "#ffffff")
+        : (host.isSolidMode ? (host.realLight ? "#1A1B1E" : "#ffffff")
+                            : (host.look ? host.look.primary : "#ffffff"))
+    // Matches clock-analog/main.qml lines 34-37: dial ticks track realLight (black only in solid light).
+    readonly property color dialColor: host.realLight ? "#000000" : "#ffffff"
+    readonly property color discColor: host.isGlass
+        ? Qt.rgba(1, 1, 1, 0.20)
+        : (host.realLight ? "#ffffff" : "#343436")
 
     // Closest bundled free OFL font to SF Pro Rounded Medium (user widgetFont overrides).
     FontLoader {
         id: defaultNumeralFont
-        source: Qt.resolvedUrl("../../../assets/fonts/creative/dmsans/DMSans[opsz,wght].ttf")
+        source: Qt.resolvedUrl("../../../assets/fonts/creative/rubik/Rubik[wght].ttf")
     }
     readonly property bool hasUserFont: !!(host.widgetData?.widgetFont && host.widgetData.widgetFont.length > 0)
     readonly property string numeralFont: hasUserFont ? host.widgetData.widgetFont : defaultNumeralFont.name
@@ -59,12 +70,7 @@ WidgetBase {
         host._hourAngle   = hr / 12 * 360
     }
 
-    onSimulatedDateChanged: {
-        if (host.simulatedDate !== null)
-            host._applyDate(host.simulatedDate)
-        else
-            host._applyDate(new Date())
-    }
+    onSimulatedDateChanged: host._applyDate(host.simulatedDate !== null ? host.simulatedDate : new Date())
     onReducedMotionChanged: if (host.simulatedDate === null) host._applyDate(new Date())
     onVisibleChanged: if (host.visible && host.simulatedDate === null) host._applyDate(new Date())
 
@@ -77,14 +83,33 @@ WidgetBase {
         Component.onCompleted: host._applyDate(host.simulatedDate !== null ? host.simulatedDate : new Date())
     }
 
-    // Reference solid card is always #1A1B1E (both dark and light appearance).
-    Rectangle {
+    // Ported liquid-glass shader pipeline (superellipse squircle + Dual Kawase / Gaussian blur +
+    // Snell-on-a-dome edge refraction + chromatic dispersion + cursor-following specular).
+    LgLiquidGlass {
+        id: glass
         anchors.fill: parent
-        visible: host.isSolidMode
-        radius: 22
-        color: "#1A1B1E"
-        border.width: 1
-        border.color: "#1affffff"
+        visible: host.themeStyle !== "transparent"
+        desktopWidget: host.desktopWidget
+        backdropSource: host.backdropSource
+        backdropRoot: host.backdropRoot
+        mirrorBackdropY: host.mirrorBackdropY
+        shaderDir: host.shaderDirOverride.length > 0 ? host.shaderDirOverride : undefined
+
+        radius: host.widgetData?.lgCornerRadius ?? 100
+        roundness: host.widgetData?.lgRoundness ?? 7.5
+        refractThickness: host.widgetData?.lgRefractThickness ?? 35
+        refractIOR: host.widgetData?.lgRefractIOR ?? 1.70
+        refractScale: host.widgetData?.lgRefractScale ?? 65
+        tint: host.glassTint
+        tintAlpha: (host.widgetData?.lgTintAlpha ?? 10) / 100
+        chromaStrength: (host.widgetData?.lgChromaStrength ?? 30) / 100
+        specStrength: (host.widgetData?.lgSpecStrength ?? 70) / 100
+        blurRadius: host.widgetData?.lgBlurRadius ?? 6
+        blurAlgorithm: host.widgetData?.lgBlurAlgorithm ?? 0
+        realtimeRefraction: !!host.widgetData?.lgRealtimeRefraction
+        fallbackOpacity: (host.isGlass && host.isLight) ? 0.72 : 0.55
+        solidMode: host.isSolidMode && host.opaqueBackground
+        solidColor: "#1A1B1E"
     }
 
     // Clock face area inset 8% from the widget edge (matching reference).
@@ -185,12 +210,10 @@ WidgetBase {
                 text: num.toString()
                 font.family: host.numeralFont
                 font.pixelSize: Math.max(8, face.r * 0.17)
-                font.weight: Font.Medium
-                font.variableAxes: host.hasUserFont ? ({}) : ({ "wght": 550 })
+                font.weight: host.hasUserFont ? Font.Medium : Font.Normal
+                font.variableAxes: host.hasUserFont ? ({}) : ({ "wght": 480 })
                 color: host.foregroundColor
                 opacity: host.isGlass ? 0.85 : 1.0
-                antialiasing: true
-                renderType: Text.CurveRendering
             }
         }
 
@@ -282,10 +305,10 @@ WidgetBase {
 
             Connections {
                 target: host
-                function on_HourAngleChanged()     { handsCanvas.requestPaint() }
-                function on_MinuteAngleChanged()   { handsCanvas.requestPaint() }
+                function on_HourAngleChanged()      { handsCanvas.requestPaint() }
+                function on_MinuteAngleChanged()    { handsCanvas.requestPaint() }
                 function onForegroundColorChanged() { handsCanvas.requestPaint() }
-                function onIsGlassChanged()        { handsCanvas.requestPaint() }
+                function onIsGlassChanged()         { handsCanvas.requestPaint() }
             }
             onWidthChanged:  requestPaint()
             onHeightChanged: requestPaint()

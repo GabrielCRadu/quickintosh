@@ -120,6 +120,23 @@ RowLayout{Layout.fillWidth:true;Layout.minimumHeight:40
       TahoeCombo{model:['Follow Settings','Liquid Glass','Solid','Transparent'];currentIndex:Math.max(0,['auto','glass','solid','transparent'].indexOf(root.entry.material || 'auto'));onActivated:i=>WidgetState.configure(WidgetState.editingZone,WidgetState.editingId,{material:i===0 ? '':['auto','glass','solid','transparent'][i]})}
      }
 }
+EditorGroup{title:I18n.tr('Liquid Glass');visible:root.entry.type.startsWith('lg_') && win.editorPage==='appearance'
+ ConfigSlider{text:I18n.tr('Corner radius');from:0;to:160;decimals:0;valueSuffix:' px';value:root.entry.lgCornerRadius ?? 100;onMoved:v=>WidgetState.configure(WidgetState.editingZone,WidgetState.editingId,{lgCornerRadius:Math.round(v)})}
+ ConfigSlider{text:I18n.tr('Roundness');from:2;to:12;decimals:1;value:root.entry.lgRoundness ?? 7.5;onMoved:v=>WidgetState.configure(WidgetState.editingZone,WidgetState.editingId,{lgRoundness:Math.round(v*10)/10})}
+ ConfigSlider{text:I18n.tr('Refraction thickness');from:0;to:80;decimals:0;valueSuffix:' px';value:root.entry.lgRefractThickness ?? 35;onMoved:v=>WidgetState.configure(WidgetState.editingZone,WidgetState.editingId,{lgRefractThickness:Math.round(v)})}
+ ConfigSlider{text:I18n.tr('Index of refraction');from:1;to:2.5;decimals:2;value:root.entry.lgRefractIOR ?? 1.70;onMoved:v=>WidgetState.configure(WidgetState.editingZone,WidgetState.editingId,{lgRefractIOR:Math.round(v*100)/100})}
+ ConfigSlider{text:I18n.tr('Refraction scale');from:0;to:150;decimals:0;value:root.entry.lgRefractScale ?? 65;onMoved:v=>WidgetState.configure(WidgetState.editingZone,WidgetState.editingId,{lgRefractScale:Math.round(v)})}
+ ConfigSlider{text:I18n.tr('Tint opacity');from:0;to:100;decimals:0;valueSuffix:'%';value:root.entry.lgTintAlpha ?? 10;onMoved:v=>WidgetState.configure(WidgetState.editingZone,WidgetState.editingId,{lgTintAlpha:Math.round(v)})}
+ ConfigSlider{text:I18n.tr('Chromatic fringe');from:0;to:100;decimals:0;valueSuffix:'%';value:root.entry.lgChromaStrength ?? 30;onMoved:v=>WidgetState.configure(WidgetState.editingZone,WidgetState.editingId,{lgChromaStrength:Math.round(v)})}
+ ConfigSlider{text:I18n.tr('Specular strength');from:0;to:100;decimals:0;valueSuffix:'%';value:root.entry.lgSpecStrength ?? 70;onMoved:v=>WidgetState.configure(WidgetState.editingZone,WidgetState.editingId,{lgSpecStrength:Math.round(v)})}
+ ConfigSlider{text:I18n.tr('Blur radius');from:0;to:64;decimals:0;valueSuffix:' px';value:root.entry.lgBlurRadius ?? 6;onMoved:v=>WidgetState.configure(WidgetState.editingZone,WidgetState.editingId,{lgBlurRadius:Math.round(v)})}
+ RowLayout{Layout.fillWidth:true;Layout.minimumHeight:40
+  Text{text:I18n.tr('Blur algorithm');color:Theme.textPrimary;Layout.fillWidth:true}
+  TahoeCombo{model:[I18n.tr('Dual Kawase'),I18n.tr('Gaussian')];currentIndex:(root.entry.lgBlurAlgorithm ?? 0)===1 ? 1:0;onActivated:i=>WidgetState.configure(WidgetState.editingZone,WidgetState.editingId,{lgBlurAlgorithm:i})}
+ }
+ ConfigSwitch{text:I18n.tr('Realtime refraction');checked:!!root.entry.lgRealtimeRefraction;onToggled:v=>WidgetState.configure(WidgetState.editingZone,WidgetState.editingId,{lgRealtimeRefraction:v})}
+ ConfigSwitch{visible:['lg_clock_analog','lg_clock_analog_2','lg_city_1','lg_city_2','lg_city_3'].includes(root.entry.type);text:I18n.tr('Opaque solid background');checked:root.entry.lgOpaqueBackground!==false;onToggled:v=>WidgetState.configure(WidgetState.editingZone,WidgetState.editingId,{lgOpaqueBackground:v})}
+}
 EditorGroup{title:I18n.tr('Clock layout');visible:root.entry.type==='personalclock' && win.editorPage==='appearance'
 RowLayout{Layout.fillWidth:true;Layout.minimumHeight:40
        Text{text:I18n.tr('Design');color:Theme.textPrimary;Layout.fillWidth:true}

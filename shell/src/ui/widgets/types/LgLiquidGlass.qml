@@ -1,0 +1,544 @@
+// SPDX-License-Identifier: GPL-3.0-only
+// Ported from jaxparrow07/liquidglass-kde-widgets (1-common/components/LiquidGlass.qml).
+// Original copyright: Jack Faith (https://github.com/jaxparrow07/liquidglass-kde-widgets).
+// Adapted for Quickshell / Quickintosh on 2026-12-27; Plasma wallpaperGraphicsObject,
+// Kirigami.Theme and ResumeWatcher replaced with Quickintosh's WidgetState.desktopBackdrop
+// (which captures static and animated wallpapers via AnimatedBackdrop / WallpaperCrossfade).
+
+import QtQuick
+import Quickshell
+import qs.services
+
+Item {
+    id: glass
+
+    // Shape (defaults match packages/clock-analog/contents/config/main.xml)
+    property real radius: 100
+    property real roundness: 7.5
+
+    // Snell-on-a-dome edge refraction
+    property real refractThickness: 35
+    property real refractIOR: 1.70
+    property real refractScale: 65
+    property color tint: "#000000"
+    property real tintAlpha: 0.10
+    property real chromaStrength: 0.30
+
+    // Blur spread in widget pixels; 0 = disabled.
+    property real blurRadius: 6
+    // 0 = Dual Kawase (fast), 1 = Gaussian (smoother, heavier).
+    property int blurAlgorithm: 0
+
+    // Border specular (cursor-following primary + antipodal secondary).
+    property bool specEnabled: true
+    property real specStrength: 0.70
+
+    // Continuous wallpaper sampling (automatically enabled for animated wallpapers).
+    property bool realtimeRefraction: false
+
+    property real fallbackOpacity: 0.55
+
+    // Solid mode: opaque superellipse squircle with corner specular via the same shader.
+    property bool solidMode: false
+    property color solidColor: "#1A1B1E"
+    property color solidColorBottom: "transparent"
+
+    property vector4d overlayDarken: Qt.vector4d(0, 0, 0, 0)
+
+    // Optional explicit backdrop source (for standalone previews / headless tests).
+    // On the desktop, falls back automatically to WidgetState.desktopBackdrop.glyphSource.
+    property Item backdropSource: null
+    property Item backdropRoot: null
+    // When feeding a regular Item (e.g. wallpaper Image), match upstream LiquidGlass.qml
+    // by mirroring vertically in OpenGL FBO capture so refraction aligns right-side up.
+    property bool mirrorBackdropY: true
+    property bool desktopWidget: false
+
+    // Compiled shader directory (shell/build.py compiles src/assets/shaders/lg-glass/*.frag).
+    property string shaderDir: Quickshell.shellDir + "/assets/shaders/lg-glass/"
+
+    readonly property var _sharedBackdrop: (typeof WidgetState !== "undefined" && WidgetState.desktopBackdrop)
+        ? WidgetState.desktopBackdrop : null
+    readonly property bool _sameWindow: _sharedBackdrop !== null && _sharedBackdrop.win === QsWindow.window
+    readonly property Item wallpaperItem: {
+        if (glass.backdropSource !== null) return glass.backdropSource
+        if (_sharedBackdrop && _sharedBackdrop.glyphSource) return _sharedBackdrop.glyphSource
+        return null
+    }
+    readonly property Item coordRoot: {
+        if (glass.backdropRoot !== null) return glass.backdropRoot
+        if (glass.backdropSource !== null) return glass.backdropSource
+        if (_sharedBackdrop && _sharedBackdrop.win) return _sharedBackdrop.win.contentItem
+        return null
+    }
+    readonly property real _sourceW: {
+        if (glass.backdropSource !== null) return glass.backdropSource.width
+        if (_sharedBackdrop && _sharedBackdrop.screenSize) return _sharedBackdrop.screenSize.width
+        return wallpaperItem ? wallpaperItem.width : 0
+    }
+    readonly property real _sourceH: {
+        if (glass.backdropSource !== null) return glass.backdropSource.height
+        if (_sharedBackdrop && _sharedBackdrop.screenSize) return _sharedBackdrop.screenSize.height
+        return wallpaperItem ? wallpaperItem.height : 0
+    }
+    readonly property bool _animatedWallpaper: {
+        if (glass.realtimeRefraction) return true
+        if (typeof GlassWallpaper !== "undefined" && GlassWallpaper.videoActive) return true
+        return false
+    }
+
+    readonly property bool active: wallpaperItem !== null && _sourceW > 0 && _sourceH > 0
+
+    property real _offX: 0
+    property real _offY: 0
+    function updateGeometry() {
+        if (!wallpaperItem || _sourceW <= 0 || _sourceH <= 0) return
+        let px = 0, py = 0
+        if (coordRoot !== null) {
+            const p = glass.mapToItem(coordRoot, 0, 0)
+            px = p.x
+            py = p.y
+            if (glass.backdropSource === null && _sharedBackdrop && _sameWindow) {
+                px += (_sharedBackdrop.windowPosition ? _sharedBackdrop.windowPosition.x : 0)
+                py += (_sharedBackdrop.windowPosition ? _sharedBackdrop.windowPosition.y : 0)
+            } else if (glass.backdropSource === null && _sharedBackdrop && !_sameWindow) {
+                // Gallery preview in another window: sample centered patch of the wallpaper.
+                px = Math.max(0, (_sourceW - glass.width) * 0.5)
+                py = Math.max(0, (_sourceH - glass.height) * 0.5)
+            }
+        }
+        let moved = false
+        if (px !== _offX) { _offX = px; moved = true }
+        if (py !== _offY) { _offY = py; moved = true }
+        if (moved && !_animatedWallpaper && wallpaperTex.sourceItem !== null) {
+            wallpaperTex.scheduleUpdate()
+        }
+        if (moved) markDirty()
+    }
+
+    // --- Redraw gating (matches upstream LiquidGlass.qml) ---
+    property bool _dirtyBurst: false
+    function markDirty() {
+        _dirtyBurst = true
+        settleTimer.restart()
+    }
+    Timer {
+        id: settleTimer
+        interval: 250
+        onTriggered: glass._dirtyBurst = false
+    }
+
+    // Recapture once when the shared wallpaper path changes.
+    readonly property string _sharedWallpaperPath: (_sharedBackdrop && _sharedBackdrop.wallpaperPath !== undefined)
+        ? String(_sharedBackdrop.wallpaperPath) : ""
+    on_SharedWallpaperPathChanged: refreshWallpaperCapture()
+
+    function refreshWallpaperCapture() {
+        if (!solidMode && !_animatedWallpaper && active) {
+            if (glass.backdropSource === null || wallpaperTex.sourceItem !== null)
+                wallpaperTex.scheduleUpdate()
+            markDirty()
+        }
+    }
+
+    readonly property bool _chainLive: glass._blurActive
+        && (glass._animatedWallpaper || glass._dirtyBurst)
+
+    onWidthChanged:  { updateGeometry(); markDirty() }
+    onHeightChanged: { updateGeometry(); markDirty() }
+    onXChanged:      updateGeometry()
+    onYChanged:      updateGeometry()
+    onBlurRadiusChanged:    markDirty()
+    onBlurAlgorithmChanged: markDirty()
+    onSolidModeChanged:     markDirty()
+    onWallpaperItemChanged: { updateGeometry(); markDirty(); refreshWallpaperCapture() }
+    on_AnimatedWallpaperChanged: { markDirty(); if (!_animatedWallpaper) refreshWallpaperCapture() }
+    onActiveChanged: { updateGeometry(); markDirty() }
+    onVisibleChanged: if (visible) { updateGeometry(); refreshWallpaperCapture() }
+
+    // --- Cursor tracking for specular highlight ---
+    property real _mouseU: -1
+    property real _mouseV: -1
+    property real _mouseFade: 0
+
+    Behavior on _mouseFade {
+        NumberAnimation { duration: 180; easing.type: Easing.OutQuad }
+    }
+
+    MouseArea {
+        id: hoverArea
+        anchors.fill: parent
+        hoverEnabled: glass.specEnabled
+        acceptedButtons: Qt.NoButton
+        propagateComposedEvents: true
+        z: 50
+
+        onPositionChanged: (mouse) => {
+            glass._mouseU = mouse.x / Math.max(1, glass.width)
+            glass._mouseV = mouse.y / Math.max(1, glass.height)
+            glass._mouseFade = 1
+        }
+        onEntered: glass._mouseFade = 1
+        onExited: {
+            glass._mouseFade = 0
+            glass._mouseU = -1
+            glass._mouseV = -1
+        }
+    }
+
+    // Track ancestor moves (dragging/relayout) cheaply: 500 ms at rest, 16 ms during bursts.
+    Timer {
+        interval: glass._dirtyBurst ? 16 : 500
+        repeat: true
+        running: !glass.solidMode && glass.active
+            && glass.visible && glass.width > 0 && glass.height > 0
+            && !(glass.desktopWidget && typeof RenderingState !== "undefined" && RenderingState.desktopHidden)
+        onTriggered: glass.updateGeometry()
+    }
+    Component.onCompleted: {
+        updateGeometry()
+        refreshWallpaperCapture()
+    }
+
+    // When feeding a ShaderEffectSource (like WidgetState.desktopBackdrop.glyphSource),
+    // we can sample it directly with zero extra full-screen copy!
+    // When feeding a regular Item (e.g. standalone Image in tests), capture it via wallpaperTex.
+    readonly property bool _directSource: glass.wallpaperItem !== null
+        && glass.wallpaperItem.toString().indexOf("ShaderEffectSource") >= 0
+    readonly property var _effectiveWallpaperTex: glass._directSource ? glass.wallpaperItem : wallpaperTex
+
+    ShaderEffectSource {
+        id: wallpaperTex
+        anchors.fill: parent
+        opacity: 0
+        sourceItem: (glass.solidMode || glass._directSource) ? null : glass.wallpaperItem
+        live: !glass.solidMode && !glass._directSource && glass._animatedWallpaper
+        hideSource: false
+        recursive: false
+        smooth: true
+        mipmap: true
+        textureMirroring: glass.mirrorBackdropY ? ShaderEffectSource.MirrorVertically : ShaderEffectSource.NoMirroring
+        onSourceItemChanged: if (sourceItem !== null) scheduleUpdate()
+        Connections {
+            target: glass
+            function onWidthChanged()  { if (!glass.solidMode && !glass._directSource && !glass._animatedWallpaper && wallpaperTex.sourceItem !== null) wallpaperTex.scheduleUpdate() }
+            function onHeightChanged() { if (!glass.solidMode && !glass._directSource && !glass._animatedWallpaper && wallpaperTex.sourceItem !== null) wallpaperTex.scheduleUpdate() }
+        }
+    }
+
+    readonly property bool _blurActive: !glass.solidMode && glass.blurRadius > 0 && glass.active
+
+    readonly property int _maxBlurIters: glass._animatedWallpaper ? 4 : 6
+    readonly property int _blurIters: {
+        if (!_blurActive) return 0
+        const r = glass.blurRadius
+        let iters
+        if (r <= 2) iters = 1
+        else if (r <= 4) iters = 2
+        else if (r <= 8) iters = 3
+        else if (r <= 16) iters = 4
+        else if (r <= 32) iters = 5
+        else iters = 6
+        return Math.min(iters, _maxBlurIters)
+    }
+
+    readonly property vector2d _uvOff: glass.active
+        ? Qt.vector2d(glass._offX / Math.max(1, glass._sourceW),
+                      glass._offY / Math.max(1, glass._sourceH))
+        : Qt.vector2d(0, 0)
+    readonly property vector2d _uvSc: glass.active
+        ? Qt.vector2d(glass.width  / Math.max(1, glass._sourceW),
+                      glass.height / Math.max(1, glass._sourceH))
+        : Qt.vector2d(1, 1)
+
+    readonly property real _widgetW: Math.max(1, glass.width)
+    readonly property real _widgetH: Math.max(1, glass.height)
+
+    // --- Crop pass ---
+    ShaderEffect {
+        id: cropPass
+        anchors.fill: parent
+        visible: false
+        fragmentShader: Qt.resolvedUrl(glass.shaderDir + "crop.frag.qsb")
+        property variant source: glass._effectiveWallpaperTex
+        property vector2d uvOffset: glass._uvOff
+        property vector2d uvScale: glass._uvSc
+    }
+    ShaderEffectSource {
+        id: cropTex
+        anchors.fill: parent
+        opacity: 0
+        sourceItem: glass._blurActive ? cropPass : null
+        live: glass._chainLive
+        hideSource: true
+        smooth: true
+    }
+
+    // --- Dual Kawase downsample (1..6) ---
+    ShaderEffect {
+        id: down1
+        anchors.fill: parent; visible: false
+        fragmentShader: Qt.resolvedUrl(glass.shaderDir + "kawase_down.frag.qsb")
+        property variant source: cropTex
+        property vector2d halfpixel: Qt.vector2d(0.5 / glass._widgetW, 0.5 / glass._widgetH)
+    }
+    ShaderEffectSource {
+        id: down1Tex; anchors.fill: parent; opacity: 0
+        sourceItem: glass._blurActive && glass.blurAlgorithm === 0 && glass._blurIters >= 1 ? down1 : null
+        live: glass._chainLive; hideSource: true; smooth: true
+        textureSize: Qt.size(Math.max(1, Math.round(glass._widgetW / 2)),
+                             Math.max(1, Math.round(glass._widgetH / 2)))
+    }
+    ShaderEffect {
+        id: down2
+        anchors.fill: parent; visible: false
+        fragmentShader: Qt.resolvedUrl(glass.shaderDir + "kawase_down.frag.qsb")
+        property variant source: down1Tex
+        property vector2d halfpixel: Qt.vector2d(0.5 / Math.max(1, down1Tex.textureSize.width),
+                                                  0.5 / Math.max(1, down1Tex.textureSize.height))
+    }
+    ShaderEffectSource {
+        id: down2Tex; anchors.fill: parent; opacity: 0
+        sourceItem: glass._blurActive && glass.blurAlgorithm === 0 && glass._blurIters >= 2 ? down2 : null
+        live: glass._chainLive; hideSource: true; smooth: true
+        textureSize: Qt.size(Math.max(1, Math.round(glass._widgetW / 4)),
+                             Math.max(1, Math.round(glass._widgetH / 4)))
+    }
+    ShaderEffect {
+        id: down3
+        anchors.fill: parent; visible: false
+        fragmentShader: Qt.resolvedUrl(glass.shaderDir + "kawase_down.frag.qsb")
+        property variant source: down2Tex
+        property vector2d halfpixel: Qt.vector2d(0.5 / Math.max(1, down2Tex.textureSize.width),
+                                                  0.5 / Math.max(1, down2Tex.textureSize.height))
+    }
+    ShaderEffectSource {
+        id: down3Tex; anchors.fill: parent; opacity: 0
+        sourceItem: glass._blurActive && glass.blurAlgorithm === 0 && glass._blurIters >= 3 ? down3 : null
+        live: glass._chainLive; hideSource: true; smooth: true
+        textureSize: Qt.size(Math.max(1, Math.round(glass._widgetW / 8)),
+                             Math.max(1, Math.round(glass._widgetH / 8)))
+    }
+    ShaderEffect {
+        id: down4
+        anchors.fill: parent; visible: false
+        fragmentShader: Qt.resolvedUrl(glass.shaderDir + "kawase_down.frag.qsb")
+        property variant source: down3Tex
+        property vector2d halfpixel: Qt.vector2d(0.5 / Math.max(1, down3Tex.textureSize.width),
+                                                  0.5 / Math.max(1, down3Tex.textureSize.height))
+    }
+    ShaderEffectSource {
+        id: down4Tex; anchors.fill: parent; opacity: 0
+        sourceItem: glass._blurActive && glass.blurAlgorithm === 0 && glass._blurIters >= 4 ? down4 : null
+        live: glass._chainLive; hideSource: true; smooth: true
+        textureSize: Qt.size(Math.max(1, Math.round(glass._widgetW / 16)),
+                             Math.max(1, Math.round(glass._widgetH / 16)))
+    }
+    ShaderEffect {
+        id: down5
+        anchors.fill: parent; visible: false
+        fragmentShader: Qt.resolvedUrl(glass.shaderDir + "kawase_down.frag.qsb")
+        property variant source: down4Tex
+        property vector2d halfpixel: Qt.vector2d(0.5 / Math.max(1, down4Tex.textureSize.width),
+                                                  0.5 / Math.max(1, down4Tex.textureSize.height))
+    }
+    ShaderEffectSource {
+        id: down5Tex; anchors.fill: parent; opacity: 0
+        sourceItem: glass._blurActive && glass.blurAlgorithm === 0 && glass._blurIters >= 5 ? down5 : null
+        live: glass._chainLive; hideSource: true; smooth: true
+        textureSize: Qt.size(Math.max(1, Math.round(glass._widgetW / 32)),
+                             Math.max(1, Math.round(glass._widgetH / 32)))
+    }
+    ShaderEffect {
+        id: down6
+        anchors.fill: parent; visible: false
+        fragmentShader: Qt.resolvedUrl(glass.shaderDir + "kawase_down.frag.qsb")
+        property variant source: down5Tex
+        property vector2d halfpixel: Qt.vector2d(0.5 / Math.max(1, down5Tex.textureSize.width),
+                                                  0.5 / Math.max(1, down5Tex.textureSize.height))
+    }
+    ShaderEffectSource {
+        id: down6Tex; anchors.fill: parent; opacity: 0
+        sourceItem: glass._blurActive && glass.blurAlgorithm === 0 && glass._blurIters >= 6 ? down6 : null
+        live: glass._chainLive; hideSource: true; smooth: true
+        textureSize: Qt.size(Math.max(1, Math.round(glass._widgetW / 64)),
+                             Math.max(1, Math.round(glass._widgetH / 64)))
+    }
+
+    // --- Dual Kawase upsample (6..1) ---
+    ShaderEffect {
+        id: up6
+        anchors.fill: parent; visible: false
+        fragmentShader: Qt.resolvedUrl(glass.shaderDir + "kawase_up.frag.qsb")
+        property variant source: down6Tex
+        property vector2d halfpixel: Qt.vector2d(0.5 / Math.max(1, down5Tex.textureSize.width),
+                                                  0.5 / Math.max(1, down5Tex.textureSize.height))
+    }
+    ShaderEffectSource {
+        id: up6Tex; anchors.fill: parent; opacity: 0
+        sourceItem: glass._blurActive && glass.blurAlgorithm === 0 && glass._blurIters >= 6 ? up6 : null
+        live: glass._chainLive; hideSource: true; smooth: true
+        textureSize: down5Tex.textureSize
+    }
+    ShaderEffect {
+        id: up5
+        anchors.fill: parent; visible: false
+        fragmentShader: Qt.resolvedUrl(glass.shaderDir + "kawase_up.frag.qsb")
+        property variant source: glass._blurIters >= 6 ? up6Tex : down5Tex
+        property vector2d halfpixel: Qt.vector2d(0.5 / Math.max(1, down4Tex.textureSize.width),
+                                                  0.5 / Math.max(1, down4Tex.textureSize.height))
+    }
+    ShaderEffectSource {
+        id: up5Tex; anchors.fill: parent; opacity: 0
+        sourceItem: glass._blurActive && glass.blurAlgorithm === 0 && glass._blurIters >= 5 ? up5 : null
+        live: glass._chainLive; hideSource: true; smooth: true
+        textureSize: down4Tex.textureSize
+    }
+    ShaderEffect {
+        id: up4
+        anchors.fill: parent; visible: false
+        fragmentShader: Qt.resolvedUrl(glass.shaderDir + "kawase_up.frag.qsb")
+        property variant source: glass._blurIters >= 5 ? up5Tex : down4Tex
+        property vector2d halfpixel: Qt.vector2d(0.5 / Math.max(1, down3Tex.textureSize.width),
+                                                  0.5 / Math.max(1, down3Tex.textureSize.height))
+    }
+    ShaderEffectSource {
+        id: up4Tex; anchors.fill: parent; opacity: 0
+        sourceItem: glass._blurActive && glass.blurAlgorithm === 0 && glass._blurIters >= 4 ? up4 : null
+        live: glass._chainLive; hideSource: true; smooth: true
+        textureSize: down3Tex.textureSize
+    }
+    ShaderEffect {
+        id: up3
+        anchors.fill: parent; visible: false
+        fragmentShader: Qt.resolvedUrl(glass.shaderDir + "kawase_up.frag.qsb")
+        property variant source: glass._blurIters >= 4 ? up4Tex : down3Tex
+        property vector2d halfpixel: Qt.vector2d(0.5 / Math.max(1, down2Tex.textureSize.width),
+                                                  0.5 / Math.max(1, down2Tex.textureSize.height))
+    }
+    ShaderEffectSource {
+        id: up3Tex; anchors.fill: parent; opacity: 0
+        sourceItem: glass._blurActive && glass.blurAlgorithm === 0 && glass._blurIters >= 3 ? up3 : null
+        live: glass._chainLive; hideSource: true; smooth: true
+        textureSize: down2Tex.textureSize
+    }
+    ShaderEffect {
+        id: up2
+        anchors.fill: parent; visible: false
+        fragmentShader: Qt.resolvedUrl(glass.shaderDir + "kawase_up.frag.qsb")
+        property variant source: glass._blurIters >= 3 ? up3Tex : down2Tex
+        property vector2d halfpixel: Qt.vector2d(0.5 / Math.max(1, down1Tex.textureSize.width),
+                                                  0.5 / Math.max(1, down1Tex.textureSize.height))
+    }
+    ShaderEffectSource {
+        id: up2Tex; anchors.fill: parent; opacity: 0
+        sourceItem: glass._blurActive && glass.blurAlgorithm === 0 && glass._blurIters >= 2 ? up2 : null
+        live: glass._chainLive; hideSource: true; smooth: true
+        textureSize: down1Tex.textureSize
+    }
+    ShaderEffect {
+        id: up1
+        anchors.fill: parent; visible: false
+        fragmentShader: Qt.resolvedUrl(glass.shaderDir + "kawase_up.frag.qsb")
+        property variant source: glass._blurIters >= 2 ? up2Tex : down1Tex
+        property vector2d halfpixel: Qt.vector2d(0.5 / glass._widgetW, 0.5 / glass._widgetH)
+    }
+    ShaderEffectSource {
+        id: up1Tex; anchors.fill: parent; opacity: 0
+        sourceItem: glass._blurActive && glass.blurAlgorithm === 0 ? up1 : null
+        live: glass._chainLive; hideSource: true; smooth: true
+        textureSize: Qt.size(Math.round(glass._widgetW), Math.round(glass._widgetH))
+    }
+
+    // --- Gaussian quality blur ---
+    readonly property size _gaussHalfSize: Qt.size(
+        Math.max(1, Math.round(glass._widgetW / 2)),
+        Math.max(1, Math.round(glass._widgetH / 2)))
+
+    ShaderEffect {
+        id: gaussianDown
+        anchors.fill: parent; visible: false
+        fragmentShader: Qt.resolvedUrl(glass.shaderDir + "kawase_down.frag.qsb")
+        property variant source: cropTex
+        property vector2d halfpixel: Qt.vector2d(0.5 / glass._widgetW, 0.5 / glass._widgetH)
+    }
+    ShaderEffectSource {
+        id: gaussianDownTex; anchors.fill: parent; opacity: 0
+        sourceItem: glass._blurActive && glass.blurAlgorithm === 1 ? gaussianDown : null
+        live: glass._chainLive; hideSource: true; smooth: true
+        textureSize: glass._gaussHalfSize
+    }
+    ShaderEffect {
+        id: gaussianH
+        anchors.fill: parent; visible: false
+        fragmentShader: Qt.resolvedUrl(glass.shaderDir + "blur_h.frag.qsb")
+        property variant source: gaussianDownTex
+        property real radiusPx: glass.blurRadius * 0.5
+        property vector2d sourceSizePx: Qt.vector2d(glass._gaussHalfSize.width, glass._gaussHalfSize.height)
+    }
+    ShaderEffectSource {
+        id: gaussianHTex; anchors.fill: parent; opacity: 0
+        sourceItem: glass._blurActive && glass.blurAlgorithm === 1 ? gaussianH : null
+        live: glass._chainLive; hideSource: true; smooth: true
+        textureSize: glass._gaussHalfSize
+    }
+    ShaderEffect {
+        id: gaussianV
+        anchors.fill: parent; visible: false
+        fragmentShader: Qt.resolvedUrl(glass.shaderDir + "blur_v.frag.qsb")
+        property variant source: gaussianHTex
+        property real radiusPx: glass.blurRadius * 0.5
+        property vector2d sourceSizePx: Qt.vector2d(glass._gaussHalfSize.width, glass._gaussHalfSize.height)
+    }
+    ShaderEffectSource {
+        id: gaussianVTex; anchors.fill: parent; opacity: 0
+        sourceItem: glass._blurActive && glass.blurAlgorithm === 1 ? gaussianV : null
+        live: glass._chainLive; hideSource: true; smooth: true
+        textureSize: glass._gaussHalfSize
+    }
+
+    // --- Final liquid-glass shader ---
+    ShaderEffect {
+        id: glassShader
+        anchors.fill: parent
+        visible: glass.solidMode || glass.active
+        fragmentShader: Qt.resolvedUrl(glass.shaderDir + "liquidglass.frag.qsb")
+
+        property variant backdrop: glass._blurActive
+            ? (glass.blurAlgorithm === 1 ? gaussianVTex : up1Tex)
+            : glass._effectiveWallpaperTex
+        property size size: Qt.size(glass._widgetW, glass._widgetH)
+        property real radius: glass.radius
+        property real roundness: glass.roundness
+        property real refractThickness: glass.solidMode ? 0.0 : glass.refractThickness
+        property real refractIOR: glass.refractIOR
+        property real refractScale: glass.solidMode ? 0.0 : glass.refractScale
+        property real chromaStrength: glass.solidMode ? 0.0 : glass.chromaStrength
+        property vector4d tint: glass.solidMode
+            ? Qt.vector4d(glass.solidColor.r, glass.solidColor.g, glass.solidColor.b, 1.0)
+            : Qt.vector4d(glass.tint.r, glass.tint.g, glass.tint.b, glass.tintAlpha)
+        property vector4d tintBottom: glass.solidMode && glass.solidColorBottom.a > 0
+            ? Qt.vector4d(glass.solidColorBottom.r, glass.solidColorBottom.g, glass.solidColorBottom.b, 1.0)
+            : Qt.vector4d(0, 0, 0, 0)
+
+        property vector2d mousePos: Qt.vector2d(glass._mouseU, glass._mouseV)
+        property real mouseFade: glass._mouseFade
+        property real specStrength: glass.specEnabled ? glass.specStrength : 0.0
+        property vector4d overlayDarken: glass.overlayDarken
+
+        property vector2d uvOffset: glass._blurActive
+            ? Qt.vector2d(0, 0) : glass._uvOff
+        property vector2d uvScale: glass._blurActive
+            ? Qt.vector2d(1, 1) : glass._uvSc
+    }
+
+    // Fallback only when glass mode has no wallpaper backdrop available.
+    Rectangle {
+        id: fallback
+        anchors.fill: parent
+        visible: !glass.solidMode && !glass.active
+        color: glass.tint
+        opacity: glass.fallbackOpacity
+        radius: Math.min(glass.radius, Math.min(width, height) / 2)
+    }
+}

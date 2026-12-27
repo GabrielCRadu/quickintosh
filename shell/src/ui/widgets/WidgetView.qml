@@ -16,6 +16,7 @@ Item {
         widgetData: root.widgetData
         themed: Theme.themed(root)
     }
+    readonly property bool ownGlass: root.appearance.resolved.type.startsWith("lg_")
     readonly property bool galleryPreview:root.widgetData.id==='preview'
     readonly property bool muted:root.appearance.muted && !root.galleryPreview
     readonly property real rasterDpr:Math.max(1,QsWindow.window?.screen?.devicePixelRatio || 1)
@@ -33,14 +34,14 @@ Item {
 
     Loader {
         anchors.fill: parent
-        active: root.appearance.colored
+        active: !root.ownGlass && root.appearance.colored
         sourceComponent: WidgetColorSurface { dataItem:root.widgetData; kind:root.appearance.resolved.type }
     }
 
     BoxGlass {
         trackingPaused:root.interactionPaused
         anchors.fill: parent
-        visible:root.appearance.material==="glass"
+        visible:!root.ownGlass && root.appearance.material==="glass"
         radius: 22
         color: "#59101014"
         light: "#60ffffff"
@@ -49,7 +50,7 @@ Item {
 
     Rectangle {
         anchors.fill: parent
-        visible:root.appearance.material==="solid"
+        visible:!root.ownGlass && root.appearance.material==="solid"
         radius: 22
         color:root.appearance.fill
         border.width: 1
