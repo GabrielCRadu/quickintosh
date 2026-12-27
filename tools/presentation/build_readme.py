@@ -102,15 +102,21 @@ def installation(lang, docs, icons):
 CREDITS = {
     'en': ('Credits and licenses', '''The desktop takes visual cues from macOS Tahoe, Liquid Glass and Dynamic Island.
 
+Quickintosh builds on code from [Lickintosh](https://github.com/kelian-4/lickintosh) by Kelian. The music widget, installer and lock screen also include adaptations from [MacShell](https://github.com/0-ss/MacShell) by Rickky.
+
 Quickintosh is an independent Linux project. Apple Inc. does not develop, sponsor or endorse it. Apple and macOS are [trademarks of Apple Inc.]({trademarks}). The [Quickintosh license]({base}LICENSE) does not grant rights to Apple’s fonts, icons or other artwork.
 
 [Third-party licenses]({base}THIRD_PARTY.md)'''),
     'pt': ('Créditos e licenças', '''O visual do desktop se inspira no macOS Tahoe, no Liquid Glass e na Dynamic Island.
 
+O Quickintosh usa código do [Lickintosh](https://github.com/kelian-4/lickintosh), de Kelian. O widget de música, o instalador e a tela de bloqueio também incluem adaptações do [MacShell](https://github.com/0-ss/MacShell), de Rickky.
+
 O Quickintosh é um projeto independente para Linux, sem vínculo, patrocínio ou endosso da Apple Inc. Apple e macOS são [marcas da Apple Inc.]({trademarks}). A [licença do Quickintosh]({base}LICENSE) não concede direitos sobre fontes, ícones ou outras obras da Apple.
 
 [Licenças de terceiros]({base}THIRD_PARTY.md)'''),
     'es': ('Créditos y licencias', '''El diseño del escritorio se inspira en macOS Tahoe, Liquid Glass y Dynamic Island.
+
+Quickintosh usa código de [Lickintosh](https://github.com/kelian-4/lickintosh), de Kelian. El widget de música, el instalador y la pantalla de bloqueo también incluyen adaptaciones de [MacShell](https://github.com/0-ss/MacShell), de Rickky.
 
 Quickintosh es un proyecto independiente para Linux, sin afiliación, patrocinio ni respaldo de Apple Inc. Apple y macOS son [marcas de Apple Inc.]({trademarks}). La [licencia de Quickintosh]({base}LICENSE) no concede derechos sobre fuentes, iconos ni otras obras de Apple.
 

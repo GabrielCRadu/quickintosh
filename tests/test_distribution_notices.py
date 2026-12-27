@@ -17,7 +17,10 @@ class DistributionNotices(unittest.TestCase):
         for name in ("README.md", "docs/presentation/en.md", "docs/presentation/pt.md",
                      "docs/presentation/es.md"):
             path = ROOT / name
-            links = re.findall(r"\]\(([^)]*THIRD_PARTY\.md)\)", path.read_text())
+            page = path.read_text()
+            for project in ("kelian-4/lickintosh", "0-ss/MacShell"):
+                self.assertIn(f"](https://github.com/{project})", page, name)
+            links = re.findall(r"\]\(([^)]*THIRD_PARTY\.md)\)", page)
             self.assertIn(ROOT / "THIRD_PARTY.md", [(path.parent / link).resolve() for link in links])
         notice = (ROOT / "THIRD_PARTY.md").read_text()
         for link in re.findall(r"\]\(([^)]+)\)", notice):

@@ -123,6 +123,8 @@ curl -fsSL https://quickintosh.github.io/install.sh | bash -s -- --uninstall
 
 The desktop takes visual cues from macOS Tahoe, Liquid Glass and Dynamic Island.
 
+Quickintosh builds on code from [Lickintosh](https://github.com/kelian-4/lickintosh) by Kelian. The music widget, installer and lock screen also include adaptations from [MacShell](https://github.com/0-ss/MacShell) by Rickky.
+
 Quickintosh is an independent Linux project. Apple Inc. does not develop, sponsor or endorse it. Apple and macOS are [trademarks of Apple Inc.](https://www.apple.com/legal/intellectual-property/trademark/appletmlist.html). The [Quickintosh license](../../LICENSE) does not grant rights to Apple’s fonts, icons or other artwork.
 
 [Third-party licenses](../../THIRD_PARTY.md)

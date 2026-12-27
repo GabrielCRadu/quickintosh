@@ -147,6 +147,16 @@ class Gallery(unittest.TestCase):
         with self.assertRaises(ValueError):
             self.refresh()
 
+    def test_distribution_icons(self):
+        from PIL import Image
+
+        icons = gallery.ROOT / 'docs/presentation/icons'
+        for systems in build_readme.DISTRIBUTIONS.values():
+            for key, name in systems:
+                with self.subTest(distribution=name), Image.open(icons / (key + '.png')) as image:
+                    self.assertEqual((image.format, image.size, image.mode), ('PNG', (180, 180), 'RGBA'))
+                    image.verify()
+
     def test_generator_preserves_gallery_even_on_rebuild(self):
         for name, lang in gallery.PAGES.items():
             main = name == 'README.md'
