@@ -24,7 +24,7 @@ WidgetBase {
     readonly property bool isSolidMode: themeStyle === "light" || themeStyle === "dark"
     readonly property bool isLight: host.look ? host.look.light : false
     readonly property color glassTint: (host.isGlass && host.isLight) ? "#ffffff" : "#000000"
-    readonly property color fgColor: (host.isGlass && host.isLight) ? "#1A1B1E" : "#ffffff"
+    readonly property color fgColor: host.isLight ? "#1A1B1E" : "#ffffff"
     readonly property color solidBgColor: host.isLight ? "#ffffff" : "#1A1B1E"
     readonly property color countdownColor: (host.isGlass && !host.isLight) ? "#ffffff" : "#FF8B00"
     readonly property color actionGreenBg: host.isGlass ? "#00A832" : Qt.rgba(0, 0.659, 0.196, 0.18)
@@ -173,6 +173,8 @@ WidgetBase {
                     MouseArea {
                         id: pMouse; anchors.fill: parent; cursorShape: Qt.PointingHandCursor
                         onClicked: {
+                            minPicker.setIndex(modelData.mins)
+                            secPicker.setIndex(0)
                             host.selectedMinutes = modelData.mins; host.selectedSeconds = 0
                             if (host.hasTimerSvc) TimerState.start(modelData.mins * 60 * 1000)
                         }
@@ -188,53 +190,49 @@ WidgetBase {
         width: host.isWide ? host.height : host.width
         anchors { top: parent.top; right: parent.right; bottom: parent.bottom }
 
-        // IDLE picker
-        Row {
-            anchors.horizontalCenter: parent.horizontalCenter
-            anchors.top: parent.top
-            anchors.bottom: btnRow.top
-            anchors.topMargin: Math.round(host.minSide * 0.12)
-            spacing: Math.round(host.minSide * 0.08)
+        // IDLE inertia cylinder pickers (matching reference CylinderPicker)
+        Item {
+            id: pickerArea
+            anchors { top: parent.top; left: parent.left; right: parent.right; bottom: btnRow.top }
             visible: host.timerPhase === 0
+            opacity: host.timerPhase === 0 ? 1.0 : 0.0
+            Behavior on opacity { NumberAnimation { duration: 180 } }
 
-            Column {
-                anchors.verticalCenter: parent.verticalCenter; spacing: 2
-                Text {
-                    anchors.horizontalCenter: parent.horizontalCenter
-                    text: String(host.selectedMinutes).padStart(2, "0")
-                    color: host.fgColor; font.family: host.fontName
-                    font.pixelSize: Math.max(18, Math.round(host.minSide * 0.22))
-                    font.features: ({ "tnum": 1 })
+            Row {
+                anchors.centerIn: parent
+                anchors.horizontalCenterOffset: -Math.round(host.minSide * 0.04)
+                spacing: host.minSide * 0.12
+
+                LgCylinderPicker {
+                    id: minPicker
+                    count: 100
+                    label: "min"
+                    fontFamily: host.fontName
+                    labelFontFamily: host.fontName
+                    textColor: host.fgColor
+                    separatorColor: host.fgColor
+                    fontWeight: host.hasUserFont ? Font.Medium : Font.Normal
+                    fontSizeScale: 0.82
+                    height: Math.max(90, pickerArea.height * 0.86)
+                    width: Math.max(42, host.minSide * 0.22)
+                    Component.onCompleted: setIndex(host.selectedMinutes)
+                    onCurrentIndexChanged: host.selectedMinutes = currentIndex
                 }
-                Text { anchors.horizontalCenter: parent.horizontalCenter; text: "min"; color: host.fgColor; opacity: 0.55; font.family: host.fontName; font.pixelSize: Math.max(9, Math.round(host.minSide * 0.075)) }
-                MouseArea {
-                    width: Math.max(36, host.minSide * 0.24); height: 22
-                    cursorShape: Qt.PointingHandCursor
-                    onWheel: (w) => { host.selectedMinutes = Math.max(0, Math.min(99, host.selectedMinutes + (w.angleDelta.y > 0 ? 1 : -1))) }
-                    onClicked: host.selectedMinutes = (host.selectedMinutes + 1) % 100
-                }
-            }
-            Text {
-                anchors.verticalCenter: parent.verticalCenter
-                anchors.verticalCenterOffset: -Math.round(host.minSide * 0.06)
-                text: ":"; color: host.fgColor; opacity: 0.45
-                font.family: host.fontName; font.pixelSize: Math.max(18, Math.round(host.minSide * 0.20))
-            }
-            Column {
-                anchors.verticalCenter: parent.verticalCenter; spacing: 2
-                Text {
-                    anchors.horizontalCenter: parent.horizontalCenter
-                    text: String(host.selectedSeconds).padStart(2, "0")
-                    color: host.fgColor; font.family: host.fontName
-                    font.pixelSize: Math.max(18, Math.round(host.minSide * 0.22))
-                    font.features: ({ "tnum": 1 })
-                }
-                Text { anchors.horizontalCenter: parent.horizontalCenter; text: "sec"; color: host.fgColor; opacity: 0.55; font.family: host.fontName; font.pixelSize: Math.max(9, Math.round(host.minSide * 0.075)) }
-                MouseArea {
-                    width: Math.max(36, host.minSide * 0.24); height: 22
-                    cursorShape: Qt.PointingHandCursor
-                    onWheel: (w) => { host.selectedSeconds = Math.max(0, Math.min(59, host.selectedSeconds + (w.angleDelta.y > 0 ? 5 : -5))) }
-                    onClicked: host.selectedSeconds = (host.selectedSeconds + 5) % 60
+
+                LgCylinderPicker {
+                    id: secPicker
+                    count: 60
+                    label: "sec"
+                    fontFamily: host.fontName
+                    labelFontFamily: host.fontName
+                    textColor: host.fgColor
+                    separatorColor: host.fgColor
+                    fontWeight: host.hasUserFont ? Font.Medium : Font.Normal
+                    fontSizeScale: 0.82
+                    height: Math.max(90, pickerArea.height * 0.86)
+                    width: Math.max(42, host.minSide * 0.22)
+                    Component.onCompleted: setIndex(host.selectedSeconds)
+                    onCurrentIndexChanged: host.selectedSeconds = currentIndex
                 }
             }
         }
