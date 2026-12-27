@@ -131,12 +131,11 @@ WidgetBase {
     onCurrentPhotoChanged: photoSrc.show(host.currentPhoto)
     Component.onCompleted: photoSrc.show(host.currentPhoto)
 
-    Rectangle {
+    LgSquircleMask {
         id: photoMask
         anchors.fill: parent
-        visible: false
-        radius: Math.min(glass.radius, Math.min(width, height) * 0.24)
-        layer.enabled: true
+        cornerRadius: glass.radius
+        roundness: glass.roundness
     }
 
     MultiEffect {
