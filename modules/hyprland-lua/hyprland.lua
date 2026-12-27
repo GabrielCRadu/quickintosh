@@ -27,11 +27,12 @@ hl.monitor({
     scale    = "auto",
 })
 
+local keyboard = dofile(os.getenv("HOME") .. "/.config/hypr/keyboard-layout.lua")()
 hl.config({
     input = {
-        kb_layout = "us",
-        kb_variant = "intl",
-        kb_options = "compose:menu",
+        kb_layout = keyboard.layout,
+        kb_variant = keyboard.variant,
+        kb_options = keyboard.options,
         follow_mouse = 1,
         -- With hover focus, only entering another window moves the focus. Otherwise the next
         -- pointer movement would undo a choice made in the Dock or the switcher.

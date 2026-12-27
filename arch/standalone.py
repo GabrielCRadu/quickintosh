@@ -86,7 +86,7 @@ def validate(bundle, graphics):
     for name in ['polkit-gnome-authentication-agent-1','xdg-desktop-portal-hyprland']:
         if not any(os.access(runtime/d/name, os.X_OK) for d in ('libexec','lib')):
             missing.append(name)
-    for name in ('hypr/hyprland.lua','hypr/cursor-locate.lua','hypr/remember-floating.lua',
+    for name in ('hypr/hyprland.lua','hypr/cursor-locate.lua','hypr/remember-floating.lua','hypr/keyboard-layout.lua',
                  'runtime/share/xdg-desktop-portal/portals/hyprland.portal',
                  'runtime/share/xdg-desktop-portal/portals/quickintosh-finder.portal',
                  'finder-theme/lib/theme-live.so', 'shell/rosa/guard.py',
