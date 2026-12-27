@@ -75,7 +75,8 @@ class OffscreenScales(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
             (root/'Quickshell').mkdir()
-            (root/'Quickshell/qmldir').write_text('module Quickshell\nSingleton Singleton.qml\n')
+            (root/'Quickshell/qmldir').write_text('module Quickshell\nSingleton Singleton.qml\nsingleton Quickshell Quickshell.qml\n')
+            (root/'Quickshell/Quickshell.qml').write_text('pragma Singleton\nimport QtQuick\nQtObject { function env(name) { return Qt.application.arguments.includes(name + "=1") ? "1" : "" } }\n')
             (root/'Quickshell/Singleton.qml').write_text('import QtQuick\nQtObject {}\n')
             services = root/'qs/services'
             services.mkdir(parents=True)
@@ -102,8 +103,9 @@ Window {
 ''')
             env = {k: v for k, v in os.environ.items() if k not in ('DISPLAY', 'WAYLAND_DISPLAY', 'QT_SCALE_FACTOR')}
             env.update(QT_QPA_PLATFORM='offscreen', QT_FORCE_STDERR_LOGGING='1', HOME=tmp, XDG_RUNTIME_DIR=tmp)
-            for scale, expected in [('1', 'native'), ('1.2', 'qt'), ('1.25', 'qt'), ('1.5', 'qt'), ('2', 'native')]:
-                result = subprocess.run([RUNNER, '-I', tmp, str(root/'main.qml')], env=dict(env, QT_SCALE_FACTOR=scale),
+            # The last one is what a user with wrong letters at 100% may choose (#14).
+            for scale, expected, *chosen in [('1', 'native'), ('1.2', 'qt'), ('1.25', 'qt'), ('1.5', 'qt'), ('2', 'native'), ('1', 'qt', 'QUICKINTOSH_SAFE_TEXT=1')]:
+                result = subprocess.run([RUNNER, '-I', tmp, str(root/'main.qml'), *(['--', *chosen] if chosen else [])], env=dict(env, QT_SCALE_FACTOR=scale),
                                         text=True, capture_output=True, timeout=30)
                 found = re.findall(r'RENDER (\w+)', result.stderr + result.stdout)
                 self.assertEqual(found, [expected], (scale, result.stdout + result.stderr))
