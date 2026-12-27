@@ -20,10 +20,15 @@ Scope {
  property var selectedHistory:null
  property var history:[]
  property bool historyShown:false
- property bool historyOverlay:false
  function toggleHistory(){
-  if(window.narrow)historyOverlay=!historyOverlay
-  else historyShown=!historyShown
+  // A manual resize can hide a requested sidebar. Reopen it on the next click.
+  const opening=window.sidebarWidth===0
+  const targetWidth=opening ? window.width+280 : window.width-window.sidebarWidth
+  historyShown=opening
+  if(windowControls.hyprlandSession && window.backingWindowVisible){
+   windowSizeDelay.stop()
+   windowControls.resize(targetWidth,window.height)
+  }
  }
  property bool converting:false
  property bool second:false
@@ -44,8 +49,8 @@ Scope {
  function tr(value){return I18n.tr(value)}
  function open(){const wasOpen=opened,restoring=windowControls.restore();opened=true;Qt.callLater(()=>keyboard.forceActiveFocus());if(wasOpen && !restoring)windowControls.focusWindow()}
  function send(data){if(!ready){pending=pending.concat([data]);return}worker.write(JSON.stringify(data)+'\n')}
- function key(value){historyOverlay=false;send({action:'key',key:value})}
- function changeMode(mode){historyOverlay=false;converting=false;send({action:'mode',mode:mode});modeMenu.close();Qt.callLater(()=>keyboard.forceActiveFocus())}
+ function key(value){send({action:'key',key:value})}
+ function changeMode(mode){converting=false;send({action:'mode',mode:mode});modeMenu.close();Qt.callLater(()=>keyboard.forceActiveFocus())}
  function copy(value){copyProcess.command=['wl-copy','--',String(value)];copyProcess.running=true}
  function unitChanged(){conversionDelay.restart()}
  function refreshConversion(){
@@ -211,11 +216,7 @@ Scope {
   visible:app.opened
   title:'Quickintosh Calculator'
   color:'transparent'
-  readonly property bool narrow:width<550
-  readonly property int dockWidth:!narrow && app.historyShown ? Math.min(280,width-330):0
-  readonly property bool overlay:narrow && app.historyOverlay
-  readonly property int sidebarWidth:overlay ? width:dockWidth
-  onNarrowChanged:if(!narrow && app.historyOverlay){app.historyOverlay=false;app.historyShown=true}
+  readonly property int sidebarWidth:app.historyShown && width>=550 ? Math.min(280,width-330):0
   readonly property int mainWidth:app.state.mode==='notes' ? 640:app.state.mode==='scientific' ? 770:app.state.mode==='programmer' ? 590:330
   readonly property int preferredWidth:mainWidth+(app.historyShown ? 280:0)
   readonly property int preferredHeight:app.state.mode==='notes' ? 570:app.state.mode==='programmer' ? 680:app.converting ? 720:app.state.rpn ? 650:570
@@ -267,7 +268,6 @@ Scope {
     border.width:1;border.color:app.light ? '#19000000':'#20ffffff'
    }
    border.width:1;border.color:app.light ? '#50000000':'#55ffffff'
-   Shortcut { sequence:'Escape';enabled:window.overlay && !clearHistoryDialog.visible && !modeMenu.visible;onActivated:app.historyOverlay=false }
    Item {
     id:keyboard;anchors.fill:parent;focus:true
     Keys.onPressed:event=>{
@@ -281,7 +281,7 @@ Scope {
      if(ctrl && [Qt.Key_1,Qt.Key_2,Qt.Key_3].includes(event.key)){app.changeMode(['basic','scientific','programmer'][event.key-Qt.Key_1]);event.accepted=true;return}
      if(ctrl && alt && event.key===Qt.Key_C){app.converting=!app.converting;event.accepted=true;return}
      if(ctrl && alt && event.key===Qt.Key_M){app.changeMode('notes');event.accepted=true;return}
-     if(event.key===Qt.Key_Escape){if(window.overlay)app.historyOverlay=false;else app.key('AC');event.accepted=true;return}
+     if(event.key===Qt.Key_Escape){app.key('AC');event.accepted=true;return}
      if(event.key===Qt.Key_Backspace || event.key===Qt.Key_Delete){app.key('⌫');event.accepted=true;return}
      if(event.key===Qt.Key_Return || event.key===Qt.Key_Enter){app.key('=');event.accepted=true;return}
      const t=event.text
@@ -316,7 +316,7 @@ Scope {
      Accessible.name:app.tr('Clear history')
      onClicked:clearHistoryDialog.open()
     }
-    ToolbarButton{id:historyButton;anchors.left:parent.left;anchors.leftMargin:window.overlay ? window.width-102:Math.max(94,window.dockWidth-56);artwork:'layout';fallback:'view_sidebar';Accessible.name:app.tr('Show History');onClicked:app.toggleHistory()}
+    ToolbarButton{id:historyButton;anchors.left:parent.left;anchors.leftMargin:Math.max(94,window.sidebarWidth-56);artwork:'layout';fallback:'view_sidebar';Accessible.name:app.tr('Show History');onClicked:app.toggleHistory()}
     ToolbarButton{anchors.right:parent.right;anchors.rightMargin:14;artwork:'calculator';fallback:'calculate';Accessible.name:app.tr('Calculator');onClicked:modeMenu.open()}
    }
    Item {
@@ -339,19 +339,19 @@ Scope {
        Text{width:parent.width;text:app.formatted(modelData.result);elide:Text.ElideLeft;color:app.ink;font.family:'SF Pro Display';font.pixelSize:21}
       }
       Rectangle{anchors{left:parent.left;right:parent.right;bottom:parent.bottom}height:1;color:app.light ? '#15000000':'#18ffffff'}
-      MouseArea{id:historyMouse;anchors.fill:parent;hoverEnabled:true;acceptedButtons:Qt.LeftButton|Qt.RightButton;onClicked:event=>{if(event.button===Qt.RightButton){app.selectedHistory=modelData;historyContext.popup()}else{app.send({action:'restore',expression:modelData.expression});app.historyOverlay=false;keyboard.forceActiveFocus()}}}
+      MouseArea{id:historyMouse;anchors.fill:parent;hoverEnabled:true;acceptedButtons:Qt.LeftButton|Qt.RightButton;onClicked:event=>{if(event.button===Qt.RightButton){app.selectedHistory=modelData;historyContext.popup()}else{app.send({action:'restore',expression:modelData.expression});keyboard.forceActiveFocus()}}}
      }
      ScrollIndicator.vertical:ScrollIndicator{}
     }
    }
    Flickable {
-    id:main;anchors{left:parent.left;leftMargin:window.dockWidth;right:parent.right;top:titlebar.bottom;bottom:parent.bottom}
+    id:main;anchors{left:parent.left;leftMargin:window.sidebarWidth;right:parent.right;top:titlebar.bottom;bottom:parent.bottom}
     clip:true
     contentWidth:width
     contentHeight:Math.max(height,display.height+pad.height+pad.insets)
     boundsBehavior:Flickable.StopAtBounds
     ScrollIndicator.vertical:ScrollIndicator{}
-    visible:!window.overlay && app.state.mode!=='notes'
+    visible:app.state.mode!=='notes'
     // At 360 px the 300 px viewport fits 54 px of display, five 44 px rows,
     // four 4 px gaps and 10 px of padding. Extra modes retain scrolling.
     readonly property bool basic:app.state.mode==='basic' && !app.converting && !app.state.rpn
@@ -441,14 +441,14 @@ Scope {
     Text{x:18;y:main.compact>0 ? display.height-18:display.height+3;visible:app.state.memory!=='0' || (!app.state.degrees && app.state.mode==='scientific');text:(app.state.memory!=='0' ? 'M  ':'')+(!app.state.degrees ? 'Rad':'');color:app.secondaryInk;font.family:'SF Pro Text';font.pixelSize:11}
    }
    ColumnLayout {
-    visible:!window.overlay && app.state.mode==='notes';anchors{left:parent.left;right:parent.right;top:titlebar.bottom;bottom:parent.bottom;margins:20;leftMargin:window.dockWidth+20}spacing:12
+    visible:app.state.mode==='notes';anchors{left:parent.left;right:parent.right;top:titlebar.bottom;bottom:parent.bottom;margins:20;leftMargin:window.sidebarWidth+20}spacing:12
     Text{text:app.tr('Math Notes');font.family:'SF Pro Display';font.pixelSize:25;font.weight:Font.DemiBold;color:app.ink}
     Text{Layout.fillWidth:true;wrapMode:Text.WordWrap;text:app.tr('Write expressions or define variables, one per line.');font.family:'SF Pro Text';font.pixelSize:12;color:app.secondaryInk}
     RowLayout{Layout.fillWidth:true;Layout.fillHeight:true;spacing:14
      ScrollView{Layout.fillWidth:true;Layout.fillHeight:true
       TextArea{id:notes;text:app.state.notes || '';font.family:'SF Mono';font.pixelSize:17;color:app.ink;selectByMouse:true;placeholderTextColor:app.secondaryInk;wrapMode:TextEdit.NoWrap;placeholderText:'coffee = 12\npeople = 4\ncoffee * people\n(2 + 3) * 4';background:Rectangle{radius:12;color:'#0cffffff'}onTextChanged:if(activeFocus)notesDelay.restart()}
      }
-     ScrollView{Layout.preferredWidth:Math.min(170,Math.max(72,window.width-window.dockWidth-54)*.3);Layout.fillHeight:true
+     ScrollView{Layout.preferredWidth:Math.min(170,Math.max(72,window.width-window.sidebarWidth-54)*.3);Layout.fillHeight:true
       Text{text:app.noteResults.join('\n');font.family:'SF Mono';font.pixelSize:17;color:'#ffbb52';lineHeight:1.2}
      }
     }
