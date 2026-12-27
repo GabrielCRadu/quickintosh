@@ -78,8 +78,7 @@ before('toolbar', 'G_DEFINE_TYPE (NautilusToolbar,', '#include "qi-picture.h"')
 with open('src/nautilus-toolbar.c', 'a') as stream:
     stream.write('\n#include "qi-toolbar.inc"\n')
 before('files-view', 'const GActionEntry view_entries[] =', '#include "qi-gallery.inc"')
-before('files-view', '    { .name = "qi-file",', '''    { .name = "qi-add-album", .activate = qi_album_selection },
-    { .name = "qi-mode", .activate = qi_mode, .parameter_type = "s" },
+before('files-view', '    { .name = "qi-file",', '''    { .name = "qi-mode", .activate = qi_mode, .parameter_type = "s" },
 ''')
 before('files-view', '    /* Prepare empty page for reuse.', '    qi_leave_gallery (self);')
 replace('files-view', 'mode == NAUTILUS_MODE_BROWSE &&\n                                 app_info_mailto != NULL);',
@@ -109,8 +108,6 @@ before('files-view', '    g_signal_emit (self, signals[END_LOADING], 0, all_file
        '    if (all_files_seen) qi_loaded (self);')
 before('files-view', '    /* To make search feel fast and smooth as if it were filtering the current',
        """    if (directory != self->directory && g_object_get_data (G_OBJECT (self), "qi-gallery")) {
-        QiGallery *gallery = g_object_get_data (G_OBJECT (self), "qi-gallery");
-        self->show_hidden_files = gallery->initial_hidden;
         qi_leave_gallery (self);
     }""")
 
@@ -121,7 +118,7 @@ static gboolean
 qi_media_cell (NautilusGridCell *cell)
 {
     NautilusListBase *view = nautilus_view_cell_get_view (NAUTILUS_VIEW_CELL (cell));
-    return view && !g_object_get_data (G_OBJECT (view), "qi-folders") && g_object_get_data (G_OBJECT (view), "qi-size");
+    return view && g_object_get_data (G_OBJECT (view), "qi-size");
 }''')
 before('grid-cell', '    width = EMBLEMS_BOX_WIDTH + icon_size + EMBLEMS_BOX_WIDTH;', '''
     if (qi_media_cell (self)) {
@@ -150,23 +147,7 @@ before('window','    qi_toolbar_install (NAUTILUS_TOOLBAR (window->toolbar),',
        '''    g_object_set_data (G_OBJECT (window), "qi-toolbar", window->toolbar);
     GtkWidget *places = GTK_WIDGET (window->places_sidebar);
     g_object_set_data (G_OBJECT (window), "qi-split", window->split_view);
-    AdwToolbarView *sidebar = ADW_TOOLBAR_VIEW (adw_overlay_split_view_get_sidebar (ADW_OVERLAY_SPLIT_VIEW (window->split_view)));
-    GtkWidget *stack = gtk_stack_new ();
-    gtk_stack_set_hhomogeneous (GTK_STACK (stack), FALSE);
-    gtk_stack_set_vhomogeneous (GTK_STACK (stack), FALSE);
-    g_object_ref (places);
-    adw_toolbar_view_set_content (sidebar, NULL);
-    GtkWidget *native = gtk_box_new (GTK_ORIENTATION_VERTICAL, 0);
-    gtk_widget_set_vexpand (places, TRUE);
-    gtk_box_append (GTK_BOX (native), places);
-    GtkWidget *back = gtk_button_new_with_label (_("Back"));
-    gtk_widget_add_css_class (back, "flat");
-    gtk_box_append (GTK_BOX (native), back);
-    g_object_set_data (G_OBJECT (stack), "qi-back", back);
-    gtk_stack_add_named (GTK_STACK (stack), native, "places");
-    g_object_unref (places);
-    adw_toolbar_view_set_content (sidebar, stack);
-    g_object_set_data (G_OBJECT (window), "qi-places", stack);''')
+    g_object_set_data (G_OBJECT (window), "qi-places", places);''')
 before('files-view', '    /* Network view actions */', '    qi_selection_tools (self);')
 
 # Keep the heading current even when a tab changes location without switching view.

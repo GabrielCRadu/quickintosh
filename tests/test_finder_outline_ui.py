@@ -6,7 +6,7 @@ from PIL import Image
 def main():
  p=argparse.ArgumentParser(description=__doc__)
  for key in ['environment','bundle','output']:p.add_argument('--'+key,type=Path,required=True)
- p.add_argument('--scale',type=float,choices=[1,1.25,1.5],default=1);p.add_argument('--stylesheet',type=Path);p.add_argument('--pointer',type=Path,required=True)
+ p.add_argument('--scale',type=float,choices=[1,1.25,1.5,2],default=1);p.add_argument('--stylesheet',type=Path);p.add_argument('--pointer',type=Path,required=True)
  a=p.parse_args();out=a.output;out.mkdir(parents=True,exist_ok=True);repo=Path(__file__).resolve().parents[1];e=dict(os.environ,**json.loads(a.environment.read_text()));assert e['XDG_RUNTIME_DIR'].startswith('/tmp/qi-i-')
  for key in ['QT_SCALE_FACTOR','GDK_SCALE','GDK_DPI_SCALE','DISPLAY']:e.pop(key,None)
  probe=out/'layout-probe.so';flags=shlex.split(subprocess.check_output(['pkg-config','--cflags','gtk4'],text=True));subprocess.run(['cc','-shared','-fPIC','-O2',*flags,str(repo/'tests/fixtures/finder-layout.c'),'-o',str(probe)],check=True)
@@ -47,7 +47,9 @@ def main():
     raise AssertionError(kind)
    def capture(label,require_outline=True):
     picture=out/'tree.txt.png';picture.unlink(missing_ok=True);command('frame');end=time.monotonic()+6
-    while not picture.exists() and time.monotonic()<end:time.sleep(.05)
+    # GtkWidgetPaintable can be empty during invalidation after scrolling.
+    while not picture.exists() and time.monotonic()<end:command('frame')
+    assert picture.exists(),label
     time.sleep(.1);im=Image.open(picture).convert('RGBA');im.save(out/(label+'.png'));x,y,width,height=map(round,bounds('NautilusGridView'))
     def blue(px,py):
      r,g,b,alpha=im.getpixel((px,py));return b-r>55 and g-r>15 and b>100 and alpha>200
@@ -72,8 +74,22 @@ def main():
     if width:ctl('eval','hl.dispatch(hl.dsp.window.resize({x='+str(width)+',y='+str(height)+',window='+selector+'}))')
     else:ctl('eval','hl.dispatch(hl.dsp.window.fullscreen_state({internal=1,client=0,action="set",layout_aware=false,window='+selector+'}))')
     time.sleep(.8);command('drop');capture(label+'-drop');command('select-scroll');capture(label+'-selected-scrolled');command('undrop');capture(label+'-focus',False)
-   # Real Wayland DND on the normal-size window, cancelled over empty desktop.
+   # Use Escape to cancel DND even when the window fills the output.
    ctl('eval','hl.dispatch(hl.dsp.window.fullscreen_state({internal=0,client=0,action="set",layout_aware=false,window='+selector+'}));hl.dispatch(hl.dsp.window.resize({x=1060,y=700,window='+selector+'}))');time.sleep(.8);command('scroll-top')
+   trace=out/'tree.txt.scroll'
+   trace.unlink(missing_ok=True)
+   command('cycles')
+   deadline=time.monotonic()+100
+   while time.monotonic()<deadline:
+    if trace.exists() and len(trace.read_text().splitlines())>=600:break
+    time.sleep(.2)
+   samples=[list(map(float,line.split())) for line in trace.read_text().splitlines()]
+   assert len(samples)==600 and samples[0][3]>samples[0][2]+1
+   for metric in zip(*(row[2:] for row in samples)):
+    assert max(metric)-min(metric)<=1,(min(metric),max(metric))
+   for step,value,low,high,*_ in samples:
+    target=[low,low+1,high,low+1,low][int(step)//12%5]
+    assert abs(value-target)<.5,(step,value,target)
    pointer=subprocess.Popen([str(a.pointer)],env=e,stdin=subprocess.PIPE,stdout=subprocess.PIPE,text=True)
    def event(text):
     pointer.stdin.write(text+'\n');pointer.stdin.flush();assert select.select([pointer.stdout],[],[],5)[0],'Pointer timed out';assert pointer.stdout.readline().strip()=='ok'
@@ -82,7 +98,7 @@ def main():
    point(ix+iw/2,iy+ih/2);event('down');time.sleep(.12)
    for step in range(1,9):point(ix+iw/2+(vx+6-ix-iw/2)*step/8,iy+ih/2+(vy+120-iy-ih/2)*step/8);time.sleep(.07)
    time.sleep(.4);command('frame');dragLine=next(line for line in (out/'tree.txt').read_text().splitlines() if 'NautilusGridView ' in line and 'visible=1' in line);assert int(re.search(r'state=(\d+)',dragLine)[1]) & 4096,dragLine;capture('native-drag')
-   event('at 1 1');event('up');time.sleep(.4);capture('native-drag-cancelled',False)
+   subprocess.run(['wtype','-k','Escape'],env=e,check=True);time.sleep(.2);event('up');time.sleep(.4);capture('native-drag-cancelled',False)
    assert len(list(folder.iterdir()))==66 and all(p.is_dir() for p in folder.iterdir())
    log=(out/'finder.log').read_text();assert 'Theme parser error' not in log and 'Gtk-CRITICAL' not in log,log[-4000:]
    (out/'result.json').write_text(json.dumps(dict(cases=records,stylesheetOverride=bool(a.stylesheet)),indent=2));print('PASS native GTK full outline/four rounded corners, gray frame and translucent pane: normal/narrow/maximized, focus/selection/scroll and real cancelled Wayland DND at scale '+str(a.scale))

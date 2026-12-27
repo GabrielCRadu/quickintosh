@@ -166,3 +166,31 @@ def prepare(home,theme_root,icon_root,mode,options,palette):
  result['css']=gtk_colors(colors,options.get('wallpaperGtk',False)) if result['gtkEnabled'] else ''
  write(state,json.dumps({k:v for k,v in result.items() if k!='css'},sort_keys=True))
  return result
+
+def finder_popup_css(primary):
+ """Only for Finder's live provider. Keep portal and other GTK windows native."""
+ if not isinstance(primary,str) or not HEX.fullmatch(primary):return ''
+ def linear(byte):
+  x=byte/255
+  return x/12.92 if x<=.04045 else ((x+.055)/1.055)**2.4
+ luminance=sum(k*linear(b) for k,b in zip((.2126,.7152,.0722),bytes.fromhex(primary[1:])))
+ ink='#000000' if (luminance+.05)**2>=.0525 else '#ffffff'
+ roots=('window.nautilus-window','window.qi-finder-dialog')
+ def rule(selectors,style):
+  return ',\n'.join(root+' '+selector for root in roots for selector in selectors)+' { '+style+' }\n'
+ surface=f'background: mix(@window_bg_color,{primary},.10); color: @window_fg_color;'
+ selected=f'background: {primary}; color: {ink};'
+ return ('\n/* Finder wallpaper menus */\n'
+  +rule(['popover > contents','popover > arrow','dialog > .background','dialog .dialog-content'],surface)
+  +'window.qi-finder-dialog.background { '+surface+' }\n'
+  +rule(['popover.menu modelbutton:not(:disabled):not(.destructive-action):hover',
+         'popover.menu modelbutton:not(:disabled):not(.destructive-action):focus-visible',
+         'popover row:selected','dialog button.suggested-action:not(:disabled)',
+         'popover button.suggested-action:not(:disabled)'],selected)
+  +rule(['popover.menu modelbutton:not(:disabled):not(.destructive-action):hover label',
+         'popover.menu modelbutton:not(:disabled):not(.destructive-action):focus-visible label'],'color: inherit;')
+  +rule(['popover button.flat:not(:disabled):not(.destructive-action):hover','dialog row.activatable:hover'],
+        f'background: alpha({primary},.18);')
+  +rule(['popover entry:focus-within','dialog entry:focus-within','dialog button:focus-visible',
+         'popover button:focus-visible'],f'outline: 2px solid {primary}; outline-offset: -2px;')
+  +'window.qi-finder-dialog button.suggested-action:not(:disabled) { '+selected+' }\n')

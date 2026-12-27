@@ -77,25 +77,14 @@ GTK action rebinding and sensitivity changes cannot detach the custom handler.
 Private GTK tests cover repeated green toggles, geometry restoration and yellow
 minimization at 100/200%; no host Finder windows are opened for GUI validation.
 
-### Folder navigation and gallery shortcuts
+### Folder navigation and gallery
 
-Home and explicit locations use the native Nautilus model, sort order,
-labels, visibility preferences and directory monitoring. Photo Library
-and Collections are explicit views. Collections shows named subfolders.
-Changing location restores the original model. Locations opens the
-native sidebar for mounts, devices and bookmarks.
+Home, explicit locations, searches and Gallery share the native Places
+sidebar. GTK bookmarks and mounts retain their native actions. The old
+private album and sidebar files are left untouched. Gallery is an explicit
+toolbar mode. Leaving it restores the folder filter and sort order.
 
-Pinned, Albums and Other share a single ordered sidebar. Right-click or
-press Menu or Shift+F10 on a row for actions. Drag to a header to change
-groups, to a row edge to reorder, or to the center of a folder shortcut
-to nest it. Moving shortcuts never moves files. Removing a parent promotes
-its children. Undo restores the original branch for unchanged children.
-
-On first use, the Finder imports the old private `finder-albums` list
-without editing it. New profiles use the seven XDG defaults. The private
-`$XDG_CONFIG_HOME/quickintosh/finder-sidebar` file stores GVariant text
-of type `a(sssb)` (URI or built-in ID, label, parent ID, collapsed flag).
-Writes check the previous file version and refresh all windows after saving.
-
-Run `python tests/test_finder_albums.py` with GTK 4 development files for
-store checks. The private Finder layout test exercises the UI with `--home`.
+The browser toolbar always reserves its height. Scroll-dependent styles
+must leave viewport and scrollbar geometry unchanged. The gallery overlay
+reserves its own inset once. Run the private Finder layout test with
+`--home` to check navigation and gallery transitions.

@@ -5,9 +5,6 @@ rec {
     buildInputs = (old.buildInputs or []) ++ [ pkgs.libexif ];
     patches = (old.patches or [ ]) ++ [ ../quickintosh/finder/local-drag-move.patch ../quickintosh/finder/recent-trash.patch ../quickintosh/finder/locale-native.patch ../quickintosh/finder/favorites.patch ];
     postPatch = (old.postPatch or "") + ''
-      cp ${../quickintosh/finder/qi-library.inc} src/qi-library.inc
-      cp ${../quickintosh/finder/qi-albums.inc} src/qi-albums.inc
-      cp ${../quickintosh/finder/qi-album-store.inc} src/qi-album-store.inc
       cp ${../quickintosh/finder/qi-lens.inc} src/qi-lens.inc
       cp ${../quickintosh/finder/qi-picture.h} src/qi-picture.h
       cp ${../quickintosh/finder/qi-gallery.inc} src/qi-gallery.inc

@@ -83,43 +83,23 @@ def main():
     assert '.qi-scrollbar' in text
    if a.home:
     def photos(text):return len(bounds(text,'QiLens','mapped=1'))==5
-    command('initial',lambda t:'.qi-album-list' in t)
+    command('initial',lambda t:'grid-label=Files' in t)
     initial=(out/'tree-initial.txt').read_text()
     assert '.qi-photos' not in initial and '.qi-album-menu' not in initial
     assert 'grid-label=Relatório.txt' in initial and 'grid-label=Files' in initial
     check_navigation(initial)
-    command('section-1')
-    collections=(out/'tree-section-1.txt').read_text()
-    assert 'grid-label=Files' in collections and 'grid-label=Relatório.txt' not in collections
-    assert not bounds(collections,'AdwStatusPage','mapped=1')
-    command('section-4')
-    videos=(out/'tree-section-4.txt').read_text()
-    assert '.qi-photos' not in videos and 'grid-label=Clipes' in videos and 'grid-label=Exemplo.txt' in videos
-    command('album-pictures')
-    pictures=(out/'tree-album-pictures.txt').read_text()
-    assert all('grid-label='+n in pictures for n in ('Icons','Wallpapers'))
-    command('section-10')
-    command('section-0',photos)
-    gallery=(out/'tree-section-0.txt').read_text()
+    def native(text):
+     assert len(bounds(text,'NautilusSidebar','mapped=1'))==1
+     assert '.qi-library' not in text and '.qi-album-list' not in text
+     assert bounds(text,'GtkMenuButton','.qi-primary')
+    native(initial)
+    assert not bounds(initial,'AdwStatusPage','mapped=1')
+    command('gallery',photos)
+    gallery=(out/'tree-gallery.txt').read_text()
+    native(gallery)
     assert photos(gallery)
     periods=bounds(gallery,'GtkToggleButton','.text-button action=(null) mapped=1')
     assert len(periods)==3 and all(b[3]==36 for b in periods),periods
-    albums=config/'quickintosh/finder-sidebar'
-    original=albums.read_text()
-    assert original.count('file:///')==7 and folder.as_uri() not in original
-    assert [original.index((home/n).as_uri()) for n in names]==sorted(original.index((home/n).as_uri()) for n in names)
-    command('album-rename')
-    command('album-blank')
-    assert albums.read_text()==original
-    command('album-save')
-    assert 'Teste de álbum' in albums.read_text() and (home/'Modelos').is_dir()
-    command('album-down')
-    moved=albums.read_text()
-    assert moved.index('Público') < moved.index('Teste de álbum')
-    command('album-remove')
-    assert 'Público' not in albums.read_text() and (home/'Público').is_dir()
-    command('album-undo')
-    assert albums.read_text()==moved
     empty=gallery
     caption=bounds(empty,'GtkBox','.qi-caption')[0]
     history=bounds(empty,'NautilusHistoryControls')[0]
@@ -155,14 +135,10 @@ def main():
     assert len(bounds(narrow,'QiLens','mapped=1'))==5
     command('grid',lambda text:'.qi-photos' not in text)
     assert '.qi-photos' not in (out/'tree-grid.txt').read_text()
-    extra=home/'Desktop'/'Nova pasta'
-    extra.mkdir()
-    command('album-browse')
-    command('album-add')
-    assert extra.as_uri() in albums.read_text()
-    command('album-add')
-    assert albums.read_text().count(extra.as_uri())==1
-    print('PASS Finder Home, Collections, Videos, album actions, Photos, search and Grid')
+    restored=(out/'tree-grid.txt').read_text()
+    native(restored)
+    assert 'grid-label=Relatório.txt' in restored
+    print('PASS Finder Home, native sidebar, Gallery, search and Grid')
     return
    assert '.qi-photos' not in (out/'tree.txt').read_text(),'Explicit folder was filtered'
    command('drop');command('undrop')

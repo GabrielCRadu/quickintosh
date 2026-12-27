@@ -25,38 +25,31 @@ static GtkWidget *by_class(GtkWidget *w, const char *name){
  }
  return NULL;
 }
+/* Record the actual viewport and thumb track on both sides of the
+ * underlay threshold. Keep this opt-in for the private layout fixture. */
+static void free_trace(gpointer path){g_free(path);}
+static gboolean scroll_cycle(GtkWidget *scroller,GdkFrameClock *clock,gpointer data){
+ GtkScrolledWindow *scroll=GTK_SCROLLED_WINDOW(scroller);
+ GtkAdjustment *a=gtk_scrolled_window_get_vadjustment(scroll);
+ GtkWidget *bar=gtk_scrolled_window_get_vscrollbar(scroll);
+ graphene_rect_t b;
+ if(!gtk_widget_compute_bounds(bar,window,&b))return G_SOURCE_REMOVE;
+ guint step=GPOINTER_TO_UINT(g_object_get_data(G_OBJECT(scroll),"step"));
+ double low=gtk_adjustment_get_lower(a),page=gtk_adjustment_get_page_size(a);
+ double high=gtk_adjustment_get_upper(a)-page;
+ double targets[]={low,low+1,high,low+1,low};
+ if(step%12==0)gtk_adjustment_set_value(a,targets[(step/12)%5]);
+ FILE *out=fopen(data,"a");
+ if(out){
+  fprintf(out,"%u %.2f %.2f %.2f %.2f %.2f %.2f\n",step,gtk_adjustment_get_value(a),low,high,page,b.origin.y,b.size.height);
+  fclose(out);
+ }
+ g_object_set_data(G_OBJECT(scroll),"step",GUINT_TO_POINTER(step+1));
+ return step<599;
+}
 static void command(void){
  char *path=g_strconcat(g_getenv("QI_LAYOUT_DUMP"),".command",NULL),*text=NULL;
  if(g_file_get_contents(path,&text,NULL,NULL)){unlink(path);
-  if(!strncmp(text,"album-",6)){
-   GtkWidget *list=by_class(window,"qi-album-list");
-   GtkWidget *open=list?by_class(list,"qi-album"):NULL;
-
-   const char *op=text+6;
-   if(!strcmp(op,"pictures")){
-    GtkListBoxRow *pictures=gtk_list_box_get_row_at_index(GTK_LIST_BOX(list),3);
-    if(pictures)gtk_widget_activate_action(gtk_list_box_row_get_child(pictures),"album.run","s","open");
-   }else if(!strcmp(op,"browse")){
-    g_autofree char *path=g_build_filename(g_get_home_dir(),"Desktop",NULL);
-    g_autofree char *uri=g_filename_to_uri(path,NULL,NULL);
-    gtk_widget_activate_action(window,"slot.open-location","s",uri);
-   }else if(!strcmp(op,"add")){
-    gtk_widget_activate_action(window,"view.select-all",NULL);
-    gtk_widget_activate_action(window,"view.qi-add-album",NULL);
-   }else if(!strcmp(op,"undo")){
-    GtkWidget *toast=find(window,"AdwToastWidget",NULL);
-    GtkWidget *button=toast?by_class(toast,"text-button"):NULL;
-    if(button)gtk_widget_activate(button);
-   }else if(open){
-    if(!strcmp(op,"save") || !strcmp(op,"blank")){
-     GtkWidget *entry=find(list,"GtkEntry",NULL);
-     if(entry){
-      gtk_editable_set_text(GTK_EDITABLE(entry),!strcmp(op,"blank")?"   ":"Teste de álbum");
-      g_signal_emit_by_name(entry,"activate");
-     }
-    }else gtk_widget_activate_action(open,"album.run","s",op);
-   }
-  }
   if(!strcmp(text,"gallery") || !strcmp(text,"list") || !strcmp(text,"grid"))
    gtk_widget_activate_action(window,"view.qi-mode","s",text);
   if(!strcmp(text,"months") || !strcmp(text,"years") || !strcmp(text,"all")){
@@ -69,15 +62,6 @@ static void command(void){
     if(GTK_IS_TOGGLE_BUTTON(button))gtk_toggle_button_set_active(GTK_TOGGLE_BUTTON(button),TRUE);
    }
   }
-  if(!strncmp(text,"section-",8)){
-   GtkWidget *list=by_class(window,"qi-shortcuts");
-   if(list)for(GtkWidget *r=gtk_widget_get_first_child(list);r;r=gtk_widget_get_next_sibling(r)){
-    GtkWidget *box=gtk_list_box_row_get_child(GTK_LIST_BOX_ROW(r));
-    if(GPOINTER_TO_INT(g_object_get_data(G_OBJECT(box),"section"))==atoi(text+8)+1){
-     gtk_widget_activate_action(box,"album.run","s","open");break;
-    }
-   }
-  }
   if(!strcmp(text,"edit-location")){
    GtkWidget *current=by_class(window,"current-dir");
    if(current && gtk_widget_is_sensitive(current))gtk_widget_activate(current);
@@ -86,6 +70,11 @@ static void command(void){
   if(!strcmp(text,"menu")){GtkWidget *controls=find(window,"NautilusViewControls",NULL),*button=controls?find(controls,"GtkMenuButton",NULL):NULL;if(button)gtk_menu_button_popup(GTK_MENU_BUTTON(button));}
   if(!strcmp(text,"closemenu")){GtkWidget *controls=find(window,"NautilusViewControls",NULL),*popover=controls?find(controls,"GtkPopoverMenu",NULL):NULL;if(popover)gtk_popover_popdown(GTK_POPOVER(popover));}
   if(!strcmp(text,"drop")){GtkWidget *view=find(window,"NautilusGridView",NULL);if(view)gtk_widget_set_state_flags(view,GTK_STATE_FLAG_DROP_ACTIVE,FALSE);}
+  if(!strcmp(text,"cycles")){
+   GtkWidget *view=find(window,"NautilusGridView",NULL);
+   GtkWidget *scroll=view?find(view,"GtkScrolledWindow",NULL):NULL;
+   if(scroll)gtk_widget_add_tick_callback(scroll,scroll_cycle,g_strconcat(g_getenv("QI_LAYOUT_DUMP"),".scroll",NULL),free_trace);
+  }
   if(!strcmp(text,"scroll-top")){
    GtkWidget *view=find(window,"NautilusGridView",NULL),*scroller=view?find(view,"GtkScrolledWindow",NULL):NULL;
    if(scroller){GtkAdjustment *a=gtk_scrolled_window_get_vadjustment(GTK_SCROLLED_WINDOW(scroller));gtk_adjustment_set_value(a,gtk_adjustment_get_lower(a));}
