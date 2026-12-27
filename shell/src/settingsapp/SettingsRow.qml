@@ -55,8 +55,16 @@ Item{
  Keys.onReturnPressed:if(available && kind==='navigate')activated()
  Keys.onSpacePressed:if(available && kind==='navigate')activated()
  Rectangle{
-  anchors.fill:parent;radius:7;color:'transparent'
-  border.width:!root.controllerSurface && root.activeFocus && !(root.controllerPage && Controllers.method==='controller') ? 2:0;border.color:Theme.accent
+  // Leave space for the icon and chevron, as in SpatialFocus. A pointer
+  // click can leave Qt focus on a row without keyboard navigation.
+  anchors.fill:parent
+  anchors.margins:root.controllerPage ? -3 : 0
+  anchors.leftMargin:root.controllerPage ? -10 : 0
+  anchors.rightMargin:anchors.leftMargin
+  radius:root.controllerPage ? 14 : 7
+  color:'transparent'
+  border.width:!root.controllerSurface && root.activeFocus && (!root.controllerPage || Controllers.method==='keyboard') ? 2:0
+  border.color:Theme.accent
  }
  opacity:available ? 1:0.5
  Accessible.name:root.label

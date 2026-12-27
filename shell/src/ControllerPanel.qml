@@ -109,7 +109,8 @@ FocusScope {
     readonly property alias diagnostics: diagnosticPage
     readonly property bool canGoBack: !overview || !!typing || !!fileAction
     readonly property bool preferences: section==="general"
-    readonly property bool axesAvailable: !capture && !mapping.listening && !mapping.settling &&
+    readonly property bool axesAvailable: !(embedded && !consoleMode && section==="test") &&
+        !capture && !mapping.listening && !mapping.settling &&
         !Controllers.preview && !calibration.measuring && !options.sampling && !studio?.tuning?.measuring &&
         (section!=="setup" || wizard.step<2 || wizard.step>4)
     Binding {
@@ -159,6 +160,7 @@ FocusScope {
         if(list?.length && !list.includes(button))button=list[0]
     }
     function initialFocus() {
+        if(embedded && !consoleMode && section==="setup" && wizard.testingButtons) return
         if(consoleMode && !studio)return
         if(!visible || !activeClient || studio?.ownsPage || !followNavigation || (!consoleMode && !Controllers.pad && Controllers.method!=="keyboard") || typing || nav.current || Controllers.preview) return
         const first=section==="setup" && wizard.step===0 ? wizard.nextAction : nav.targets()[0]
@@ -252,8 +254,11 @@ FocusScope {
         if(code===3 && device && !device.conflict && section!=="setup") {open("setup");return}
         nav.navigate(code)
     }
-    // A passive handler tracks mouse/touch without intercepting child controls.
+    // The Settings header (including Back) is outside the loaded panel.
+    // Observe the press before a click can restore the previous selection.
     Item {
+        parent:panel.embedded && !panel.consoleMode ? panel.Window.window?.contentItem || panel : panel
+        visible:panel.visible && panel.activeClient
         anchors.fill:parent
         z:1001
         readonly property bool padIgnore:true
@@ -308,7 +313,7 @@ FocusScope {
         }
         function onRawMove(code) {
             if(panel.capture || mapping.listening || mapping.settling) return
-            panel.navigationStarted=true
+            if(panel.section!=="setup" || !wizard.testingButtons) panel.navigationStarted=true
             panel.padAction(code)
         }
         function onRawButton(code,down) {

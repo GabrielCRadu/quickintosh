@@ -32,7 +32,7 @@ property bool padSidebar:true
         area:"settings"
         active:Controllers.settingsFocused && (window.route!=="controllers" || window.padSidebar || !Controllers.pad)
         scope:loader
-        autoSelect:!window.padSidebar
+        autoSelect:!window.padSidebar && window.route!=="controllers"
         onDismissed:window.enterSidebar()
         onTypingFinished: if(window.padSidebar) sidebar.forceActiveFocus()
         handler: code=>{

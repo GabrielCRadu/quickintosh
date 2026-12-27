@@ -21,7 +21,12 @@ ShellRoot {
         visible:true
         implicitWidth:540
         implicitHeight:760
-        ControllerPanel { id:panel; anchors.fill:parent }
+        MouseArea {
+            id:header
+            width:80; height:40
+            onClicked:panel.back()
+        }
+        ControllerPanel { id:panel; anchors.fill:parent; anchors.topMargin:header.height }
         TestCase { id:input; when:false }
     }
     Timer {
@@ -53,17 +58,25 @@ ShellRoot {
                 break
             case 4:
                 expect(!!nav.current && nav.engaged, "Navigation did not resume")
-                Controllers.backendDevices=[]
+                input.mouseClick(header,20,20,Qt.LeftButton)
                 break
             case 5:
-                Controllers.backendDevices=[test.xbox]
+                expect(panel.overview && !nav.current && !nav.engaged && !panel.navigationStarted, "Header Back restored a selection")
+                Controllers.rawMove(12)
                 break
             case 6:
+                expect(nav.current?.controllerId===17 && nav.engaged, "Header click blocked explicit input")
+                Controllers.backendDevices=[]
+                break
+            case 7:
+                Controllers.backendDevices=[test.xbox]
+                break
+            case 8:
                 expect(panel.overview && !nav.current && !nav.engaged, "Reconnection took focus")
                 panel.forceActiveFocus()
                 input.keyClick(Qt.Key_Down)
                 break
-            case 7:
+            case 9:
                 expect(nav.engaged && nav.current?.controllerId===17, "Keyboard navigation did not resume")
                 console.log("PASS controller settings focus")
                 Qt.exit(0)
