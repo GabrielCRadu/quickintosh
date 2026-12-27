@@ -67,11 +67,15 @@ WidgetBase {
     onVisibleChanged: if (host.visible && host.simulatedDate === null) host._applyDate(new Date(), true)
     onPauseTicksChanged: if (!host.pauseTicks && host.simulatedDate === null) host._applyDate(new Date(), true)
 
+    FrameAnimation {
+        running: !host.pauseTicks && !host.reducedMotion
+        onTriggered: host._applyDate(new Date(), false)
+    }
     Timer {
         id: frameTimer
-        interval: host.reducedMotion ? 1000 : 16
+        interval: 1000
         repeat: true
-        running: !host.pauseTicks
+        running: !host.pauseTicks && host.reducedMotion
         onTriggered: host._applyDate(new Date(), false)
         Component.onCompleted: host._applyDate(host.simulatedDate !== null ? host.simulatedDate : new Date(), true)
     }

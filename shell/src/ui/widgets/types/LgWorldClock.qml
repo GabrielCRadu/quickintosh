@@ -133,22 +133,28 @@ Item {
         root._update(root.simulatedDate !== null ? root.simulatedDate : new Date())
     }
 
-    Timer {
-        interval: root.reducedMotion ? 1000 : 16
-        repeat: true
-        running: root.active && root.simulatedDate === null && root.needsSeconds
-        onTriggered: {
-            const d = new Date()
-            const sec = root.reducedMotion ? d.getSeconds() : (d.getSeconds() + d.getMilliseconds() / 1000)
-            root.sweepAngle = sec / 60 * 360
-            if (d.getSeconds() !== root._lastSec) {
-                root._lastSec = d.getSeconds()
-                root._update(d)
-                if (d.getMinutes() !== root._lastMin) {
-                    root._lastMin = d.getMinutes()
-                    root._refreshZones()
-                }
+    function _tick() {
+        const d = new Date()
+        const sec = root.reducedMotion ? d.getSeconds() : (d.getSeconds() + d.getMilliseconds() / 1000)
+        root.sweepAngle = sec / 60 * 360
+        if (d.getSeconds() !== root._lastSec) {
+            root._lastSec = d.getSeconds()
+            root._update(d)
+            if (d.getMinutes() !== root._lastMin) {
+                root._lastMin = d.getMinutes()
+                root._refreshZones()
             }
         }
+    }
+
+    FrameAnimation {
+        running: root.active && root.simulatedDate === null && root.needsSeconds && !root.reducedMotion
+        onTriggered: root._tick()
+    }
+    Timer {
+        interval: 1000
+        repeat: true
+        running: root.active && root.simulatedDate === null && root.needsSeconds && root.reducedMotion
+        onTriggered: root._tick()
     }
 }
