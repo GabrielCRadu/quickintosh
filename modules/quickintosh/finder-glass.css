@@ -494,7 +494,7 @@ window.nautilus-window .qi-gallery-row .quickintosh-glass-navigation {
 }
 window.nautilus-window.qi-scrolled .content-pane headerbar .quickintosh-glass-navigation,
 window.nautilus-window.qi-scrolled .qi-gallery-row .quickintosh-glass-navigation {
-  background-color: alpha(mix(@window_bg_color, @window_fg_color, .065),.90);
+  background-color: alpha(mix(@window_bg_color, @window_fg_color, .065),.78);
   transition-duration: 340ms;
 }
 window.nautilus-window .content-pane headerbar .quickintosh-glass-navigation > box > button,
