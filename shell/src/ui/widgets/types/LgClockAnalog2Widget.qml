@@ -42,7 +42,7 @@ WidgetBase {
         || host.isSnapshot
         || !host.visible
         || host.interactionPaused
-        || (host.desktopWidget && typeof RenderingState !== "undefined" && !!RenderingState.desktopHidden)
+        || (host.desktopWidget && typeof RenderingState !== "undefined" && (!!RenderingState.desktopHidden || !!RenderingState.covered))
 
     function _applyDate(d) {
         const sec = host.reducedMotion ? d.getSeconds() : (d.getSeconds() + d.getMilliseconds() / 1000)
@@ -56,6 +56,7 @@ WidgetBase {
     onSimulatedDateChanged: host._applyDate(host.simulatedDate !== null ? host.simulatedDate : new Date())
     onReducedMotionChanged: if (host.simulatedDate === null) host._applyDate(new Date())
     onVisibleChanged: if (host.visible && host.simulatedDate === null) host._applyDate(new Date())
+    onPauseTicksChanged: if (!host.pauseTicks && host.simulatedDate === null) host._applyDate(new Date())
 
     Timer {
         id: frameTimer

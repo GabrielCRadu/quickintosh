@@ -54,6 +54,7 @@ WidgetBase {
         interval: 1000
         repeat: true
         running: host.simulatedDate === null && !host.isSnapshot && host.visible
+            && !(host.desktopWidget && typeof RenderingState !== "undefined" && (!!RenderingState.desktopHidden || !!RenderingState.covered))
         onTriggered: {
             const n = new Date()
             if (n.getMinutes() !== host.now.getMinutes()

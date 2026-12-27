@@ -127,6 +127,7 @@ Item {
 
     onSimulatedDateChanged: { root._refreshZones(); root._update(root.simulatedDate !== null ? root.simulatedDate : new Date()) }
     onCitiesChanged: { root._refreshZones(); root._update(root.simulatedDate !== null ? root.simulatedDate : new Date()) }
+    onActiveChanged: if (root.active && root.simulatedDate === null) { root._update(new Date()) }
     Component.onCompleted: {
         root._refreshZones()
         root._update(root.simulatedDate !== null ? root.simulatedDate : new Date())

@@ -40,6 +40,7 @@ WidgetBase {
         cities: host.widgetData?.worldCities || []
         needsSeconds: !host.isSnapshot
         active: host.visible && !host.interactionPaused
+            && !(host.desktopWidget && typeof RenderingState !== "undefined" && (!!RenderingState.desktopHidden || !!RenderingState.covered))
         simulatedDate: host.simulatedDate
     }
 

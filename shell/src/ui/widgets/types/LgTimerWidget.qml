@@ -37,7 +37,10 @@ WidgetBase {
     readonly property real cardBgOpacity: host._cardLight ? 0.08 : 0.10
     readonly property real cardHoverOpacity: host._cardLight ? 0.14 : 0.17
     readonly property real cardPressOpacity: host._cardLight ? 0.20 : 0.22
-    readonly property bool reduceMotion: SettingsPreferences.accessibility.reduceMotion
+    readonly property bool _desktopPaused: host.desktopWidget
+        && typeof RenderingState !== "undefined"
+        && (!!RenderingState.desktopHidden || !!RenderingState.covered)
+    readonly property bool reduceMotion: SettingsPreferences.accessibility.reduceMotion || host._desktopPaused
 
     FontLoader {
         id: dmSans

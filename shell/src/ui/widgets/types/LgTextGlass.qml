@@ -64,8 +64,11 @@ Item {
         if (_sharedBackdrop && _sharedBackdrop.screenSize) return _sharedBackdrop.screenSize.height
         return wallpaperItem ? wallpaperItem.height : 0
     }
-    readonly property bool _animatedWallpaper: glass.realtimeRefraction
-        || (typeof GlassWallpaper !== "undefined" && GlassWallpaper.videoActive)
+    readonly property bool _desktopPaused: glass.desktopWidget
+        && typeof RenderingState !== "undefined"
+        && (!!RenderingState.desktopHidden || !!RenderingState.covered)
+    readonly property bool _animatedWallpaper: !glass._desktopPaused && (glass.realtimeRefraction
+        || (typeof GlassWallpaper !== "undefined" && GlassWallpaper.videoActive))
     readonly property bool active: wallpaperItem !== null && _sourceW > 0 && _sourceH > 0
 
     property real _offX: 0
@@ -94,7 +97,7 @@ Item {
     Timer {
         interval: glass._dirtyBurst ? 16 : 500
         repeat: true
-        running: !glass.solidMode && glass.active && glass.visible && glass.width > 0 && glass.height > 0
+        running: !glass.solidMode && glass.active && glass.visible && !glass._desktopPaused && glass.width > 0 && glass.height > 0
         onTriggered: glass.updateGeometry()
     }
     Component.onCompleted: { updateGeometry(); markDirty() }
@@ -102,7 +105,7 @@ Item {
     readonly property bool _directSource: glass.wallpaperItem !== null
         && glass.wallpaperItem.toString().indexOf("ShaderEffectSource") >= 0
     readonly property var _effectiveWallpaperTex: glass._directSource ? glass.wallpaperItem : wallpaperTex
-    readonly property bool _chainLive: glass._blurActive && (glass._animatedWallpaper || glass._dirtyBurst)
+    readonly property bool _chainLive: glass._blurActive && !glass._desktopPaused && (glass._animatedWallpaper || glass._dirtyBurst)
 
     readonly property real _widgetW: Math.max(1, glass.width)
     readonly property real _widgetH: Math.max(1, glass.height)
@@ -128,7 +131,7 @@ Item {
     Timer {
         interval: 1000
         repeat: true
-        running: glass.visible && !glass.solidMode
+        running: glass.visible && !glass.solidMode && !glass._desktopPaused
         property int _lastMin: -1
         onTriggered: {
             const m = new Date().getMinutes()

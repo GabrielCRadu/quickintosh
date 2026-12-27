@@ -52,7 +52,10 @@ WidgetBase {
     readonly property bool lyricsShowTitle: host.widgetData?.lgLyricsShowTitle !== false
     readonly property real lyricsActiveOp: (host.widgetData?.lgLyricsActiveOpacity ?? 100) / 100
     readonly property real lyricsInactiveOp: (host.widgetData?.lgLyricsInactiveOpacity ?? 40) / 100
-    readonly property bool reduceMotion: SettingsPreferences.accessibility.reduceMotion
+    readonly property bool _desktopPaused: host.desktopWidget
+        && typeof RenderingState !== "undefined"
+        && (!!RenderingState.desktopHidden || !!RenderingState.covered)
+    readonly property bool reduceMotion: SettingsPreferences.accessibility.reduceMotion || host._desktopPaused
 
     function _syncArtProbe() {
         if (typeof AlbumSamples === "undefined") return
@@ -83,20 +86,35 @@ WidgetBase {
 
     property bool lyricsActive: false
     property bool _lyricsAnimating: false
+    property bool _watchingPos: false
+    property bool _watchingLyrics: false
+    function _syncWatchers() {
+        const wantPos = host.visible && !host._desktopPaused && !host.isSnapshot
+        if (wantPos !== host._watchingPos) {
+            host._watchingPos = wantPos
+            if (typeof MprisState !== "undefined" && MprisState.watchPosition) MprisState.watchPosition(wantPos)
+        }
+        const wantLyr = wantPos && host.lyricsActive
+        if (wantLyr !== host._watchingLyrics) {
+            host._watchingLyrics = wantLyr
+            if (typeof LyricsState !== "undefined" && LyricsState.watch) LyricsState.watch(wantLyr)
+        }
+    }
     onLyricsActiveChanged: {
         host._lyricsAnimating = true
         lyricsAnimReset.restart()
-        if (typeof LyricsState !== "undefined" && LyricsState.watch) LyricsState.watch(host.lyricsActive)
+        host._syncWatchers()
     }
+    on_DesktopPausedChanged: host._syncWatchers()
     Timer { id: lyricsAnimReset; interval: 250; onTriggered: host._lyricsAnimating = false }
 
     Component.onCompleted: {
-        if (typeof MprisState !== "undefined" && MprisState.watchPosition) MprisState.watchPosition(true)
+        host._syncWatchers()
         host._syncArtProbe()
     }
     Component.onDestruction: {
-        if (typeof MprisState !== "undefined" && MprisState.watchPosition) MprisState.watchPosition(false)
-        if (host.lyricsActive && typeof LyricsState !== "undefined" && LyricsState.watch) LyricsState.watch(false)
+        if (host._watchingPos && typeof MprisState !== "undefined" && MprisState.watchPosition) MprisState.watchPosition(false)
+        if (host._watchingLyrics && typeof LyricsState !== "undefined" && LyricsState.watch) LyricsState.watch(false)
         if (host._artProbe && typeof AlbumSamples !== "undefined") AlbumSamples.release(host._artProbe, host)
     }
 

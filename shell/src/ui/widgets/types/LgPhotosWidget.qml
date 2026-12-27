@@ -77,6 +77,7 @@ WidgetBase {
         interval: Math.max(1, host.widgetData?.lgPhotosIntervalMin ?? 5) * 60 * 1000
         repeat: true
         running: host.explicitImage === "" && host.photos.length > 1 && host.visible && !host.isSnapshot
+            && !(host.desktopWidget && typeof RenderingState !== "undefined" && (!!RenderingState.desktopHidden || !!RenderingState.covered))
         onTriggered: host.photoIdx = (host.photoIdx + 1) % host.photos.length
     }
 

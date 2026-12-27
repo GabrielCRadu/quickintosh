@@ -86,7 +86,12 @@ Item {
         if (_sharedBackdrop && _sharedBackdrop.screenSize) return _sharedBackdrop.screenSize.height
         return wallpaperItem ? wallpaperItem.height : 0
     }
+    readonly property bool _desktopPaused: glass.desktopWidget
+        && typeof RenderingState !== "undefined"
+        && (!!RenderingState.desktopHidden || !!RenderingState.covered)
+
     readonly property bool _animatedWallpaper: {
+        if (glass._desktopPaused) return false
         if (glass.realtimeRefraction) return true
         if (typeof GlassWallpaper !== "undefined" && GlassWallpaper.videoActive) return true
         return false
@@ -147,6 +152,7 @@ Item {
     }
 
     readonly property bool _chainLive: glass._blurActive
+        && !glass._desktopPaused
         && (glass._animatedWallpaper || glass._dirtyBurst)
 
     onWidthChanged:  { updateGeometry(); markDirty() }
@@ -173,7 +179,7 @@ Item {
     MouseArea {
         id: hoverArea
         anchors.fill: parent
-        hoverEnabled: glass.specEnabled
+        hoverEnabled: glass.specEnabled && !glass._desktopPaused
         acceptedButtons: Qt.NoButton
         propagateComposedEvents: true
         z: 50
@@ -197,7 +203,7 @@ Item {
         repeat: true
         running: !glass.solidMode && glass.active
             && glass.visible && glass.width > 0 && glass.height > 0
-            && !(glass.desktopWidget && typeof RenderingState !== "undefined" && !!RenderingState.desktopHidden)
+            && !glass._desktopPaused
         onTriggered: glass.updateGeometry()
     }
     Component.onCompleted: {
