@@ -40,6 +40,30 @@ class Organizer(unittest.TestCase):
         self.addCleanup(w.close)
         return w
 
+    def test_sidebar_edge_preview(self):
+        from PySide6.QtTest import QTest
+        from PySide6.QtCore import QPoint
+        for mode in ("Mail", "Calendar", "Reminders", "Accounts"):
+            with self.subTest(mode=mode):
+                w = self.window(mode)
+                w.toggleSidebar()
+                QTest.mouseMove(w.surface, QPoint(400, 140))
+                QTest.mouseMove(w.surface, QPoint(7, 140))
+                QTest.qWait(250)
+                self.assertTrue(w.sidebarPreview)
+                self.assertTrue(w.sidePanel.isVisible())
+                QTest.mouseMove(w.surface, QPoint(100, 140))
+                QTest.qWait(350)
+                self.assertTrue(w.sidebarPreview)
+                QTest.mouseMove(w.surface, QPoint(400, 140))
+                QTest.qWait(400)
+                self.assertTrue(w.sidePanel.isHidden())
+                w.toggleSidebar()
+                QTest.mouseMove(w.surface, QPoint(410, 140))
+                QTest.qWait(350)
+                self.assertTrue(w.sidePanel.isVisible())
+                w.close()
+
     def test_notifications_identify_the_app(self):
         import session
 

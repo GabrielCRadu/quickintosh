@@ -32,13 +32,14 @@ class CalculatorUI(unittest.TestCase):
   modeMenu.open()
   modeMenu.currentIndex=0
  }
+ function testEdge(x){qaControls.mouseMove(surface,x,140,10)}
  function clickHistory(){qaControls.mouseClick(historyButton,20,20)}
  function testScroll(){qaControls.mouseWheel(main,main.width/2,main.height/2,0,-1440)}
  function testSize(w,h){windowControls.resize(w,h)}
- function testLayout(){return {sidebar:window.sidebarWidth,keypad:main.visible,hoverSize:historyButton.background.width,hoverGap:historyButton.mapToItem(historyPane,historyButton.background.x,historyButton.background.y).y,menuOpen:modeMenu.visible,menuColor:String(modeMenu.itemAt(0)?.background?.color || ""),rawMax:window.maximized,rawMin:window.minimized,nativeVisibility:window.contentItem.Window.window ? window.contentItem.Window.window.visibility:-1,maximized:windowControls.maximized,minimized:windowControls.minimized,fullscreen:window.fullscreen,opened:opened,stacked:pad.stacked,mainWidth:main.width,padX:pad.x,padWidth:pad.width,padY:pad.y,padHeight:pad.height,contentHeight:main.contentHeight,displayHeight:display.height,viewportHeight:main.height,contentY:main.contentY,cellWidth:pad.cell,rowHeight:pad.rowHeight}}
+ function testLayout(){return {preview:surface.preview,sidebar:window.sidebarWidth,keypad:main.visible,hoverSize:historyButton.background.width,hoverGap:historyButton.mapToItem(historyPane,historyButton.background.x,historyButton.background.y).y,menuOpen:modeMenu.visible,menuColor:String(modeMenu.itemAt(0)?.background?.color || ""),rawMax:window.maximized,rawMin:window.minimized,nativeVisibility:window.contentItem.Window.window ? window.contentItem.Window.window.visibility:-1,maximized:windowControls.maximized,minimized:windowControls.minimized,fullscreen:window.fullscreen,opened:opened,stacked:pad.stacked,mainWidth:main.width,padX:pad.x,padWidth:pad.width,padY:pad.y,padHeight:pad.height,contentHeight:main.contentHeight,displayHeight:display.height,viewportHeight:main.height,contentY:main.contentY,cellWidth:pad.cell,rowHeight:pad.rowHeight}}
 ''',1)
    p.write_text(text)
-   (app/'shell.qml').write_text((ROOT/'tests/fixtures/calculator-ui.qml').read_text().replace('history:calc.history.length','history:calc.history.length,layout:calc.testLayout()').replace('function begin():void','function accentMenu(open:bool):void{calc.testAccentMenu(open)}\n  function historyButton():void{calc.clickHistory()}\n  function scroll():void{calc.testScroll()}\n  function size(w:int,h:int):void{calc.testSize(w,h)}\n  function control(index:int):void{calc.testControl(index,true)}\n  function hover(index:int):void{calc.testControl(index,false)}\n  function action(value:string):void{calc.execute(value)}\n  function begin():void'))
+   (app/'shell.qml').write_text((ROOT/'tests/fixtures/calculator-ui.qml').read_text().replace('history:calc.history.length','history:calc.history.length,layout:calc.testLayout()').replace('function begin():void','function accentMenu(open:bool):void{calc.testAccentMenu(open)}\n  function edge(x:int):void{calc.testEdge(x)}\n  function historyButton():void{calc.clickHistory()}\n  function scroll():void{calc.testScroll()}\n  function size(w:int,h:int):void{calc.testSize(w,h)}\n  function control(index:int):void{calc.testControl(index,true)}\n  function hover(index:int):void{calc.testControl(index,false)}\n  function action(value:string):void{calc.execute(value)}\n  function begin():void'))
    env=dict(os.environ,HOME=directory,XDG_CONFIG_HOME=directory+'/.config',XDG_STATE_HOME=directory+'/.state',XDG_CACHE_HOME=directory+'/.cache',XDG_RUNTIME_DIR=RUNTIME,WAYLAND_DISPLAY=WAYLAND,HYPRLAND_INSTANCE_SIGNATURE=SIGNATURE)
    env.pop('DISPLAY',None);env['DBUS_SESSION_BUS_ADDRESS']='unix:path=/nonexistent'
    log=root/'app.log'
@@ -117,6 +118,13 @@ class CalculatorUI(unittest.TestCase):
      if output:subprocess.run(['grim',str(output/f'history-expanded-{height}.png')],env=env,check=True,timeout=10)
      ipc('historyButton')
      wait_for(lambda s:s['width']==330 and s['height']==height and s['layout']['sidebar']==0)
+    ipc('edge','7')
+    wait_for(lambda s:s['layout']['preview'] and s['width']==330)
+    ipc('edge','140')
+    time.sleep(.4)
+    self.assertTrue(status()['layout']['preview'])
+    ipc('edge','315')
+    wait_for(lambda s:not s['layout']['preview'] and s['width']==330)
     print('CALCULATOR_COMPACT_HISTORY_OK')
     layouts=[]
     for mode in range(8):

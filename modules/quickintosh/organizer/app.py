@@ -277,6 +277,12 @@ class App(W.QWidget):
         self.collapse.setAccessibleName("Alternar barra lateral")
         bar.addWidget(self.collapse)
         G.QShortcut(G.QKeySequence("Ctrl+Shift+S"), self, activated=self.toggleSidebar)
+        self.sidebarPreview = False
+        self.sidebarDelay = C.QTimer(self)
+        self.sidebarDelay.setSingleShot(True)
+        self.sidebarDelay.timeout.connect(self.previewSidebar)
+        self.surface.setAttribute(C.Qt.WA_Hover)
+        self.surface.installEventFilter(self)
         side.addWidget(self.search)
         self.tools = section(side, True)
         self.nav = W.QListWidget()
@@ -385,10 +391,36 @@ class App(W.QWidget):
             self,
         )
 
+    def eventFilter(self, obj, event):
+        if obj is self.surface and event.type() in (
+            C.QEvent.HoverMove, C.QEvent.HoverEnter, C.QEvent.HoverLeave
+        ):
+            x = event.position().x()
+            outside = event.type() == C.QEvent.HoverLeave
+            if self.sidebarPreview:
+                pending = outside or x > self.left.width() + 24
+            else:
+                pending = self.sidePanel.isHidden() and not outside and 0 <= x <= 12
+            if not pending or W.QApplication.mouseButtons() or self.sheet is not None:
+                self.sidebarDelay.stop()
+            elif not self.sidebarDelay.isActive():
+                self.sidebarDelay.start(300 if self.sidebarPreview else 180)
+        return super().eventFilter(obj, event)
+
+    def previewSidebar(self):
+        if self.sheet is not None or not self.isVisible() or W.QApplication.mouseButtons():
+            return
+        if self.sidebarPreview or self.sidePanel.isHidden():
+            self.setSidebarHidden(self.sidebarPreview, preview=not self.sidebarPreview)
+
     def toggleSidebar(self):
         if self.sheet is not None:
             return
-        hidden = not self.sidePanel.isHidden()
+        self.setSidebarHidden(not self.sidebarPreview and not self.sidePanel.isHidden())
+
+    def setSidebarHidden(self, hidden, preview=False):
+        self.sidebarDelay.stop()
+        self.sidebarPreview = preview
         self.sidePanel.setVisible(not hidden)
         self.collapse.setToolTip(
             "Mostrar barra lateral" if hidden else "Ocultar barra lateral"

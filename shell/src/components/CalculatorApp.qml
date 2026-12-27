@@ -22,6 +22,7 @@ Scope {
  property bool historyShown:false
  function toggleHistory(){
   // A manual resize can hide a requested sidebar. Reopen it on the next click.
+  surface.stopPreview()
   const opening=window.sidebarWidth===0
   const targetWidth=opening ? window.width+280 : window.width-window.sidebarWidth
   historyShown=opening
@@ -245,6 +246,25 @@ Scope {
    }
 
    id:surface
+   property bool preview:false
+   function stopPreview(){showPreview.stop();hidePreview.stop();preview=false}
+   HoverHandler {
+    id:edge
+    enabled:window.sidebarWidth===0 && window.backingWindowVisible && !modeMenu.visible && !clearHistoryDialog.visible
+    readonly property bool atEdge:hovered && point.position.x<=12 && point.position.y>8
+    readonly property bool outside:!hovered || point.position.x>sidebar.width+12
+    onEnabledChanged:if(!enabled)surface.stopPreview()
+   }
+   Timer {
+    id:showPreview;interval:180
+    running:edge.enabled && edge.atEdge && !surface.preview
+    onTriggered:surface.preview=true
+   }
+   Timer {
+    id:hidePreview;interval:300
+    running:surface.preview && edge.outside && !historyContext.visible
+    onTriggered:surface.preview=false
+   }
    readonly property color bodyColor:app.light ? '#f6f6f8':'#222225'
    readonly property bool solid:Theme.plainSurfaces || SettingsPreferences.accessibility.increaseContrast || SettingsPreferences.accessibility.reduceTransparency
    color:historyPane.visible && !solid ? 'transparent' : bodyColor
@@ -320,7 +340,13 @@ Scope {
     ToolbarButton{anchors.right:parent.right;anchors.rightMargin:14;artwork:'calculator';fallback:'calculate';Accessible.name:app.tr('Calculator');onClicked:modeMenu.open()}
    }
    Item {
-    id:sidebar;visible:width>0;width:window.sidebarWidth;clip:true
+    id:sidebar;visible:width>0;width:surface.preview ? Math.min(280,surface.width-32) : window.sidebarWidth;clip:true
+    z:surface.preview ? 2 : 0
+    Rectangle {
+     visible:surface.preview;anchors.fill:parent;anchors.margins:6;radius:18
+     color:surface.bodyColor;border.color:historyPane.border.color
+     MouseArea{anchors.fill:parent;onWheel:wheel=>wheel.accepted=true}
+    }
     anchors{left:parent.left;top:titlebar.bottom;bottom:parent.bottom}
     // Keep secondary labels readable over dark wallpapers in light mode.
     readonly property color historyInk:app.light ? '#101014' : app.secondaryInk
