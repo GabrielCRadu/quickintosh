@@ -12,29 +12,32 @@ import qs.services
 Item {
     id: glass
 
-    // Shape (defaults match packages/clock-analog/contents/config/main.xml)
-    property real radius: 100
-    property real roundness: 7.5
+    // Optional widgetData object; binds lg_* appearance sliders directly from shared defaults.
+    property var widgetConfig: null
 
-    // Snell-on-a-dome edge refraction (tuned for clear liquid-glass look on lg_* widgets)
-    property real refractThickness: 50
-    property real refractIOR: 1.70
-    property real refractScale: 90
+    // Shape (shared defaults match the approved lg_clock_analog glass)
+    property real radius: widgetConfig?.lgCornerRadius ?? 100
+    property real roundness: widgetConfig?.lgRoundness ?? 7.5
+
+    // Snell-on-a-dome edge refraction (shared approved defaults for all lg_* widgets)
+    property real refractThickness: widgetConfig?.lgRefractThickness ?? 50
+    property real refractIOR: widgetConfig?.lgRefractIOR ?? 1.70
+    property real refractScale: widgetConfig?.lgRefractScale ?? 90
     property color tint: "#000000"
-    property real tintAlpha: 0.05
-    property real chromaStrength: 0.30
+    property real tintAlpha: (widgetConfig?.lgTintAlpha ?? 5) / 100
+    property real chromaStrength: (widgetConfig?.lgChromaStrength ?? 30) / 100
 
     // Blur spread in widget pixels; 0 = disabled.
-    property real blurRadius: 2
+    property real blurRadius: widgetConfig?.lgBlurRadius ?? 2
     // 0 = Dual Kawase (fast), 1 = Gaussian (smoother, heavier).
-    property int blurAlgorithm: 0
+    property int blurAlgorithm: widgetConfig?.lgBlurAlgorithm ?? 0
 
     // Border specular (cursor-following primary + antipodal secondary).
     property bool specEnabled: true
-    property real specStrength: 0.85
+    property real specStrength: (widgetConfig?.lgSpecStrength ?? 85) / 100
 
     // Continuous wallpaper sampling (automatically enabled for animated wallpapers).
-    property bool realtimeRefraction: false
+    property bool realtimeRefraction: !!(widgetConfig?.lgRealtimeRefraction)
 
     property real fallbackOpacity: 0.55
 
