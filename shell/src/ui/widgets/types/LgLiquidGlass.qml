@@ -16,22 +16,22 @@ Item {
     property real radius: 100
     property real roundness: 7.5
 
-    // Snell-on-a-dome edge refraction
-    property real refractThickness: 35
+    // Snell-on-a-dome edge refraction (tuned for clear liquid-glass look on lg_* widgets)
+    property real refractThickness: 50
     property real refractIOR: 1.70
-    property real refractScale: 65
+    property real refractScale: 90
     property color tint: "#000000"
-    property real tintAlpha: 0.10
+    property real tintAlpha: 0.04
     property real chromaStrength: 0.30
 
     // Blur spread in widget pixels; 0 = disabled.
-    property real blurRadius: 6
+    property real blurRadius: 2
     // 0 = Dual Kawase (fast), 1 = Gaussian (smoother, heavier).
     property int blurAlgorithm: 0
 
     // Border specular (cursor-following primary + antipodal secondary).
     property bool specEnabled: true
-    property real specStrength: 0.70
+    property real specStrength: 1.00
 
     // Continuous wallpaper sampling (automatically enabled for animated wallpapers).
     property bool realtimeRefraction: false
@@ -56,13 +56,15 @@ Item {
 
     // Compiled shader directory (shell/build.py compiles src/assets/shaders/lg-glass/*.frag).
     property string shaderDir: Quickshell.shellDir + "/assets/shaders/lg-glass/"
+    readonly property string _resolvedShaderDir: glass.shaderDir.length > 0
+        ? glass.shaderDir : (Quickshell.shellDir + "/assets/shaders/lg-glass/")
 
     readonly property var _sharedBackdrop: (typeof WidgetState !== "undefined" && WidgetState.desktopBackdrop)
         ? WidgetState.desktopBackdrop : null
     readonly property bool _sameWindow: _sharedBackdrop !== null && _sharedBackdrop.win === QsWindow.window
     readonly property Item wallpaperItem: {
         if (glass.backdropSource !== null) return glass.backdropSource
-        if (_sharedBackdrop && _sharedBackdrop.glyphSource) return _sharedBackdrop.glyphSource
+        if (_sharedBackdrop && _sharedBackdrop.glyphSource && _sameWindow) return _sharedBackdrop.glyphSource
         return null
     }
     readonly property Item coordRoot: {
@@ -192,7 +194,7 @@ Item {
         repeat: true
         running: !glass.solidMode && glass.active
             && glass.visible && glass.width > 0 && glass.height > 0
-            && !(glass.desktopWidget && typeof RenderingState !== "undefined" && RenderingState.desktopHidden)
+            && !(glass.desktopWidget && typeof RenderingState !== "undefined" && !!RenderingState.desktopHidden)
         onTriggered: glass.updateGeometry()
     }
     Component.onCompleted: {
@@ -259,7 +261,7 @@ Item {
         id: cropPass
         anchors.fill: parent
         visible: false
-        fragmentShader: Qt.resolvedUrl(glass.shaderDir + "crop.frag.qsb")
+        fragmentShader: Qt.resolvedUrl(glass._resolvedShaderDir + "crop.frag.qsb")
         property variant source: glass._effectiveWallpaperTex
         property vector2d uvOffset: glass._uvOff
         property vector2d uvScale: glass._uvSc
@@ -278,7 +280,7 @@ Item {
     ShaderEffect {
         id: down1
         anchors.fill: parent; visible: false
-        fragmentShader: Qt.resolvedUrl(glass.shaderDir + "kawase_down.frag.qsb")
+        fragmentShader: Qt.resolvedUrl(glass._resolvedShaderDir + "kawase_down.frag.qsb")
         property variant source: cropTex
         property vector2d halfpixel: Qt.vector2d(0.5 / glass._widgetW, 0.5 / glass._widgetH)
     }
@@ -292,7 +294,7 @@ Item {
     ShaderEffect {
         id: down2
         anchors.fill: parent; visible: false
-        fragmentShader: Qt.resolvedUrl(glass.shaderDir + "kawase_down.frag.qsb")
+        fragmentShader: Qt.resolvedUrl(glass._resolvedShaderDir + "kawase_down.frag.qsb")
         property variant source: down1Tex
         property vector2d halfpixel: Qt.vector2d(0.5 / Math.max(1, down1Tex.textureSize.width),
                                                   0.5 / Math.max(1, down1Tex.textureSize.height))
@@ -307,7 +309,7 @@ Item {
     ShaderEffect {
         id: down3
         anchors.fill: parent; visible: false
-        fragmentShader: Qt.resolvedUrl(glass.shaderDir + "kawase_down.frag.qsb")
+        fragmentShader: Qt.resolvedUrl(glass._resolvedShaderDir + "kawase_down.frag.qsb")
         property variant source: down2Tex
         property vector2d halfpixel: Qt.vector2d(0.5 / Math.max(1, down2Tex.textureSize.width),
                                                   0.5 / Math.max(1, down2Tex.textureSize.height))
@@ -322,7 +324,7 @@ Item {
     ShaderEffect {
         id: down4
         anchors.fill: parent; visible: false
-        fragmentShader: Qt.resolvedUrl(glass.shaderDir + "kawase_down.frag.qsb")
+        fragmentShader: Qt.resolvedUrl(glass._resolvedShaderDir + "kawase_down.frag.qsb")
         property variant source: down3Tex
         property vector2d halfpixel: Qt.vector2d(0.5 / Math.max(1, down3Tex.textureSize.width),
                                                   0.5 / Math.max(1, down3Tex.textureSize.height))
@@ -337,7 +339,7 @@ Item {
     ShaderEffect {
         id: down5
         anchors.fill: parent; visible: false
-        fragmentShader: Qt.resolvedUrl(glass.shaderDir + "kawase_down.frag.qsb")
+        fragmentShader: Qt.resolvedUrl(glass._resolvedShaderDir + "kawase_down.frag.qsb")
         property variant source: down4Tex
         property vector2d halfpixel: Qt.vector2d(0.5 / Math.max(1, down4Tex.textureSize.width),
                                                   0.5 / Math.max(1, down4Tex.textureSize.height))
@@ -352,7 +354,7 @@ Item {
     ShaderEffect {
         id: down6
         anchors.fill: parent; visible: false
-        fragmentShader: Qt.resolvedUrl(glass.shaderDir + "kawase_down.frag.qsb")
+        fragmentShader: Qt.resolvedUrl(glass._resolvedShaderDir + "kawase_down.frag.qsb")
         property variant source: down5Tex
         property vector2d halfpixel: Qt.vector2d(0.5 / Math.max(1, down5Tex.textureSize.width),
                                                   0.5 / Math.max(1, down5Tex.textureSize.height))
@@ -369,7 +371,7 @@ Item {
     ShaderEffect {
         id: up6
         anchors.fill: parent; visible: false
-        fragmentShader: Qt.resolvedUrl(glass.shaderDir + "kawase_up.frag.qsb")
+        fragmentShader: Qt.resolvedUrl(glass._resolvedShaderDir + "kawase_up.frag.qsb")
         property variant source: down6Tex
         property vector2d halfpixel: Qt.vector2d(0.5 / Math.max(1, down5Tex.textureSize.width),
                                                   0.5 / Math.max(1, down5Tex.textureSize.height))
@@ -383,7 +385,7 @@ Item {
     ShaderEffect {
         id: up5
         anchors.fill: parent; visible: false
-        fragmentShader: Qt.resolvedUrl(glass.shaderDir + "kawase_up.frag.qsb")
+        fragmentShader: Qt.resolvedUrl(glass._resolvedShaderDir + "kawase_up.frag.qsb")
         property variant source: glass._blurIters >= 6 ? up6Tex : down5Tex
         property vector2d halfpixel: Qt.vector2d(0.5 / Math.max(1, down4Tex.textureSize.width),
                                                   0.5 / Math.max(1, down4Tex.textureSize.height))
@@ -397,7 +399,7 @@ Item {
     ShaderEffect {
         id: up4
         anchors.fill: parent; visible: false
-        fragmentShader: Qt.resolvedUrl(glass.shaderDir + "kawase_up.frag.qsb")
+        fragmentShader: Qt.resolvedUrl(glass._resolvedShaderDir + "kawase_up.frag.qsb")
         property variant source: glass._blurIters >= 5 ? up5Tex : down4Tex
         property vector2d halfpixel: Qt.vector2d(0.5 / Math.max(1, down3Tex.textureSize.width),
                                                   0.5 / Math.max(1, down3Tex.textureSize.height))
@@ -411,7 +413,7 @@ Item {
     ShaderEffect {
         id: up3
         anchors.fill: parent; visible: false
-        fragmentShader: Qt.resolvedUrl(glass.shaderDir + "kawase_up.frag.qsb")
+        fragmentShader: Qt.resolvedUrl(glass._resolvedShaderDir + "kawase_up.frag.qsb")
         property variant source: glass._blurIters >= 4 ? up4Tex : down3Tex
         property vector2d halfpixel: Qt.vector2d(0.5 / Math.max(1, down2Tex.textureSize.width),
                                                   0.5 / Math.max(1, down2Tex.textureSize.height))
@@ -425,7 +427,7 @@ Item {
     ShaderEffect {
         id: up2
         anchors.fill: parent; visible: false
-        fragmentShader: Qt.resolvedUrl(glass.shaderDir + "kawase_up.frag.qsb")
+        fragmentShader: Qt.resolvedUrl(glass._resolvedShaderDir + "kawase_up.frag.qsb")
         property variant source: glass._blurIters >= 3 ? up3Tex : down2Tex
         property vector2d halfpixel: Qt.vector2d(0.5 / Math.max(1, down1Tex.textureSize.width),
                                                   0.5 / Math.max(1, down1Tex.textureSize.height))
@@ -439,7 +441,7 @@ Item {
     ShaderEffect {
         id: up1
         anchors.fill: parent; visible: false
-        fragmentShader: Qt.resolvedUrl(glass.shaderDir + "kawase_up.frag.qsb")
+        fragmentShader: Qt.resolvedUrl(glass._resolvedShaderDir + "kawase_up.frag.qsb")
         property variant source: glass._blurIters >= 2 ? up2Tex : down1Tex
         property vector2d halfpixel: Qt.vector2d(0.5 / glass._widgetW, 0.5 / glass._widgetH)
     }
@@ -458,7 +460,7 @@ Item {
     ShaderEffect {
         id: gaussianDown
         anchors.fill: parent; visible: false
-        fragmentShader: Qt.resolvedUrl(glass.shaderDir + "kawase_down.frag.qsb")
+        fragmentShader: Qt.resolvedUrl(glass._resolvedShaderDir + "kawase_down.frag.qsb")
         property variant source: cropTex
         property vector2d halfpixel: Qt.vector2d(0.5 / glass._widgetW, 0.5 / glass._widgetH)
     }
@@ -471,7 +473,7 @@ Item {
     ShaderEffect {
         id: gaussianH
         anchors.fill: parent; visible: false
-        fragmentShader: Qt.resolvedUrl(glass.shaderDir + "blur_h.frag.qsb")
+        fragmentShader: Qt.resolvedUrl(glass._resolvedShaderDir + "blur_h.frag.qsb")
         property variant source: gaussianDownTex
         property real radiusPx: glass.blurRadius * 0.5
         property vector2d sourceSizePx: Qt.vector2d(glass._gaussHalfSize.width, glass._gaussHalfSize.height)
@@ -485,7 +487,7 @@ Item {
     ShaderEffect {
         id: gaussianV
         anchors.fill: parent; visible: false
-        fragmentShader: Qt.resolvedUrl(glass.shaderDir + "blur_v.frag.qsb")
+        fragmentShader: Qt.resolvedUrl(glass._resolvedShaderDir + "blur_v.frag.qsb")
         property variant source: gaussianHTex
         property real radiusPx: glass.blurRadius * 0.5
         property vector2d sourceSizePx: Qt.vector2d(glass._gaussHalfSize.width, glass._gaussHalfSize.height)
@@ -502,7 +504,7 @@ Item {
         id: glassShader
         anchors.fill: parent
         visible: glass.solidMode || glass.active
-        fragmentShader: Qt.resolvedUrl(glass.shaderDir + "liquidglass.frag.qsb")
+        fragmentShader: Qt.resolvedUrl(glass._resolvedShaderDir + "liquidglass.frag.qsb")
 
         property variant backdrop: glass._blurActive
             ? (glass.blurAlgorithm === 1 ? gaussianVTex : up1Tex)
@@ -532,13 +534,15 @@ Item {
             ? Qt.vector2d(1, 1) : glass._uvSc
     }
 
-    // Fallback only when glass mode has no wallpaper backdrop available.
+    // Fallback when backdrop is unavailable or the liquid-glass shader fails to compile.
     Rectangle {
         id: fallback
         anchors.fill: parent
-        visible: !glass.solidMode && !glass.active
-        color: glass.tint
-        opacity: glass.fallbackOpacity
-        radius: Math.min(glass.radius, Math.min(width, height) / 2)
+        visible: (!glass.solidMode && !glass.active) || glassShader.status === ShaderEffect.Error
+        color: glass.solidMode ? glass.solidColor : glass.tint
+        opacity: glass.solidMode ? 1.0 : glass.fallbackOpacity
+        radius: Math.min(glass.radius, Math.min(width, height) * 0.24)
+        border.width: glass.solidMode ? 0 : 1
+        border.color: Qt.rgba(1, 1, 1, 0.22)
     }
 }

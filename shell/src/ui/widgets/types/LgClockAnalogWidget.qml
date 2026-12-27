@@ -6,6 +6,7 @@
 // replaced with bundled SIL OFL Rubik (wght=420).
 
 import QtQuick
+import Quickshell
 import qs.services
 
 WidgetBase {
@@ -39,7 +40,7 @@ WidgetBase {
     // Matches clock-analog/main.qml lines 34-37: dial ticks track realLight (black only in solid light).
     readonly property color dialColor: host.realLight ? "#000000" : "#ffffff"
     readonly property color discColor: host.isGlass
-        ? Qt.rgba(1, 1, 1, 0.20)
+        ? Qt.rgba(1, 1, 1, 0.10)
         : (host.realLight ? "#ffffff" : "#343436")
 
     // Closest bundled free OFL font to SF Pro Rounded Medium (user widgetFont overrides).
@@ -59,7 +60,7 @@ WidgetBase {
         || host.isSnapshot
         || !host.visible
         || host.interactionPaused
-        || (host.desktopWidget && RenderingState.desktopHidden)
+        || (host.desktopWidget && typeof RenderingState !== "undefined" && !!RenderingState.desktopHidden)
 
     function _applyDate(d) {
         const sec = host.reducedMotion ? d.getSeconds() : (d.getSeconds() + d.getMilliseconds() / 1000)
@@ -93,18 +94,18 @@ WidgetBase {
         backdropSource: host.backdropSource
         backdropRoot: host.backdropRoot
         mirrorBackdropY: host.mirrorBackdropY
-        shaderDir: host.shaderDirOverride.length > 0 ? host.shaderDirOverride : undefined
+        shaderDir: host.shaderDirOverride.length > 0 ? host.shaderDirOverride : (Quickshell.shellDir + "/assets/shaders/lg-glass/")
 
         radius: host.widgetData?.lgCornerRadius ?? 100
         roundness: host.widgetData?.lgRoundness ?? 7.5
-        refractThickness: host.widgetData?.lgRefractThickness ?? 35
+        refractThickness: host.widgetData?.lgRefractThickness ?? 50
         refractIOR: host.widgetData?.lgRefractIOR ?? 1.70
-        refractScale: host.widgetData?.lgRefractScale ?? 65
+        refractScale: host.widgetData?.lgRefractScale ?? 90
         tint: host.glassTint
-        tintAlpha: (host.widgetData?.lgTintAlpha ?? 10) / 100
+        tintAlpha: (host.widgetData?.lgTintAlpha ?? 4) / 100
         chromaStrength: (host.widgetData?.lgChromaStrength ?? 30) / 100
-        specStrength: (host.widgetData?.lgSpecStrength ?? 70) / 100
-        blurRadius: host.widgetData?.lgBlurRadius ?? 6
+        specStrength: (host.widgetData?.lgSpecStrength ?? 100) / 100
+        blurRadius: host.widgetData?.lgBlurRadius ?? 2
         blurAlgorithm: host.widgetData?.lgBlurAlgorithm ?? 0
         realtimeRefraction: !!host.widgetData?.lgRealtimeRefraction
         fallbackOpacity: (host.isGlass && host.isLight) ? 0.72 : 0.55

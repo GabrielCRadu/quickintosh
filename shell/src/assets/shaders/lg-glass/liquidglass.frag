@@ -128,9 +128,9 @@ vec3 sampleBackdrop(vec2 localUV) {
 vec3 cornerSpec(vec2 p, float depthPx) {
     if (specStrength <= 0.0) return vec3(0.0);
 
-    const float MAX_STROKE_PX = 3.0;
-    const float FEATHER_PX    = 2.0;
-    const float SECONDARY_INT = 0.65;
+    const float MAX_STROKE_PX = 4.0;
+    const float FEATHER_PX    = 2.2;
+    const float SECONDARY_INT = 0.85;
 
     vec2 b = size * 0.5;
 
@@ -148,19 +148,19 @@ vec3 cornerSpec(vec2 p, float depthPx) {
     float tPx = max(primaryAtt, secondaryAtt) * MAX_STROKE_PX;
     float stroke = 1.0 - smoothstep(tPx - FEATHER_PX, tPx, depthPx);
 
-    float I = stroke * specStrength * 0.55;
+    float I = stroke * specStrength * 0.75;
     return vec3(1.0, 0.98, 0.94) * I;
 }
 
 vec3 edgeSpec(vec2 ndir, float depthPx) {
     if (specStrength <= 0.0) return vec3(0.0);
 
-    // A very shallow lip highlight around the silhouette. Directional
+    // A shallow lip highlight around the silhouette. Directional
     // weighting keeps it from becoming a flat white outline.
-    float lip = 1.0 - smoothstep(0.0, 3.0, max(depthPx, 0.0));
+    float lip = 1.0 - smoothstep(0.0, 4.0, max(depthPx, 0.0));
     vec2 lightDir = normalize(vec2(-0.45, 0.90));
-    float facing = 0.35 + 0.65 * clamp(dot(ndir, lightDir) * 0.5 + 0.5, 0.0, 1.0);
-    float I = lip * facing * specStrength * 0.10;
+    float facing = 0.45 + 0.55 * clamp(dot(ndir, lightDir) * 0.5 + 0.5, 0.0, 1.0);
+    float I = lip * facing * specStrength * 0.22;
     return vec3(1.0, 0.98, 0.94) * I;
 }
 
