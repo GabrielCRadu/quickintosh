@@ -147,7 +147,6 @@ before('toolbar', 'static void\ntoolbar_update_appearance (NautilusToolbar *self
 replace('toolbar', 'search_global ? self->history_controls_placeholder : self->history_controls);',
         '''search_global ? self->history_controls_placeholder : self->history_controls);
     qi_sync_toolbar (gtk_widget_get_root (GTK_WIDGET (self)));''')
-    qi_sidebar_peek (ADW_OVERLAY_SPLIT_VIEW (window->split_view));
 before('window','    qi_toolbar_install (NAUTILUS_TOOLBAR (window->toolbar),',
        '''    g_object_set_data (G_OBJECT (window), "qi-toolbar", window->toolbar);
     GtkWidget *places = GTK_WIDGET (window->places_sidebar);
