@@ -132,20 +132,53 @@ qi_avatar_loaded (BzAsyncTexture *photo, GParamSpec *spec, AdwAvatar *avatar)
 }
 
 static void
+qi_avatar_reload (AdwAvatar *avatar)
+{
+  GFile *file = g_object_get_data (G_OBJECT (avatar), "qi-avatar-file");
+  if (file) g_object_set_data (G_OBJECT (file), "qi-profile-photo", GINT_TO_POINTER (1));
+  BzAsyncTexture *photo = file && g_file_query_file_type (file, G_FILE_QUERY_INFO_NONE, NULL) == G_FILE_TYPE_REGULAR
+    ? bz_async_texture_new (file, NULL) : NULL;
+  adw_avatar_set_custom_image (avatar, NULL);
+  g_object_set_data_full (G_OBJECT (avatar), "qi-photo", photo, g_object_unref);
+  if (photo)
+    {
+      g_signal_connect_object (photo, "notify::loaded", G_CALLBACK (qi_avatar_loaded), avatar, 0);
+      if (bz_async_texture_get_loaded (photo)) qi_avatar_loaded (photo, NULL, avatar);
+    }
+}
+
+static void
 qi_avatar_sync (AdwAvatar *avatar)
 {
   g_autoptr(JsonParser) parser = json_parser_new ();
   JsonObject *settings = qi_read (parser, "core/settings-preferences.json");
-  g_autofree char *path = qi_avatar_path (qi_child (settings, "profile"));
-  BzAsyncTexture *photo = g_object_get_data (G_OBJECT (avatar), "qi-photo");
-  g_autoptr(GFile) file = path && g_file_test (path, G_FILE_TEST_IS_REGULAR)
-    ? g_file_new_for_path (path) : NULL;
-  if (file && photo && g_file_equal (file, bz_async_texture_get_source (photo))) return;
-  adw_avatar_set_custom_image (avatar, NULL);
-  photo = file ? bz_async_texture_new (file, NULL) : NULL;
-  g_object_set_data_full (G_OBJECT (avatar), "qi-photo", photo, g_object_unref);
-  if (photo)
-    g_signal_connect_object (photo, "notify::loaded", G_CALLBACK (qi_avatar_loaded), avatar, 0);
+  JsonObject *profile = qi_child (settings, "profile");
+  g_autofree char *custom = g_strdup (profile ? json_object_get_string_member_with_default (profile, "displayName", "") : "");
+  const char *name = g_strstrip (custom);
+  if (!*name)
+    {
+      name = g_get_real_name ();
+      if (!name || !*name || g_str_equal (name, "Unknown")) name = g_get_user_name ();
+    }
+  if (!name || !*name) name = "?";
+  GtkLabel *label = GTK_LABEL (gtk_widget_get_next_sibling (GTK_WIDGET (avatar)));
+  gtk_label_set_text (label, name);
+  // Pass a single normalized initial to Adwaita, even for multipart names.
+  g_autofree char *normalized = g_utf8_normalize (name, -1, G_NORMALIZE_DEFAULT_COMPOSE);
+  char initial[7] = {0};
+  g_unichar_to_utf8 (g_unichar_toupper (g_utf8_get_char (normalized)), initial);
+  adw_avatar_set_text (avatar, initial);
+
+  g_autofree char *path = qi_avatar_path (profile);
+  g_autoptr(GFile) file = path ? g_file_new_for_path (path) : NULL;
+  GFile *previous = g_object_get_data (G_OBJECT (avatar), "qi-avatar-file");
+  if ((!file && !previous) || (file && previous && g_file_equal (file, previous))) return;
+  GFileMonitor *watch = file ? g_file_monitor_file (file, G_FILE_MONITOR_NONE, NULL, NULL) : NULL;
+  g_object_set_data_full (G_OBJECT (avatar), "qi-avatar-watch", watch, g_object_unref);
+  g_object_set_data_full (G_OBJECT (avatar), "qi-avatar-file", g_steal_pointer (&file), g_object_unref);
+  if (watch)
+    g_signal_connect_object (watch, "changed", G_CALLBACK (qi_avatar_reload), avatar, G_CONNECT_SWAPPED);
+  qi_avatar_reload (avatar);
 }
 
 static void
@@ -163,13 +196,12 @@ qi_item (BzWindow *self, guint index, gboolean sidebar)
   gtk_button_set_child (GTK_BUTTON (btn), box);
   if (index == LIBRARY)
     {
-      const char *name = g_get_real_name ();
-      AdwAvatar *avatar = ADW_AVATAR (adw_avatar_new (34, name, TRUE));
+      AdwAvatar *avatar = ADW_AVATAR (adw_avatar_new (34, NULL, TRUE));
       GFileMonitor *watch = g_object_get_data (G_OBJECT (self), "qi-access-watch");
       if (watch) g_signal_connect_object (watch, "changed", G_CALLBACK (qi_avatar_changed), avatar, 0);
+      qi_add (box, GTK_WIDGET (avatar), "qi-account");
+      qi_text (box, "", "heading");
       qi_avatar_sync (avatar);
-      qi_add (box, GTK_WIDGET (avatar), NULL);
-      qi_text (box, name && !g_str_equal (name, "Unknown") ? name : g_get_user_name (), "heading");
       gtk_widget_set_tooltip_text (btn, qi_title (index));
     }
   else

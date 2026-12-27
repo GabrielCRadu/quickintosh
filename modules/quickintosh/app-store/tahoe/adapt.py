@@ -10,6 +10,15 @@ def replace(s, anchor, value):
         raise ValueError("Check the pinned Bazaar layout at " + anchor)
     return s.replace(anchor, value)
 
+# A profile picture can be overwritten at the same URI. Keep Bazaar's normal
+# async decoder, but bypass the shared catalogue cache for this file only.
+p = source / "bz-async-texture.c"
+s = p.read_text()
+if s.count("if (!self->cache_acquired)") != 2:
+    raise ValueError("Check Bazaar's texture cache acquisition and insertion")
+p.write_text(s.replace("if (!self->cache_acquired)",
+                       'if (!self->cache_acquired && !g_object_get_data (G_OBJECT (self->source), "qi-profile-photo"))'))
+
 p = source / "bz-window.blp"
 s = p.read_text()
 s = replace(s, "default-height: 900;", "default-height: 758;")

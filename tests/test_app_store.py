@@ -156,6 +156,7 @@ int main (int argc, char **argv)
   g_autoptr(GString) rules = g_string_new (NULL);
   json_object_set_string_member (appearance, "accentOverride", argv[1]);
   qi_accent (rules, appearance, argv[2], !g_str_equal (argv[2], "light"));
+  qi_avatar_palette (rules, appearance, !g_str_equal (argv[2], "light"));
   g_print ("%s", rules->str);
 }
 '''
@@ -165,7 +166,8 @@ int main (int argc, char **argv)
                             *shlex.split(flags.stdout), '-lm'], input=source, text=True, check=True)
 
             def rules(color, mode):
-                return subprocess.check_output([exe, color, mode], text=True)
+                return subprocess.check_output([exe, color, mode], text=True,
+                                               env=dict(os.environ, XDG_STATE_HOME=tmp))
 
             lilac = rules('#bbc3ff', 'dark')
             self.assertIn('--accent-bg-color:#bbc3ff;', lilac)
@@ -178,6 +180,19 @@ int main (int argc, char **argv)
             for mode, default in [('dark', '#0091ff'), ('light', '#0088ff'), ('glass', '#1c7aff')]:
                 self.assertIn('--accent-bg-color:' + default + ';', rules('', mode))
                 self.assertEqual(rules('#abcdef; color:red', mode), rules('', mode))
+
+            palette = Path(tmp)/'quickintosh/theming/palette.json'
+            palette.parent.mkdir(parents=True)
+            palette.write_text(json.dumps({'dark': {'primary': '#203060'},
+                                           'light': {'primary': '#206030'}}))
+            self.assertIn('to bottom,rgb(32,48,96)', rules('#ee0000', 'dark'))
+            self.assertIn('to bottom,rgb(32,96,48)', rules('#ee0000', 'light'))
+            palette.write_text('{"dark":{"primary":"#ffffff"}}')
+            css = rules('#ee0000', 'dark')
+            self.assertIn('.qi-account > avatar:not(.image)', css)
+            self.assertNotIn('to bottom,rgb(255,255,255)', css)
+            palette.write_text('invalid')
+            self.assertIn('to bottom,rgb(32,48,96)', rules('#203060', 'dark'))
 
 
 class Desktop(unittest.TestCase):

@@ -22,6 +22,11 @@ one divider, even when the last row contains a single app. The vertical
 overlay indicator fades after 700 ms without scrolling. Moving the pointer
 over the page keeps it hidden.
 
+The sidebar uses the display name and photo from Settings. Without a usable
+photo, it shows the first initial in white on a gradient based on the active
+wallpaper, even when the desktop accent is set manually. The profile and
+wallpaper colors update while the store is open.
+
 Opening the main menu with a pointer leaves the first item unmarked.
 Tab and the arrow keys show keyboard focus. In a full category, **Show More**
 adds the next set of apps without returning to the top.

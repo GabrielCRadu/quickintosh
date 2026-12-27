@@ -6,12 +6,18 @@
 #include <string.h>
 
 static JsonObject *
-qi_read (JsonParser *parser, const char *relative)
+qi_read_at (JsonParser *parser, const char *base, const char *relative)
 {
-  g_autofree char *path = g_build_filename (g_get_user_config_dir (), "quickintosh", relative, NULL);
+  g_autofree char *path = g_build_filename (base, "quickintosh", relative, NULL);
   if (!json_parser_load_from_file (parser, path, NULL)) return NULL;
   JsonNode *node = json_parser_get_root (parser);
   return JSON_NODE_HOLDS_OBJECT (node) ? json_node_get_object (node) : NULL;
+}
+
+static JsonObject *
+qi_read (JsonParser *parser, const char *relative)
+{
+  return qi_read_at (parser, g_get_user_config_dir (), relative);
 }
 
 static JsonObject *
@@ -63,6 +69,35 @@ qi_accent (GString *rules, JsonObject *appearance, const char *mode, gboolean da
     text, hex, qi_luminance (fill) > .179 ? "black" : "white");
 }
 
+// The account monogram follows the wallpaper even with a manual UI accent.
+static void
+qi_avatar_palette (GString *rules, JsonObject *appearance, gboolean dark)
+{
+  g_autoptr(JsonParser) parser = json_parser_new ();
+  JsonObject *palette = qi_read_at (parser, g_get_user_state_dir (), "theming/palette.json");
+  JsonObject *variant = qi_child (palette, dark ? "dark" : "light");
+  const char *primary = variant ? json_object_get_string_member_with_default (variant, "primary", "") : "";
+  const char *accent = appearance ? json_object_get_string_member_with_default (appearance, "accentOverride", "") : "";
+  GdkRGBA top;
+  if (!gdk_rgba_parse (&top, primary) || top.alpha != 1)
+    if (!gdk_rgba_parse (&top, accent) || top.alpha != 1)
+      gdk_rgba_parse (&top, "#5363c4");
+
+  // Preserve the hue and keep even the brightest stop above 4.5:1 on white.
+  while (qi_luminance (top) > .18)
+    {
+      top.red *= .97;
+      top.green *= .97;
+      top.blue *= .97;
+    }
+  GdkRGBA bottom = {top.red * .78, top.green * .78, top.blue * .78, 1};
+  g_autofree char *start = gdk_rgba_to_string (&top);
+  g_autofree char *end = gdk_rgba_to_string (&bottom);
+  g_string_append_printf (rules,
+    "window.quickintosh-app-store .qi-account > avatar:not(.image) {"
+    "background:linear-gradient(to bottom,%s,%s);color:white;font-weight:600;}", start, end);
+}
+
 static void
 qi_palette (BzWindow *self)
 {
@@ -106,6 +141,8 @@ qi_palette (BzWindow *self)
   g_autoptr(GString) rules = g_string_new (css);
   if (a && !adw_style_manager_get_high_contrast (manager))
     qi_accent (rules, a, mode, dark);
+  if (!adw_style_manager_get_high_contrast (manager))
+    qi_avatar_palette (rules, a, dark);
   const char *actions[] = {"close", "minimize", "maximize"};
   for (guint i=0; i<G_N_ELEMENTS (actions); i++)
     for (int hover=0; hover<=1; ++hover)
@@ -124,7 +161,7 @@ static void
 qi_changed (GFileMonitor *monitor, GFile *file, GFile *other, GFileMonitorEvent event, BzWindow *self)
 {
   g_autofree char *name = g_file_get_basename (file);
-  if (g_str_equal (name, "shell-config.json") || g_str_equal (name, "settings-preferences.json"))
+  if (g_str_equal (name, "palette.json") || g_str_equal (name, "shell-config.json") || g_str_equal (name, "settings-preferences.json"))
     qi_palette (self);
 }
 
@@ -152,13 +189,16 @@ qi_style (BzWindow *self)
   qi_palette (self);
   g_signal_connect_object (manager, "notify::dark", G_CALLBACK (qi_palette), self, G_CONNECT_SWAPPED);
   g_signal_connect_object (manager, "notify::high-contrast", G_CALLBACK (qi_palette), self, G_CONNECT_SWAPPED);
-  for (int i=0; i<2; i++)
+  const char *keys[] = {"qi-watch", "qi-access-watch", "qi-palette-watch"};
+  for (guint i=0; i<G_N_ELEMENTS (keys); i++)
     {
-      g_autofree char *path = g_build_filename (g_get_user_config_dir (), "quickintosh", i ? "core" : NULL, NULL);
+      g_autofree char *path = i == 2
+        ? g_build_filename (g_get_user_state_dir (), "quickintosh", "theming", NULL)
+        : g_build_filename (g_get_user_config_dir (), "quickintosh", i ? "core" : NULL, NULL);
       g_autoptr(GFile) dir = g_file_new_for_path (path);
       GFileMonitor *watch = g_file_monitor_directory (dir, G_FILE_MONITOR_NONE, NULL, NULL);
       if (!watch) continue;
-      g_object_set_data_full (G_OBJECT (self), i ? "qi-access-watch" : "qi-watch", watch, g_object_unref);
+      g_object_set_data_full (G_OBJECT (self), keys[i], watch, g_object_unref);
       g_signal_connect_object (watch, "changed", G_CALLBACK (qi_changed), self, 0);
     }
 }
