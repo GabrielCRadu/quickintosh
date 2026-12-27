@@ -8,6 +8,8 @@ static void visit(GtkWidget *w,FILE *f,int depth){
  const char *type=G_OBJECT_TYPE_NAME(w);char **classes=gtk_widget_get_css_classes(w);graphene_rect_t b=GRAPHENE_RECT_INIT(0,0,0,0);gboolean measured=gtk_widget_compute_bounds(w,window,&b);(void)measured;
  fprintf(f,"%*s%s %.1f %.1f %.1f %.1f visible=%d",depth,"",type,b.origin.x,b.origin.y,b.size.width,b.size.height,gtk_widget_get_visible(w));
  for(char **c=classes;*c;c++)fprintf(f," .%s",*c);g_strfreev(classes);
+ if(GTK_IS_LABEL(w) && gtk_widget_get_mapped(w) && gtk_widget_get_ancestor(w,GTK_TYPE_GRID_VIEW))
+  fprintf(f," grid-label=%s",gtk_label_get_text(GTK_LABEL(w)));
  if(GTK_IS_BUTTON(w))fprintf(f," action=%s",gtk_actionable_get_action_name(GTK_ACTIONABLE(w)));
  fprintf(f," mapped=%d",gtk_widget_get_mapped(w));fprintf(f," state=%u\n",gtk_widget_get_state_flags(w));
  for(GtkWidget *c=gtk_widget_get_first_child(w);c;c=gtk_widget_get_next_sibling(c))visit(c,f,depth+1);
@@ -22,6 +24,28 @@ static GtkWidget *by_class(GtkWidget *w, const char *name){
   GtkWidget *hit=by_class(c,name);if(hit)return hit;
  }
  return NULL;
+}
+/* Record the actual viewport and thumb track on both sides of the
+ * underlay threshold. Keep this opt-in for the private layout fixture. */
+static void free_trace(gpointer path){g_free(path);}
+static gboolean scroll_cycle(GtkWidget *scroller,GdkFrameClock *clock,gpointer data){
+ GtkScrolledWindow *scroll=GTK_SCROLLED_WINDOW(scroller);
+ GtkAdjustment *a=gtk_scrolled_window_get_vadjustment(scroll);
+ GtkWidget *bar=gtk_scrolled_window_get_vscrollbar(scroll);
+ graphene_rect_t b;
+ if(!gtk_widget_compute_bounds(bar,window,&b))return G_SOURCE_REMOVE;
+ guint step=GPOINTER_TO_UINT(g_object_get_data(G_OBJECT(scroll),"step"));
+ double low=gtk_adjustment_get_lower(a),page=gtk_adjustment_get_page_size(a);
+ double high=gtk_adjustment_get_upper(a)-page;
+ double targets[]={low,low+1,high,low+1,low};
+ if(step%12==0)gtk_adjustment_set_value(a,targets[(step/12)%5]);
+ FILE *out=fopen(data,"a");
+ if(out){
+  fprintf(out,"%u %.2f %.2f %.2f %.2f %.2f %.2f\n",step,gtk_adjustment_get_value(a),low,high,page,b.origin.y,b.size.height);
+  fclose(out);
+ }
+ g_object_set_data(G_OBJECT(scroll),"step",GUINT_TO_POINTER(step+1));
+ return step<599;
 }
 static void command(void){
  char *path=g_strconcat(g_getenv("QI_LAYOUT_DUMP"),".command",NULL),*text=NULL;
@@ -38,13 +62,6 @@ static void command(void){
     if(GTK_IS_TOGGLE_BUTTON(button))gtk_toggle_button_set_active(GTK_TOGGLE_BUTTON(button),TRUE);
    }
   }
-  if(!strncmp(text,"section-",8)){
-   GtkWidget *list=by_class(window,"qi-library");
-   if(list){
-    GtkListBoxRow *row=gtk_list_box_get_row_at_index(GTK_LIST_BOX(list),atoi(text+8));
-    if(row)gtk_list_box_select_row(GTK_LIST_BOX(list),row);
-   }
-  }
   if(!strcmp(text,"edit-location")){
    GtkWidget *current=by_class(window,"current-dir");
    if(current && gtk_widget_is_sensitive(current))gtk_widget_activate(current);
@@ -53,6 +70,11 @@ static void command(void){
   if(!strcmp(text,"menu")){GtkWidget *controls=find(window,"NautilusViewControls",NULL),*button=controls?find(controls,"GtkMenuButton",NULL):NULL;if(button)gtk_menu_button_popup(GTK_MENU_BUTTON(button));}
   if(!strcmp(text,"closemenu")){GtkWidget *controls=find(window,"NautilusViewControls",NULL),*popover=controls?find(controls,"GtkPopoverMenu",NULL):NULL;if(popover)gtk_popover_popdown(GTK_POPOVER(popover));}
   if(!strcmp(text,"drop")){GtkWidget *view=find(window,"NautilusGridView",NULL);if(view)gtk_widget_set_state_flags(view,GTK_STATE_FLAG_DROP_ACTIVE,FALSE);}
+  if(!strcmp(text,"cycles")){
+   GtkWidget *view=find(window,"NautilusGridView",NULL);
+   GtkWidget *scroll=view?find(view,"GtkScrolledWindow",NULL):NULL;
+   if(scroll)gtk_widget_add_tick_callback(scroll,scroll_cycle,g_strconcat(g_getenv("QI_LAYOUT_DUMP"),".scroll",NULL),free_trace);
+  }
   if(!strcmp(text,"scroll-top")){
    GtkWidget *view=find(window,"NautilusGridView",NULL),*scroller=view?find(view,"GtkScrolledWindow",NULL):NULL;
    if(scroller){GtkAdjustment *a=gtk_scrolled_window_get_vadjustment(GTK_SCROLLED_WINDOW(scroller));gtk_adjustment_set_value(a,gtk_adjustment_get_lower(a));}

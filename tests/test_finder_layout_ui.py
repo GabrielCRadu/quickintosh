@@ -6,7 +6,7 @@ import argparse,re,shlex
 def main():
  p=argparse.ArgumentParser(description='Inspect actual private Nautilus sidebar, drop target and zoom controls')
  for name in ['environment','bundle','output']:p.add_argument('--'+name,type=Path,required=True)
- p.add_argument('--home',action='store_true',help='Check default Photos and switching back to normal files')
+ p.add_argument('--home',action='store_true',help='Check folder browsing and explicit gallery modes')
  p.add_argument('--verify-corners',action='store_true')
  p.add_argument('--pointer',type=Path)
  p.add_argument('--parent-gsk-debug',choices=['full-redraw'])
@@ -16,6 +16,19 @@ def main():
  with tempfile.TemporaryDirectory(prefix='qi-finder-layout-') as tmp:
   home=Path(tmp);folder=home/'Files';folder.mkdir()
   for n in ['Desktop','Documents','Downloads','Pictures','Music','Videos']:(folder/n).mkdir()
+  if a.home:
+   config=home/'.config'
+   config.mkdir()
+   keys='TEMPLATES PUBLICSHARE MUSIC PICTURES DOCUMENTS DOWNLOAD DESKTOP'.split()
+   names='Modelos Público Músicas Imagens Documentos Downloads Desktop'.split()
+   for name in names:(home/name).mkdir()
+   (home/'Vídeos'/'Clipes').mkdir(parents=True)
+   (home/'Vídeos'/'Exemplo.txt').touch()
+   (home/'Imagens'/'Wallpapers').mkdir()
+   (home/'Imagens'/'Icons').mkdir()
+   (home/'Relatório.txt').touch()
+   (config/'user-dirs.dirs').write_text(''.join(
+    f'XDG_{key}_DIR="$HOME/{name}"\n' for key,name in zip(keys,names)) + 'XDG_VIDEOS_DIR="$HOME/Vídeos"\n')
   e.update(HOME=tmp,XDG_CONFIG_HOME=tmp+'/.config',XDG_STATE_HOME=tmp+'/.state',XDG_DATA_HOME=tmp+'/.local/share',XDG_CACHE_HOME=tmp+'/.cache',DBUS_SYSTEM_BUS_ADDRESS='unix:path=/nonexistent',GSETTINGS_BACKEND='memory',GIO_USE_VFS='local',GDK_BACKEND='wayland',GSK_RENDERER='gl',GTK_THEME='MacTahoe-Dark',GTK_A11Y='none',QI_LAYOUT_DUMP=str(out/'tree.txt'));e['PATH']=str(bundle/'runtime/bin')+':'+e['PATH']
   for k in ['DISPLAY','LD_PRELOAD','LD_LIBRARY_PATH','G_DEBUG','GTK_DEBUG']:e.pop(k,None)
   e.pop('QUICKINTOSH_FINDER_PARENT_GSK_DEBUG',None)
@@ -70,14 +83,24 @@ def main():
     assert '.qi-scrollbar' in text
    if a.home:
     def photos(text):return len(bounds(text,'QiLens','mapped=1'))==5
-    command('initial',photos)
+    command('initial',lambda t:'grid-label=Files' in t)
     initial=(out/'tree-initial.txt').read_text()
-    assert photos(initial),'Home did not start in Photos'
+    assert '.qi-photos' not in initial and '.qi-album-menu' not in initial
+    assert 'grid-label=Relatório.txt' in initial and 'grid-label=Files' in initial
     check_navigation(initial)
-    periods=bounds(initial,'GtkToggleButton','.text-button action=(null) mapped=1')
+    def native(text):
+     assert len(bounds(text,'NautilusSidebar','mapped=1'))==1
+     assert '.qi-library' not in text and '.qi-album-list' not in text
+     assert bounds(text,'GtkMenuButton','.qi-primary')
+    native(initial)
+    assert not bounds(initial,'AdwStatusPage','mapped=1')
+    command('gallery',photos)
+    gallery=(out/'tree-gallery.txt').read_text()
+    native(gallery)
+    assert photos(gallery)
+    periods=bounds(gallery,'GtkToggleButton','.text-button action=(null) mapped=1')
     assert len(periods)==3 and all(b[3]==36 for b in periods),periods
-    command('section-4')
-    empty=(out/'tree-section-4.txt').read_text()
+    empty=gallery
     caption=bounds(empty,'GtkBox','.qi-caption')[0]
     history=bounds(empty,'NautilusHistoryControls')[0]
     assert abs(caption[1]+caption[3]/2-history[1]-history[3]/2)<2,(caption,history)
@@ -112,7 +135,10 @@ def main():
     assert len(bounds(narrow,'QiLens','mapped=1'))==5
     command('grid',lambda text:'.qi-photos' not in text)
     assert '.qi-photos' not in (out/'tree-grid.txt').read_text()
-    print('PASS Finder Home opens Photos, returns from search and exits to Grid')
+    restored=(out/'tree-grid.txt').read_text()
+    native(restored)
+    assert 'grid-label=Relatório.txt' in restored
+    print('PASS Finder Home, native sidebar, Gallery, search and Grid')
     return
    assert '.qi-photos' not in (out/'tree.txt').read_text(),'Explicit folder was filtered'
    command('drop');command('undrop')

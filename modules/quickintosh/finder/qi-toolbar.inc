@@ -175,17 +175,6 @@ qi_toolbar_install (NautilusToolbar *self, AdwToolbarView *content)
                             "visible", G_BINDING_INVERT_BOOLEAN | G_BINDING_SYNC_CREATE);
 }
 
-static GtkWidget *
-qi_primary_menu (GtkWidget *widget)
-{
-    if (gtk_widget_has_css_class (widget, "qi-primary")) return widget;
-    for (GtkWidget *w = gtk_widget_get_first_child (widget); w; w = gtk_widget_get_next_sibling (w)) {
-        if (GTK_IS_STACK (w)) continue;
-        GtkWidget *found = qi_primary_menu (w);
-        if (found) return found;
-    }
-    return NULL;
-}
 
 /* Location entry, search and tab switching must still use the native header. */
 void
@@ -223,16 +212,4 @@ qi_sync_toolbar (GtkRoot *root)
                             g_strcmp0 (gtk_stack_get_visible_child_name (GTK_STACK (self->toolbar_switcher)), "location") != 0);
     gtk_widget_set_visible (GTK_WIDGET (self), !gallery);
     if (bar) gtk_widget_set_visible (bar, gallery);
-    GtkStack *stack = g_object_get_data (G_OBJECT (root), "qi-places");
-    if (!stack) return;
-    GtkWidget *library = bar ? g_object_get_data (G_OBJECT (view), "qi-library") : NULL;
-    GtkWidget *previous = gtk_stack_get_child_by_name (stack, "photos");
-    if (previous != library) {
-        if (previous) gtk_stack_remove (stack, previous);
-        if (library) gtk_stack_add_named (stack, library, "photos");
-        gtk_stack_set_visible_child_name (stack, library ? "photos" : "places");
-    }
-    GtkWidget *side = gtk_widget_get_ancestor (GTK_WIDGET (stack), ADW_TYPE_TOOLBAR_VIEW);
-    GtkWidget *menu = side ? qi_primary_menu (side) : NULL;
-    if (menu) gtk_widget_set_visible (menu, !bar);
 }

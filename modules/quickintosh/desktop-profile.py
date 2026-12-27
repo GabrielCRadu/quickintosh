@@ -203,6 +203,8 @@ def apply(theme_root,icon_root,color,first_entry=False):
     live+=gtk_accent_overrides((Path(theme_root)/'share/themes'/('MacTahoe-'+color.title())/version/'gtk.css').read_text())
    material=finder_material()
    live+=material+'\n'+material.replace('window.nautilus-window','#NautilusFileChooser')
+   from wallpaper_theme import finder_popup_css
+   live+=finder_popup_css(palette.get(color,{}).get("primary"))
    write(CONFIG/version/'quickintosh-live.css',live.encode())
  for schema,key,value in [('org.gnome.desktop.interface','font-name','SF Pro Text 10'),('org.gnome.desktop.interface','document-font-name','SF Pro Text 10'),('org.gnome.desktop.interface','monospace-font-name','SF Mono 10'),('org.gnome.desktop.interface','gtk-theme',theme),('org.gnome.desktop.interface','icon-theme',icons),('org.gnome.desktop.interface','color-scheme','prefer-light' if color=='light' else 'prefer-dark'),('org.gnome.desktop.wm.preferences','button-layout','close,minimize,maximize:')]:run('gsettings','set',schema,key,value)
  finder_executable=shutil.which('quickintosh-finder',path=os.environ.get('QUICKINTOSH_BIN')) or shutil.which('quickintosh-finder')

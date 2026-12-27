@@ -293,10 +293,27 @@ static void restore_renderer_environment(GtkWidget *widget,gpointer unused){
     }
     g_unsetenv("QUICKINTOSH_FINDER_PARENT_GSK_DEBUG");g_free(saved);
 }
+/* Transient windows are separate CSS roots. Only tag Finder descendants. */
+static void sync_dialog_owner(GtkWindow *window,GParamSpec *spec,gpointer unused) {
+    (void)spec;(void)unused;
+    for(GtkWindow *owner=gtk_window_get_transient_for(window);owner;owner=gtk_window_get_transient_for(owner)){
+        if(!strcmp(G_OBJECT_TYPE_NAME(owner),"NautilusFileChooser"))break;
+        if(!strcmp(G_OBJECT_TYPE_NAME(owner),"NautilusWindow")){
+            gtk_widget_add_css_class(GTK_WIDGET(window),"qi-finder-dialog");
+            return;
+        }
+    }
+    gtk_widget_remove_css_class(GTK_WIDGET(window),"qi-finder-dialog");
+}
 static void windows_changed(GListModel *windows,guint position,guint removed,guint added,gpointer unused) {
     (void)removed;(void)unused;
     for(guint i=position;i<position+added;i++){
         GtkWindow *window=g_list_model_get_item(windows,i);
+        if(!g_object_get_data(G_OBJECT(window),"qi-owner-watch")){
+            g_object_set_data(G_OBJECT(window),"qi-owner-watch",GINT_TO_POINTER(1));
+            g_signal_connect(window,"notify::transient-for",G_CALLBACK(sync_dialog_owner),NULL);
+            sync_dialog_owner(window,NULL,NULL);
+        }
         if((g_strcmp0(G_OBJECT_TYPE_NAME(window),"NautilusWindow")==0 ||
             g_strcmp0(G_OBJECT_TYPE_NAME(window),"NautilusFileChooser")==0) &&
            !g_object_get_data(G_OBJECT(window),"qi-renderer-environment")){

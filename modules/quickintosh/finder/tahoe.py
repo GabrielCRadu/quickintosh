@@ -93,6 +93,7 @@ before('grid-view', '    return get_icon_size_for_zoom_level (self->zoom_level);
 before('files-view', 'static void\nupdate_zoom_actions_state (NautilusFilesView *self)',
        '''static void qi_load_dates (NautilusFilesView *);
 static void qi_leave_gallery (NautilusFilesView *);
+static void qi_loaded (NautilusFilesView *);
 static gboolean qi_zoom_action (NautilusFilesView *, int);
 static void qi_zoom_state (NautilusFilesView *);''')
 before('files-view', '    gint zoom_level = nautilus_list_base_get_zoom_level (self->list_base);\n    GAction *action;',
@@ -102,26 +103,13 @@ for operation, delta in [('zoom_level + 1', 20), ('zoom_level - 1', -20), ('view
            f'    if (qi_zoom_action (self, {delta})) return;')
 replace('files-view', '    self->in_destruction = TRUE;',
         '    self->in_destruction = TRUE;\n    qi_leave_gallery (self);')
-# A fresh Finder at Home starts in Photos. Explicit folders, file reveals and
-# chooser dialogs keep the normal model and the user's saved list/grid choice.
-replace('window-slot', '            create_and_bind_new_content_view (self, view_id);',
-        '''            gboolean open_photos = self->mode == NAUTILUS_MODE_BROWSE &&
-                !self->pending_selection && nautilus_is_home_directory (location);
-            create_and_bind_new_content_view (self, open_photos ? NAUTILUS_VIEW_GRID_ID : view_id);
-            if (open_photos)
-                g_object_set_data_full (G_OBJECT (self->content_view), "qi-start-photos",
-                                        g_object_ref (location), g_object_unref);''')
+# Real locations retain the native model, including when a tab reuses its view.
 before('files-view', '    g_signal_emit (self, signals[END_LOADING], 0, all_files_seen);',
-       '''    g_autoptr(GFile) start = g_object_steal_data (G_OBJECT (self), "qi-start-photos");
-    if (all_files_seen && !self->in_destruction) {
-        if (start && self->location && g_file_equal (start, self->location) &&
-            !nautilus_files_view_is_searching (self) &&
-            nautilus_files_view_get_view_id (self) == NAUTILUS_VIEW_GRID_ID)
-            g_action_group_activate_action (G_ACTION_GROUP (self->view_action_group),
-                                            "qi-mode", g_variant_new_string ("gallery"));
-        else
-            qi_load_dates (self);
-    }''')
+       '    if (all_files_seen) qi_loaded (self);')
+before('files-view', '    /* To make search feel fast and smooth as if it were filtering the current',
+       """    if (directory != self->directory && g_object_get_data (G_OBJECT (self), "qi-gallery")) {
+        qi_leave_gallery (self);
+    }""")
 
 # Only gallery cells omit the normal filename and emblem gutters. Keep the
 # original item, accessible name, selection, drag controller and thumbnail.
@@ -159,16 +147,7 @@ before('window','    qi_toolbar_install (NAUTILUS_TOOLBAR (window->toolbar),',
        '''    g_object_set_data (G_OBJECT (window), "qi-toolbar", window->toolbar);
     GtkWidget *places = GTK_WIDGET (window->places_sidebar);
     g_object_set_data (G_OBJECT (window), "qi-split", window->split_view);
-    AdwToolbarView *sidebar = ADW_TOOLBAR_VIEW (adw_overlay_split_view_get_sidebar (ADW_OVERLAY_SPLIT_VIEW (window->split_view)));
-    GtkWidget *stack = gtk_stack_new ();
-    gtk_stack_set_hhomogeneous (GTK_STACK (stack), FALSE);
-    gtk_stack_set_vhomogeneous (GTK_STACK (stack), FALSE);
-    g_object_ref (places);
-    adw_toolbar_view_set_content (sidebar, NULL);
-    gtk_stack_add_named (GTK_STACK (stack), places, "places");
-    g_object_unref (places);
-    adw_toolbar_view_set_content (sidebar, stack);
-    g_object_set_data (G_OBJECT (window), "qi-places", stack);''')
+    g_object_set_data (G_OBJECT (window), "qi-places", places);''')
 before('files-view', '    /* Network view actions */', '    qi_selection_tools (self);')
 
 # Keep the heading current even when a tab changes location without switching view.

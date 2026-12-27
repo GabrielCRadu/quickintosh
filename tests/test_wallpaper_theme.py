@@ -2,6 +2,16 @@ import importlib.util,json,tempfile,unittest
 from pathlib import Path
 spec=importlib.util.spec_from_file_location('wallpaper_theme',Path(__file__).resolve().parents[1]/'modules/quickintosh/wallpaper_theme.py');m=importlib.util.module_from_spec(spec);spec.loader.exec_module(m)
 class ThemeTests(unittest.TestCase):
+ def test_finder_menu_palette(self):
+  for primary,ink in [('#bdc2ff','#000000'),('#230058','#ffffff')]:
+   css=m.finder_popup_css(primary)
+   self.assertIn(f'background: {primary}; color: {ink};',css)
+   self.assertIn('window.nautilus-window popover > contents',css)
+   self.assertIn('window.qi-finder-dialog',css)
+   self.assertNotIn('FileChooser',css)
+   self.assertIn(':not(.destructive-action)',css)
+  for invalid in [None,42,'red','#fffffff','; }']:
+   self.assertEqual(m.finder_popup_css(invalid),'')
  def test_opt_in_cache_disable(self):
   with tempfile.TemporaryDirectory() as temp:
    root=Path(temp);home=root/'home';theme=root/'theme';icons=root/'icons'

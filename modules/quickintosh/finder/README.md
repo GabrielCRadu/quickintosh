@@ -76,3 +76,15 @@ clients. It requests `maximized`, preserving panel/Dock workarea reservations.
 GTK action rebinding and sensitivity changes cannot detach the custom handler.
 Private GTK tests cover repeated green toggles, geometry restoration and yellow
 minimization at 100/200%; no host Finder windows are opened for GUI validation.
+
+### Folder navigation and gallery
+
+Home, explicit locations, searches and Gallery share the native Places
+sidebar. GTK bookmarks and mounts retain their native actions. The old
+private album and sidebar files are left untouched. Gallery is an explicit
+toolbar mode. Leaving it restores the folder filter and sort order.
+
+The browser toolbar always reserves its height. Scroll-dependent styles
+must leave viewport and scrollbar geometry unchanged. The gallery overlay
+reserves its own inset once. Run the private Finder layout test with
+`--home` to check navigation and gallery transitions.

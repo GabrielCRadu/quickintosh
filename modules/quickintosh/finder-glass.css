@@ -454,32 +454,6 @@ window.nautilus-window .qi-gallery-row.qi-compact .qi-lens button.text-button {
   font-size: 12px;
   padding: 0 2px;
 }
-window.nautilus-window .qi-library {
-  background: transparent;
-  margin: 8px 9px;
-  font-size: 14px;
-}
-window.nautilus-window .qi-library > row {
-  min-height: 36px;
-  padding: 0 9px;
-  background: transparent;
-  border: none;
-  border-radius: 9px;
-  box-shadow: none;
-}
-window.nautilus-window .qi-library > row:hover:not(.qi-heading) { background: alpha(@window_fg_color,.045); }
-window.nautilus-window .qi-library > row:selected {
-  background: alpha(@window_fg_color,.075);
-  color: @accent_color;
-}
-window.nautilus-window .qi-library > row.qi-heading {
-  margin-top: 10px;
-  min-height: 28px;
-  font-size: 12px;
-  font-weight: 600;
-  color: alpha(@window_fg_color,.57);
-}
-
 /* Match the header bar when Photos swaps in the search editor. The
  * gallery row has 12px spacing normally and 4px in compact windows. */
 window.nautilus-window .qi-gallery-row windowcontrols.start {
@@ -530,13 +504,10 @@ window.nautilus-window .qi-gallery-row .quickintosh-glass-navigation > box {
   background-size: 1px 18px; background-position: center; background-repeat: no-repeat;
 }
 
-/* The files slide under the header only in a long, scrolled browser view. */
-window.nautilus-window .content-pane > toolbarview > .top-bar {
-  transition: margin-bottom 110ms ease-out;
-}
+/* Scrolling must never change the viewport or scrollbar allocation. */
+window.nautilus-window.qi-gallery-editor .content-pane > toolbarview > .top-bar { margin-bottom: -52px; }
 window.nautilus-window.qi-gallery-editor .content-pane > toolbarview > .top-bar,
 window.nautilus-window.qi-underlay .content-pane > toolbarview > .top-bar {
-  margin-bottom: -52px;
   border: none;
   /* Only the lenses may sample the files. Keep gaps optically clear. */
   background: transparent;
@@ -615,12 +586,6 @@ window.nautilus-window.qi-pointer-focus popover.menu button:focus:not(:hover):no
 }
 window.nautilus-window .qi-gallery-row.qi-compact .qi-caption .heading {
   font-size: 13px;
-}
-/* Only views that extend behind the toolbar need a shorter track.
- * Leave 10px below the search lens, including while dragging the thumb. */
-window.nautilus-window .content-pane .qi-photos scrollbar.qi-scrollbar.vertical,
-window.nautilus-window.qi-underlay .content-pane scrollbar.qi-scrollbar.vertical {
-  margin-top: 54px;
 }
 window.nautilus-window scrollbar.qi-scrollbar {
   opacity: 0;
@@ -720,13 +685,6 @@ window.nautilus-window .content-pane headerbar windowcontrols button {
   min-width: 16px; min-height: 16px; padding: 0; margin: 0 4px;
 }
 window.nautilus-window .content-pane windowcontrols button image { opacity: 0; }
-window.nautilus-window .qi-library > row > button.qi-album,
-window.nautilus-window .qi-library > row > button.qi-albums {
-  background: transparent; border: none; box-shadow: none;
-  margin: 0; padding: 0; font-weight: normal; color: inherit;
-}
-window.nautilus-window .qi-library .qi-albums:checked image { transform: rotate(90deg); }
-window.nautilus-window .qi-library .qi-albums:hover { opacity: .85; }
 window.nautilus-window .content-pane headerbar .qi-search-filters > contents {
   background: alpha(@window_bg_color,.94);
   border-radius: 20px;

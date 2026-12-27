@@ -10,18 +10,14 @@ typedef struct {
     NautilusFilesView *owner;
     GtkRange *scale;
     GtkFilter *base;
-    GtkSorter *order;
+    GtkSorter *order, *dates;
     GtkCustomFilter *media;
     GtkDropDown *period;
     GtkStringList *labels;
     GCancellable *cancel;
-    int group, key, kind, section;
-    gboolean initial_hidden;
-    gint64 cutoff;
+    int group, key, kind;
     GtkWidget *title;
     GtkDropDown *picker;
-    GCancellable *scan;
-    GHashTable *duplicates;
 } QiGallery;
 
 static const char *
@@ -35,16 +31,15 @@ static void
 qi_free_gallery (gpointer data)
 {
     QiGallery *gallery = data;
-    g_cancellable_cancel (gallery->scan);
-    g_clear_object (&gallery->scan);
-    g_hash_table_unref (gallery->duplicates);
     g_cancellable_cancel (gallery->cancel);
     g_clear_object (&gallery->cancel);
     g_clear_object (&gallery->media);
     g_clear_object (&gallery->base);
     g_clear_object (&gallery->order);
+    g_clear_object (&gallery->dates);
     g_free (gallery);
 }
+
 
 static void
 qi_leave_gallery (NautilusFilesView *view)
@@ -54,9 +49,6 @@ qi_leave_gallery (NautilusFilesView *view)
     nautilus_view_model_set_filter (view->model, g->base);
     nautilus_view_model_set_sorter (view->model, g->order);
     g_object_set_data (G_OBJECT (view), "qi-bar", NULL);
-    g_object_set_data (G_OBJECT (view), "qi-library", NULL);
-    gboolean reload = view->show_hidden_files != g->initial_hidden;
-    view->show_hidden_files = g->initial_hidden;
     gtk_widget_remove_css_class (GTK_WIDGET (view->list_base), "qi-photos");
     if (!view->in_destruction) qi_sync_toolbar (gtk_widget_get_root (GTK_WIDGET (view)));
     gtk_overlay_remove_overlay (GTK_OVERLAY (view->overlay), g->bar);
@@ -64,8 +56,10 @@ qi_leave_gallery (NautilusFilesView *view)
     g_object_set_data (G_OBJECT (view->list_base), "qi-size", NULL);
     g_object_notify (G_OBJECT (view->list_base), "icon-size");
     g_object_set_data (G_OBJECT (view), "qi-gallery", NULL);
+    if (!view->in_destruction) {
+        nautilus_files_view_update_status_overlay (view);
+    }
     update_zoom_actions_state (view);
-    if (reload && !view->in_destruction && view->directory) load_directory (view, view->directory);
 }
 
 static gboolean
@@ -103,15 +97,13 @@ qi_period_key (NautilusFile *file, int group)
     return group == 1 ? year : year * 100 + g_date_time_get_month (t);
 }
 
-#include "qi-library.inc"
 
 static gboolean
 qi_filter (gpointer item, gpointer data)
 {
     QiGallery *g = data;
     NautilusFile *file = nautilus_view_item_get_file (item);
-    if (g->section == QI_COLLECTIONS) return nautilus_file_is_directory (file);
-    if (!qi_is_media (file) || !qi_in_section (g, file)) return FALSE;
+    if (!qi_is_media (file)) return FALSE;
     gboolean video = g_str_has_prefix (nautilus_file_get_mime_type (file), "video/");
     if ((g->kind == 1 && video) || (g->kind == 2 && !video)) return FALSE;
     return (!g->key || qi_period_key (file, g->group) == g->key);
@@ -207,8 +199,13 @@ static void
 qi_caption (NautilusFilesView *view)
 {
     QiGallery *g = g_object_get_data (G_OBJECT (view), "qi-gallery");
+    if (!g || !g->subtitle) return;
     GListModel *model = G_LIST_MODEL (view->model);
     guint count = g_list_model_get_n_items (model);
+    nautilus_files_view_update_status_overlay (view);
+    if (!count && !view->loading)
+        adw_status_page_set_title (ADW_STATUS_PAGE (view->empty_view_page),
+            qi_label ("No results", "Nenhum resultado encontrado", "Sin resultados"));
     gtk_widget_set_visible (g->subtitle, count > 0);
     gtk_label_set_wrap (GTK_LABEL (g->title), count == 0);
     if (!count) {
@@ -360,7 +357,7 @@ static void
 qi_mode (GSimpleAction *action, GVariant *parameter, gpointer data)
 {
     NautilusFilesView *view = data;
-    g_object_set_data (G_OBJECT (view), "qi-start-photos", NULL);
+
     const char *mode = g_variant_get_string (parameter, NULL);
     guint id = g_str_equal (mode, "list") ? NAUTILUS_VIEW_LIST_ID : NAUTILUS_VIEW_GRID_ID;
     qi_leave_gallery (view);
@@ -372,8 +369,6 @@ qi_mode (GSimpleAction *action, GVariant *parameter, gpointer data)
     }
     QiGallery *g = g_new0 (QiGallery, 1);
     g->cancel = g_cancellable_new ();
-    g->duplicates = g_hash_table_new_full (g_direct_hash, g_direct_equal, g_object_unref, NULL);
-    g->initial_hidden = view->show_hidden_files;
     g_object_set_data_full (G_OBJECT (view), "qi-gallery", g, qi_free_gallery);
     g_set_object (&g->base, nautilus_view_model_get_filter (view->model));
     g_set_object (&g->order, nautilus_view_model_get_sorter (view->model));
@@ -383,7 +378,8 @@ qi_mode (GSimpleAction *action, GVariant *parameter, gpointer data)
     gtk_multi_filter_append (GTK_MULTI_FILTER (all), GTK_FILTER (g_object_ref (g->media)));
     nautilus_view_model_set_filter (view->model, GTK_FILTER (all));
     g_autoptr(GtkCustomSorter) sorter = gtk_custom_sorter_new (qi_date_order, NULL, NULL);
-    nautilus_view_model_set_sorter (view->model, GTK_SORTER (sorter));
+    g_set_object (&g->dates, GTK_SORTER (sorter));
+    nautilus_view_model_set_sorter (view->model, g->dates);
     g->owner = view;
     g->bar = adw_breakpoint_bin_new ();
     gtk_widget_set_size_request (g->bar, 1, 52);
@@ -518,11 +514,33 @@ qi_mode (GSimpleAction *action, GVariant *parameter, gpointer data)
     gtk_box_append (GTK_BOX (options), scale);
     g_signal_connect_object (scale, "value-changed", G_CALLBACK (qi_zoom), view, 0);
     qi_zoom (GTK_RANGE (scale), view);
+    g_object_set_data (G_OBJECT (g->bar), "photo-tools", actions);
+    g_object_set_data (G_OBJECT (g->bar), "photo-filter", filter);
+    gtk_widget_set_margin_top (GTK_WIDGET (view->list_base), 52);
     gtk_widget_add_css_class (GTK_WIDGET (view->list_base), "qi-photos");
     gtk_overlay_add_overlay (GTK_OVERLAY (view->overlay), g->bar);
-    g_object_set_data_full (G_OBJECT (view), "qi-library", g_object_ref_sink (qi_library (view)), g_object_unref);
+
     g_object_set_data (G_OBJECT (view), "qi-bar", g->bar);
     qi_sync_toolbar (gtk_widget_get_root (GTK_WIDGET (view)));
     qi_selection_tools (view);
+    qi_load_dates (view);
+}
+
+static void
+qi_gallery_changed (NautilusFilesView *view)
+{
+    if (!view->in_destruction && !view->loading && g_object_get_data (G_OBJECT (view), "qi-gallery"))
+        qi_caption (view);
+}
+
+static void
+qi_loaded (NautilusFilesView *view)
+{
+    if (view->in_destruction || nautilus_window_slot_get_mode (view->slot) != NAUTILUS_MODE_BROWSE) return;
+    if (!g_object_get_data (G_OBJECT (view->model), "qi-caption-connected")) {
+        g_object_set_data (G_OBJECT (view->model), "qi-caption-connected", GINT_TO_POINTER (1));
+        g_signal_connect_object (view->model, "items-changed", G_CALLBACK (qi_gallery_changed), view, G_CONNECT_SWAPPED);
+    }
+    qi_sync_toolbar (gtk_widget_get_root (GTK_WIDGET (view)));
     qi_load_dates (view);
 }
