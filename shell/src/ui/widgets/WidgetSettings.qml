@@ -137,14 +137,6 @@ EditorGroup{title:I18n.tr('Liquid Glass');visible:root.entry.type.startsWith('lg
  ConfigSwitch{text:I18n.tr('Realtime refraction');checked:!!root.entry.lgRealtimeRefraction;onToggled:v=>WidgetState.configure(WidgetState.editingZone,WidgetState.editingId,{lgRealtimeRefraction:v})}
  ConfigSwitch{visible:['lg_clock_analog','lg_clock_analog_2','lg_city_1','lg_city_2','lg_city_3'].includes(root.entry.type);text:I18n.tr('Opaque solid background');checked:root.entry.lgOpaqueBackground!==false;onToggled:v=>WidgetState.configure(WidgetState.editingZone,WidgetState.editingId,{lgOpaqueBackground:v})}
 }
-EditorGroup{title:I18n.tr('Glass text clock');visible:root.entry.type==='lg_clock_glass_text' && win.editorPage==='appearance'
- RowLayout{Layout.fillWidth:true;Layout.minimumHeight:40
-  Text{text:I18n.tr('Digit font');color:Theme.textPrimary;Layout.fillWidth:true}
-  TahoeCombo{model:['Rubik (Soft)','Baloo 2 (Rounded)','Poiret One (Rails)','DM Serif Display','Bungee (Display)'];currentIndex:Math.max(0,Math.min(4,root.entry.lgGlyphFont ?? 0));onActivated:i=>WidgetState.configure(WidgetState.editingZone,WidgetState.editingId,{lgGlyphFont:i})}
- }
- ConfigSlider{text:I18n.tr('Text tint opacity');from:0;to:100;decimals:0;valueSuffix:'%';value:root.entry.lgTextTintPct ?? 20;onMoved:v=>WidgetState.configure(WidgetState.editingZone,WidgetState.editingId,{lgTextTintPct:Math.round(v)})}
- ColorSetting{label:I18n.tr('Text tint color');value:root.entry.lgTextColor || '#ffffff';onPicked:v=>WidgetState.configure(WidgetState.editingZone,WidgetState.editingId,{lgTextColor:String(v)})}
-}
 EditorGroup{title:I18n.tr('Calendar options');visible:root.entry.type==='lg_calendar' && win.editorPage==='appearance'
  RowLayout{Layout.fillWidth:true;Layout.minimumHeight:40
   Text{text:I18n.tr('First day of week');color:Theme.textPrimary;Layout.fillWidth:true}
@@ -171,14 +163,6 @@ EditorGroup{title:I18n.tr('Music lyrics options');visible:root.entry.type==='lg_
  ConfigSwitch{text:I18n.tr('Show track title in lyrics');checked:root.entry.lgLyricsShowTitle!==false;onToggled:v=>WidgetState.configure(WidgetState.editingZone,WidgetState.editingId,{lgLyricsShowTitle:v})}
  ConfigSlider{text:I18n.tr('Active lyric opacity');from:20;to:100;decimals:0;valueSuffix:'%';value:root.entry.lgLyricsActiveOpacity ?? 100;onMoved:v=>WidgetState.configure(WidgetState.editingZone,WidgetState.editingId,{lgLyricsActiveOpacity:Math.round(v)})}
  ConfigSlider{text:I18n.tr('Inactive lyric opacity');from:10;to:100;decimals:0;valueSuffix:'%';value:root.entry.lgLyricsInactiveOpacity ?? 40;onMoved:v=>WidgetState.configure(WidgetState.editingZone,WidgetState.editingId,{lgLyricsInactiveOpacity:Math.round(v)})}
-}
-EditorGroup{title:I18n.tr('Photos options');visible:root.entry.type==='lg_photos' && win.editorPage==='appearance'
- RowLayout{Layout.fillWidth:true;Layout.minimumHeight:40
-  Text{text:root.entry.lgPhotosFolder || root.entry.mediaFolder || I18n.tr('Pictures folder');color:Theme.textSecondary;Layout.fillWidth:true;elide:Text.ElideMiddle}
-  TahoeButton{text:I18n.tr('Choose folder…');onClicked:folderPicker.open()}
- }
- ConfigSlider{text:I18n.tr('Slide interval');from:1;to:60;decimals:0;valueSuffix:' min';value:root.entry.lgPhotosIntervalMin ?? 5;onMoved:v=>WidgetState.configure(WidgetState.editingZone,WidgetState.editingId,{lgPhotosIntervalMin:Math.round(v)})}
- ConfigSwitch{text:I18n.tr('Shuffle photos');checked:!!root.entry.lgPhotosShuffle;onToggled:v=>WidgetState.configure(WidgetState.editingZone,WidgetState.editingId,{lgPhotosShuffle:v})}
 }
 EditorGroup{title:I18n.tr('Clock layout');visible:root.entry.type==='personalclock' && win.editorPage==='appearance'
 RowLayout{Layout.fillWidth:true;Layout.minimumHeight:40

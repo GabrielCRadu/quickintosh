@@ -44,7 +44,5 @@
  {"source": "src/assets/shaders/lg-glass/kawase_up.frag", "output": "assets/shaders/lg-glass/kawase_up.frag.qsb", "glsl": "300 es,330"},
  {"source": "src/assets/shaders/lg-glass/blur_h.frag", "output": "assets/shaders/lg-glass/blur_h.frag.qsb", "glsl": "300 es,330"},
  {"source": "src/assets/shaders/lg-glass/blur_v.frag", "output": "assets/shaders/lg-glass/blur_v.frag.qsb", "glsl": "300 es,330"},
- {"source": "src/assets/shaders/lg-glass/liquidglass.frag", "output": "assets/shaders/lg-glass/liquidglass.frag.qsb", "glsl": "300 es,330"},
- {"source": "src/assets/shaders/lg-glass/glyph_sdf.frag", "output": "assets/shaders/lg-glass/glyph_sdf.frag.qsb", "glsl": "300 es,330"},
- {"source": "src/assets/shaders/lg-glass/liquidglasstext.frag", "output": "assets/shaders/lg-glass/liquidglasstext.frag.qsb", "glsl": "300 es,330"}
+ {"source": "src/assets/shaders/lg-glass/liquidglass.frag", "output": "assets/shaders/lg-glass/liquidglass.frag.qsb", "glsl": "300 es,330"}
 ]

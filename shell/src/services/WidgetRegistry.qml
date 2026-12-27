@@ -49,18 +49,16 @@ Singleton {
         { type: "bluetooth", title: I18n.tr("Bluetooth"), file: "BluetoothWidget", sizes: ["s", "m", "l"], icon: "notch/bluetooth.svg", tint: "#0a84ff" },
         { type: "worldclock", title: I18n.tr("World Clock"), file: "WorldClockWidget", sizes: ["s", "m", "l"], icon: "notch/clock.svg", tint: "#ff9f0a" },
         { type: "image", title: I18n.tr("Media"), file: "ImageWidget", sizes: ["s", "m", "l", "portrait", "banner", "wide", "tall", "square"], icon: "notch/image.svg", tint: "#30d158" },
-        { type: "lg_clock_analog", title: I18n.tr("Analog Clock I (Liquid)"), file: "LgClockAnalogWidget", sizes: ["s", "l", "square"], icon: "notch/clock.svg", tint: "#f6a029" },
-        { type: "lg_clock_analog_2", title: I18n.tr("Analog Clock II (Liquid)"), file: "LgClockAnalog2Widget", sizes: ["s", "l", "square"], icon: "notch/clock.svg", tint: "#f6a029" },
-        { type: "lg_clock_analog_3", title: I18n.tr("Analog Clock III (Liquid)"), file: "LgClockAnalog3Widget", sizes: ["s", "l", "square"], icon: "notch/clock.svg", tint: "#f6a029" },
-        { type: "lg_clock_glass_text", title: I18n.tr("Glass Text Clock (Liquid)"), file: "LgClockGlassTextWidget", sizes: ["s", "m", "banner", "wide"], icon: "notch/clock.svg", tint: "#64d2ff" },
-        { type: "lg_city_1", title: I18n.tr("City Clock I (Liquid)"), file: "LgCity1Widget", sizes: ["s", "l", "wide", "square"], icon: "notch/globe.svg", tint: "#f6a029" },
-        { type: "lg_city_2", title: I18n.tr("City Clock II (Liquid)"), file: "LgCity2Widget", sizes: ["s", "l", "wide", "square"], icon: "notch/globe.svg", tint: "#f6a029" },
-        { type: "lg_city_3", title: I18n.tr("City Clock III (Liquid)"), file: "LgCity3Widget", sizes: ["s", "l", "square"], icon: "notch/globe.svg", tint: "#f6a029" },
-        { type: "lg_calendar", title: I18n.tr("Calendar (Liquid)"), file: "LgCalendarWidget", sizes: ["s", "m", "l", "wide", "square"], icon: "notch/calender.svg", tint: "#ff453a" },
-        { type: "lg_weather", title: I18n.tr("Weather (Liquid)"), file: "LgWeatherWidget", sizes: ["s", "m", "l", "wide", "square"], icon: "notch/sun.svg", tint: "#5188bd" },
-        { type: "lg_music", title: I18n.tr("Music (Liquid)"), file: "LgMusicWidget", sizes: ["s", "m", "l", "banner", "wide", "tall", "portrait", "square"], icon: "notch/music.svg", tint: "#ff375f" },
-        { type: "lg_timer", title: I18n.tr("Timer (Liquid)"), file: "LgTimerWidget", sizes: ["s", "m", "l", "wide", "square"], icon: "notch/clock.svg", tint: "#ff8d00" },
-        { type: "lg_photos", title: I18n.tr("Photos (Liquid)"), file: "LgPhotosWidget", sizes: ["s", "m", "l", "portrait", "banner", "wide", "tall", "square"], icon: "notch/image.svg", tint: "#30d158" }
+        { type: "lg_clock_analog", title: I18n.tr("Analog Clock I (Liquid)"), file: "LgClockAnalogWidget", sizes: ["s"], icon: "notch/clock.svg", tint: "#f6a029" },
+        { type: "lg_clock_analog_2", title: I18n.tr("Analog Clock II (Liquid)"), file: "LgClockAnalog2Widget", sizes: ["s"], icon: "notch/clock.svg", tint: "#f6a029" },
+        { type: "lg_clock_analog_3", title: I18n.tr("Analog Clock III (Liquid)"), file: "LgClockAnalog3Widget", sizes: ["s"], icon: "notch/clock.svg", tint: "#f6a029" },
+        { type: "lg_city_1", title: I18n.tr("City Clock I (Liquid)"), file: "LgCity1Widget", sizes: ["s"], icon: "notch/globe.svg", tint: "#f6a029" },
+        { type: "lg_city_2", title: I18n.tr("City Clock II (Liquid)"), file: "LgCity2Widget", sizes: ["s"], icon: "notch/globe.svg", tint: "#f6a029" },
+        { type: "lg_city_3", title: I18n.tr("City Clock III (Liquid)"), file: "LgCity3Widget", sizes: ["s"], icon: "notch/globe.svg", tint: "#f6a029" },
+        { type: "lg_calendar", title: I18n.tr("Calendar (Liquid)"), file: "LgCalendarWidget", sizes: ["s", "m"], icon: "notch/calender.svg", tint: "#ff453a" },
+        { type: "lg_weather", title: I18n.tr("Weather (Liquid)"), file: "LgWeatherWidget", sizes: ["s"], icon: "notch/sun.svg", tint: "#5188bd" },
+        { type: "lg_music", title: I18n.tr("Music (Liquid)"), file: "LgMusicWidget", sizes: ["m"], icon: "notch/music.svg", tint: "#ff375f" },
+        { type: "lg_timer", title: I18n.tr("Timer (Liquid)"), file: "LgTimerWidget", sizes: ["s", "m"], icon: "notch/clock.svg", tint: "#ff8d00" }
     ]
 
     readonly property var galleryTypes: types.filter(t => !["personalclock", "microphone", "shortcuts"].includes(t.type))

@@ -57,9 +57,6 @@ LgClockAnalogWidget LgClockAnalogWidget.qml
 LgClockAnalog2Widget LgClockAnalog2Widget.qml
 LgHourDial LgHourDial.qml
 LgClockAnalog3Widget LgClockAnalog3Widget.qml
-LgGlassClockText LgGlassClockText.qml
-LgTextGlass LgTextGlass.qml
-LgClockGlassTextWidget LgClockGlassTextWidget.qml
 LgCityDial LgCityDial.qml
 LgWorldClock LgWorldClock.qml
 LgCity1Widget LgCity1Widget.qml
@@ -70,7 +67,5 @@ LgWeatherWidget LgWeatherWidget.qml
 LgMusicWidget LgMusicWidget.qml
 LgTimerWidget LgTimerWidget.qml
 LgCylinderPicker LgCylinderPicker.qml
-LgPhotosWidget LgPhotosWidget.qml
-LgSquircleMask LgSquircleMask.qml
 LgSyncedLyricsView LgSyncedLyricsView.qml
 LgSharedBlur LgSharedBlur.qml

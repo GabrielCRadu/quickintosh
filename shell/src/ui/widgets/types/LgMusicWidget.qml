@@ -44,9 +44,8 @@ WidgetBase {
     readonly property color glassTint: host.isGlass && host._hasTint
         ? host._sampledTint
         : ((host.isGlass && host.isLight) ? "#ffffff" : "#000000")
-    readonly property bool _darkScrim: host.lyricsActive && host._layout === "tallwide"
-    readonly property color fgColor: (host.isLight && !host._hasTint && !host._darkScrim) ? "#1A1B1E" : "#ffffff"
-    readonly property color secColor: (host.isLight && !host._hasTint && !host._darkScrim) ? Qt.rgba(0.102, 0.106, 0.118, 0.55) : Qt.rgba(1, 1, 1, 0.55)
+    readonly property color fgColor: (host.isLight && !host._hasTint) ? "#1A1B1E" : "#ffffff"
+    readonly property color secColor: (host.isLight && !host._hasTint) ? Qt.rgba(0.102, 0.106, 0.118, 0.55) : Qt.rgba(1, 1, 1, 0.55)
 
     readonly property bool lyricsBlur: host.widgetData?.lgLyricsBlur !== false
     readonly property bool lyricsShowTitle: host.widgetData?.lgLyricsShowTitle !== false
@@ -85,7 +84,6 @@ WidgetBase {
     readonly property bool canNext: hasPlayer && MprisState.canGoNext
 
     property bool lyricsActive: false
-    property bool _lyricsAnimating: false
     property bool _watchingPos: false
     property bool _watchingLyrics: false
     function _syncWatchers() {
@@ -100,13 +98,8 @@ WidgetBase {
             if (typeof LyricsState !== "undefined" && LyricsState.watch) LyricsState.watch(wantLyr)
         }
     }
-    onLyricsActiveChanged: {
-        host._lyricsAnimating = true
-        lyricsAnimReset.restart()
-        host._syncWatchers()
-    }
+    onLyricsActiveChanged: host._syncWatchers()
     on_DesktopPausedChanged: host._syncWatchers()
-    Timer { id: lyricsAnimReset; interval: 250; onTriggered: host._lyricsAnimating = false }
 
     Component.onCompleted: {
         host._syncWatchers()
@@ -124,12 +117,6 @@ WidgetBase {
         const m = Math.floor(s / 60)
         return m + ":" + String(s % 60).padStart(2, "0")
     }
-
-    readonly property real _ar: host.width / Math.max(1, host.height)
-    readonly property string _layout: _ar >= 3.0 ? "bar"
-        : _ar >= 1.6 ? "wide"
-        : (_ar <= 0.85 && host.height >= host.width * 1.55) ? "tallwide"
-        : "square"
 
     LgLiquidGlass {
         id: glass
@@ -149,8 +136,6 @@ WidgetBase {
         solidMode: host.isSolidMode
         solidColor: host.solidBgTop
         solidColorBottom: host.solidBgBot
-        overlayDarken: host.lyricsActive && host._layout === "tallwide"
-            ? Qt.vector4d(host.solidBgBot.r, host.solidBgBot.g, host.solidBgBot.b, 0.55) : Qt.vector4d(0, 0, 0, 0)
     }
 
     component TintedSvg: Item {
@@ -317,146 +302,9 @@ WidgetBase {
         }
     }
 
-    // ── Bar Layout (matches reference BarLayout.qml) ─────────────
-    Item {
-        visible: host._layout === "bar"
-        anchors.fill: parent
-        readonly property real h: height
-        readonly property real pad: Math.round(h * 0.12)
-
-        ArtBox {
-            id: barArt
-            anchors { left: parent.left; top: parent.top; bottom: parent.bottom; margins: parent.pad }
-            width: height
-            cr: Math.round(height * 0.12)
-        }
-
-        Item {
-            anchors {
-                left: barArt.right; leftMargin: parent.pad
-                top: parent.top; bottom: parent.bottom
-                right: barControls.left; rightMargin: Math.round(parent.pad * 0.5)
-                topMargin: parent.pad; bottomMargin: parent.pad
-            }
-            Column {
-                anchors { left: parent.left; right: parent.right; top: parent.top }
-                spacing: 1
-                Text {
-                    width: parent.width; elide: Text.ElideRight
-                    text: host.trackTitle; color: host.fgColor
-                    font.family: host.fontName
-                    font.pixelSize: Math.max(8, Math.round(parent.parent.parent.h * 0.19))
-                    font.weight: host.hasUserFont ? Font.DemiBold : Font.Normal
-                    font.variableAxes: host.hasUserFont ? ({}) : ({ "wght": 600 })
-                }
-                Text {
-                    width: parent.width; elide: Text.ElideRight
-                    text: host.trackArtist; color: host.secColor
-                    font.family: host.fontName
-                    font.pixelSize: Math.max(6, Math.round(parent.parent.parent.h * 0.14))
-                    font.weight: host.hasUserFont ? Font.Medium : Font.Normal
-                    font.variableAxes: host.hasUserFont ? ({}) : ({ "wght": 500 })
-                }
-            }
-            Rectangle {
-                anchors { left: parent.left; right: parent.right; bottom: parent.bottom }
-                height: 3; radius: 1.5
-                color: Qt.rgba(host.fgColor.r, host.fgColor.g, host.fgColor.b, 0.15)
-                Rectangle {
-                    anchors { left: parent.left; top: parent.top; bottom: parent.bottom }
-                    width: parent.width * host.progress
-                    radius: parent.radius; color: host.accentColor; opacity: 0.85
-                    Behavior on width { NumberAnimation { duration: 200 } }
-                }
-            }
-        }
-
-        Row {
-            id: barControls
-            anchors { right: parent.right; rightMargin: parent.pad; verticalCenter: parent.verticalCenter }
-            spacing: Math.round(parent.h * 0.08)
-            readonly property real ico: Math.max(14, Math.round(parent.h * 0.28))
-            CtrlBtn { iconSize: barControls.ico; icon: Qt.resolvedUrl("../../../assets/icons/notch/skip-back.svg"); activeBtn: host.canPrev; onClicked: if (host.hasPlayer) MprisState.previous() }
-            CtrlBtn { iconSize: barControls.ico; icon: Qt.resolvedUrl("../../../assets/icons/notch/" + (host.isPlaying ? "pause" : "play") + ".svg"); activeBtn: host.hasPlayer; onClicked: if (host.hasPlayer) MprisState.togglePlaying() }
-            CtrlBtn { iconSize: barControls.ico; icon: Qt.resolvedUrl("../../../assets/icons/notch/skip-forward.svg"); activeBtn: host.canNext; onClicked: if (host.hasPlayer) MprisState.next() }
-        }
-    }
-
-    // ── Square Layout (matches reference SquareLayout.qml) ───────
-    Item {
-        visible: host._layout === "square"
-        anchors.fill: parent
-        readonly property real s: Math.min(width, height)
-        readonly property real m: Math.round(s * 0.08)
-
-        // Full-bleed squircle-masked album art background with bottom dark scrim
-        Item {
-            id: sqBgSrc
-            anchors.fill: parent; visible: false; layer.enabled: host._layout === "square" && host.artUrl !== ""
-            Image {
-                anchors.fill: parent; source: host.artUrl; fillMode: Image.PreserveAspectCrop; smooth: true; asynchronous: true
-                sourceSize: Qt.size(Math.max(16, Math.ceil(Math.max(width, height) * 2)), Math.max(16, Math.ceil(Math.max(width, height) * 2)))
-            }
-            Rectangle {
-                anchors.fill: parent
-                gradient: Gradient {
-                    GradientStop { position: 0.0;  color: Qt.rgba(0, 0, 0, 0.35) }
-                    GradientStop { position: 0.35; color: Qt.rgba(0, 0, 0, 0.45) }
-                    GradientStop { position: 0.85; color: Qt.rgba(0, 0, 0, 0.90) }
-                    GradientStop { position: 1.0;  color: Qt.rgba(0, 0, 0, 0.97) }
-                }
-            }
-        }
-        LgSquircleMask { id: sqMask; anchors.fill: parent; cornerRadius: glass.radius; roundness: glass.roundness }
-        MultiEffect { anchors.fill: parent; source: sqBgSrc; maskEnabled: true; maskSource: sqMask; visible: host.artUrl !== "" }
-
-        // Fallback centered art square when no album art
-        Rectangle {
-            visible: host.artUrl === ""
-            anchors.centerIn: parent
-            width: parent.s * 0.30; height: width; radius: width * 0.15
-            color: Qt.rgba(host.fgColor.r, host.fgColor.g, host.fgColor.b, 0.08)
-            TintedSvg {
-                anchors.centerIn: parent; width: parent.width * 0.50; height: width
-                source: Qt.resolvedUrl("../../../assets/icons/notch/music.svg")
-                color: host.secColor
-            }
-        }
-
-        Item {
-            anchors.fill: parent; anchors.margins: parent.m
-            Column {
-                anchors { left: parent.left; right: parent.right; bottom: sqControls.top; bottomMargin: Math.round(parent.parent.s * 0.04) }
-                spacing: 2
-                Text {
-                    width: parent.width; horizontalAlignment: Text.AlignHCenter; elide: Text.ElideRight
-                    text: host.trackTitle; color: host.fgColor
-                    font.family: host.fontName; font.pixelSize: Math.max(12, Math.round(parent.parent.parent.s * 0.068))
-                    font.weight: host.hasUserFont ? Font.DemiBold : Font.Normal
-                    font.variableAxes: host.hasUserFont ? ({}) : ({ "wght": 600 })
-                }
-                Text {
-                    width: parent.width; horizontalAlignment: Text.AlignHCenter; elide: Text.ElideRight
-                    text: host.trackArtist; color: host.secColor
-                    font.family: host.fontName; font.pixelSize: Math.max(9, Math.round(parent.parent.parent.s * 0.049))
-                }
-            }
-            Row {
-                id: sqControls
-                anchors { bottom: parent.bottom; horizontalCenter: parent.horizontalCenter }
-                spacing: Math.round(parent.parent.s * 0.08)
-                readonly property real ico: Math.max(20, Math.round(parent.parent.s * 0.11))
-                CtrlBtn { iconSize: sqControls.ico; icon: Qt.resolvedUrl("../../../assets/icons/notch/skip-back.svg"); activeBtn: host.canPrev; onClicked: if (host.hasPlayer) MprisState.previous() }
-                CtrlBtn { iconSize: sqControls.ico; icon: Qt.resolvedUrl("../../../assets/icons/notch/" + (host.isPlaying ? "pause" : "play") + ".svg"); activeBtn: host.hasPlayer; onClicked: if (host.hasPlayer) MprisState.togglePlaying() }
-                CtrlBtn { iconSize: sqControls.ico; icon: Qt.resolvedUrl("../../../assets/icons/notch/skip-forward.svg"); activeBtn: host.canNext; onClicked: if (host.hasPlayer) MprisState.next() }
-            }
-        }
-    }
-
-    // ── Wide Layout (matches reference WideLayout.qml) ───────────
+    // ── Medium (Wide) Layout (matches reference WideLayout.qml) ───
     Item {
         id: wideBox
-        visible: host._layout === "wide"
         anchors.fill: parent
         readonly property real s: height
         readonly property real m: Math.round(s * 0.08)
@@ -566,117 +414,6 @@ WidgetBase {
             id: wideLyricsBtn
             anchors { top: parent.top; right: parent.right; topMargin: wideBox.m; rightMargin: wideBox.m }
             s: wideBox.s
-        }
-    }
-
-    // ── Tall / Portrait Layout (matches reference TallWideLayout.qml) ─
-    Item {
-        id: tallBox
-        visible: host._layout === "tallwide"
-        anchors.fill: parent
-        readonly property real s: width
-        readonly property real m: Math.round(s * 0.08)
-        readonly property real btnH: Math.round(s * 0.078)
-
-        Item {
-            anchors.fill: parent; anchors.margins: tallBox.m
-
-            Item {
-                anchors.fill: parent
-                opacity: host.lyricsActive ? 0 : 1
-                visible: opacity > 0
-                Behavior on opacity { NumberAnimation { duration: host.reduceMotion ? 0 : (host.lyricsActive ? 250 : 450); easing.type: Easing.OutQuart } }
-
-                ArtBox {
-                    id: tallArt
-                    anchors { top: parent.top; left: parent.left; right: parent.right }
-                    height: width; cr: Math.round(width * 0.08)
-                }
-                Column {
-                    anchors { top: tallArt.bottom; topMargin: Math.round(tallBox.s * 0.03); left: parent.left; right: parent.right }
-                    spacing: 2
-                    Text {
-                        width: parent.width; elide: Text.ElideRight
-                        text: host.trackTitle; color: host.fgColor
-                        font.family: host.fontName; font.pixelSize: Math.max(11, Math.round(tallBox.s * 0.068))
-                        font.weight: host.hasUserFont ? Font.DemiBold : Font.Normal
-                        font.variableAxes: host.hasUserFont ? ({}) : ({ "wght": 600 })
-                    }
-                    Text {
-                        width: parent.width; elide: Text.ElideRight
-                        text: host.trackArtist; color: host.secColor
-                        font.family: host.fontName; font.pixelSize: Math.max(9, Math.round(tallBox.s * 0.052))
-                    }
-                }
-                ScrubBar {
-                    id: tallSlider
-                    anchors { left: parent.left; right: parent.right; bottom: parent.bottom }
-                    fontSize: Math.max(8, Math.round(tallBox.s * 0.040))
-                }
-            }
-
-            // Lyrics view (280ms OutQuart fade + scale)
-            Item {
-                anchors { top: parent.top; topMargin: tallBox.m; left: parent.left; right: parent.right; bottom: tallLyricsBtn.top; bottomMargin: Math.round(tallBox.s * 0.04) }
-                opacity: host.lyricsActive ? 1 : 0
-                scale: host.lyricsActive ? 1 : 0.96
-                visible: opacity > 0
-                transformOrigin: Item.Center
-                Behavior on opacity { NumberAnimation { duration: host.reduceMotion ? 0 : 280; easing.type: Easing.OutQuart } }
-                Behavior on scale   { NumberAnimation { duration: host.reduceMotion ? 0 : 280; easing.type: Easing.OutQuart } }
-
-                Text {
-                    id: tallLyricsTitle
-                    anchors { top: parent.top; left: parent.left; right: parent.right }
-                    horizontalAlignment: Text.AlignHCenter; elide: Text.ElideRight
-                    visible: host.lyricsActive && host.lyricsShowTitle && host.trackTitle !== ""
-                    text: host.trackTitle; color: host.fgColor
-                    font.family: host.fontName; font.pixelSize: Math.max(11, Math.round(tallBox.s * 0.056))
-                    font.weight: host.hasUserFont ? Font.DemiBold : Font.Normal
-                    font.variableAxes: host.hasUserFont ? ({}) : ({ "wght": 600 })
-                }
-                LgSyncedLyricsView {
-                    anchors { fill: parent; topMargin: tallLyricsTitle.visible ? tallLyricsTitle.implicitHeight + Math.round(tallBox.s * 0.02) : 0 }
-                    lines: typeof LyricsState !== "undefined" ? LyricsState.lines : []
-                    synced: typeof LyricsState !== "undefined" && !!LyricsState.synced
-                    status: typeof LyricsState !== "undefined" ? (LyricsState.status || "idle") : "missing"
-                    currentPositionSec: host.trackPos
-                    fontFamily: host.fontName
-                    baseFontSize: Math.max(11, Math.round(tallBox.s * 0.070))
-                    blurEnabled: host.lyricsBlur
-                    activeOpacity: host.lyricsActiveOp
-                    inactiveOpacity: host.lyricsInactiveOp
-                    textColor: host.fgColor
-                    onSeekTo: (sec) => { if (host.hasPlayer) MprisState.seek(sec) }
-                    onRetryLyrics: { if (typeof LyricsState !== "undefined" && LyricsState.fetch) LyricsState.fetch() }
-                }
-            }
-
-            // Floating Lyrics pill (slides smoothly 180ms InOutQuart)
-            LyricsPill {
-                id: tallLyricsBtn
-                anchors.right: parent.right
-                s: tallBox.s; pillHeight: tallBox.btnH
-                fontPx: Math.max(7, Math.round(tallBox.s * 0.042))
-                iconPx: Math.round(tallBox.s * 0.052)
-                readonly property real normalY: tallArt.height + Math.round(tallBox.s * 0.03) + Math.round(tallBox.s * 0.08) + Math.round(tallBox.s * 0.055) + 12
-                y: host.lyricsActive ? (tallBox.height - tallBox.m - tallControls.height - Math.round(tallBox.s * 0.04) - tallBox.btnH - tallBox.m) : normalY
-                Behavior on y { enabled: host._lyricsAnimating && !host.reduceMotion; NumberAnimation { duration: 180; easing.type: Easing.InOutQuart } }
-            }
-        }
-
-        // Controls row (slides smoothly 180ms InOutQuart)
-        Row {
-            id: tallControls
-            anchors.horizontalCenter: parent.horizontalCenter
-            readonly property real normalY: tallBox.height - tallBox.m - tallSlider.implicitHeight - Math.round(tallBox.s * 0.03) - height
-            y: host.lyricsActive ? (tallBox.height - tallBox.m - height) : normalY
-            Behavior on y { enabled: host._lyricsAnimating && !host.reduceMotion; NumberAnimation { duration: 180; easing.type: Easing.InOutQuart } }
-            spacing: Math.round(tallBox.s * 0.08)
-            readonly property real ico: Math.max(16, Math.round(tallBox.s * 0.105))
-            CtrlBtn { iconSize: tallControls.ico; icon: Qt.resolvedUrl("../../../assets/icons/notch/skip-back.svg"); activeBtn: host.canPrev; onClicked: if (host.hasPlayer) MprisState.previous() }
-            CtrlBtn { iconSize: tallControls.ico; icon: Qt.resolvedUrl("../../../assets/icons/notch/" + (host.isPlaying ? "pause" : "play") + ".svg"); activeBtn: host.hasPlayer; onClicked: if (host.hasPlayer) MprisState.togglePlaying() }
-            CtrlBtn { iconSize: tallControls.ico; icon: Qt.resolvedUrl("../../../assets/icons/notch/skip-forward.svg"); activeBtn: host.canNext; onClicked: if (host.hasPlayer) MprisState.next() }
         }
     }
 }
