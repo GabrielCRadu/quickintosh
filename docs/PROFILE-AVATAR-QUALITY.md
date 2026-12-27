@@ -8,7 +8,7 @@ photograph, diameter, layout and account-photo selection remain unchanged.
 
 Consumers reviewed and corrected:
 
-- Settings sidebar (36px) and Account page (72px) share `AccountAvatar`. It displays `default-avatar.png` over a theme-dependent matte until the profile photo is ready. Custom images retain their original alpha.
+- Settings sidebar (36px) and Account page (72px) share `AccountAvatar`. It displays the account initial on the App Store’s theme-aware gradient whenever the photo is unavailable. Custom images retain their original alpha.
 - Dashboard profile photograph (`ProfilePhotoModule`).
 - Lock-screen account photograph, including its initial fallback.
 - Compact and expanded notification avatars in the island.

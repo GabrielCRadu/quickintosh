@@ -78,6 +78,10 @@ ShellRoot {
    Voice.VoiceAvatar{id:voice;width:40;height:40;image:@WHITE@}
    CFClippingRect{id:clipped;width:40;height:40;radius:20;rasterScale:2;Image{anchors.fill:parent;source:@WHITE@;smooth:true;mipmap:true}}
   }
+  Row {x:610;y:160;spacing:20
+   AccountAvatar{id:smallAccount;width:36;height:36}
+   AccountAvatar{id:largeAccount;width:72;height:72}
+  }
   Dashboard.ProfilePhotoModule{id:dashboard;x:280;y:140;width:100;height:100}
   Shelf.ActivityNotification{id:notification;x:16;y:260;width:360;activity:({kind:'notif',title:'Mensagem de teste',subtitle:'Prévia local',avatar:@PHOTO@,appName:'Fixture'})}
   Shelf.ActivitySurface{id:compact;x:16;y:350;activity:({kind:'notif',title:'Mensagem',avatar:@PHOTO@,appName:'Fixture'})}
@@ -96,6 +100,19 @@ ShellRoot {
   function missing():void{photo.source='file:///nonexistent-profile.png'}
   function restore():void{photo.source=@PHOTO@}
   function photoCapture(path:string):void{photo.grabToImage(r=>r.saveToFile(path))}
+  function account(name:string,path:string,mode:string):void{
+   SettingsPreferences.profile.displayName=name
+   SettingsPreferences.profile.hideSystemAvatar=true
+   SettingsPreferences.profile.avatar=path
+   AppearanceState.palette={light:{primary:"#ffff00"},dark:{primary:"#0000ff"}}
+   ShellConfig.options.appearance.mode=mode
+  }
+  function accountState():string{
+   return JSON.stringify([smallAccount,largeAccount].map(item=>{
+    const [badge,picture]=item.children
+    return [badge.visible ? badge.children[0].text : "",picture.visible,String(item.tint)]
+   }))
+  }
   function settings():void{SettingsPreferences.profile.avatar=@PHOTO@;SettingsPreferences.profile.displayName='Perfil de teste';settingsObject=settingsComponent.createObject(null);win.visible=false}
   function settingsState():string{return JSON.stringify({visible:settingsObject?.visible,route:settingsObject?.route})}
  }
@@ -135,6 +152,23 @@ ShellRoot {
      text=logpath.read_text()
      for term in ['ReferenceError:','TypeError:','Binding loop','Cannot assign','Failed to load configuration']:assert term not in text,text[-4000:]
      if scale==1:
+      def account(name,path,mode,initial):
+       ipc('account',name,path,mode)
+       for _ in range(60):
+        states=json.loads(ipc('accountState'))
+        if all(row[:2]==[initial,not initial] for row in states):break
+        time.sleep(.05)
+       else:raise AssertionError(states)
+       assert states[0]==states[1]
+       return states[0][2]
+      account('Ana Maria',portrait.as_uri(),'light','')
+      light=account('Ana Maria','','light','A')
+      dark=account('élise Santos','','dark','É')
+      assert light!=dark and dark=='#0000ff' and light!='#ffff00',(light,dark)
+      subprocess.run(['grim',str(folder/'initials.png')],env=e,check=True)
+      corrupt=root/'corrupt.png';corrupt.write_bytes(b'invalid')
+      account('Bruno',corrupt.as_uri(),'dark','B')
+      account('Bruno',portrait.as_uri(),'dark','')
       ipc('settings')
       for _ in range(80):
        if json.loads(ipc('settingsState')).get('visible'):break
