@@ -35,6 +35,12 @@ ContentPage {
 
         readonly property var currentOrder: StatusAreaOrder.normalizeOrder(ShellConfig.options.topbar.itemOrder)
 
+        readonly property var panelIcons: ({
+            display: "displays", volume: "sound", ethernet: "ethernet",
+            notifications: "notifications", spotlight: "spotlight", controlCenter: "controlcenter",
+            ai: "siri", bluetooth: "bluetooth", wifi: "wifi", battery: "battery", clock: "clock"
+        })
+
         // Keep the Repeater stable until release so the pointer grab survives moves.
         property int sourceIndex: -1
         property int targetIndex: -1
@@ -170,6 +176,15 @@ ContentPage {
                         NumberAnimation { duration: 120; easing.type: Easing.OutCubic }
                     }
                     spacing: 10
+
+                    SettingsSidebarIcon {
+                        objectName: "panel-icon-" + orderRow.modelData
+                        Layout.preferredWidth: 20
+                        Layout.preferredHeight: 20
+                        source: Quickshell.shellDir + "/assets/icons/settings-png/"
+                                + panelLayoutSection.panelIcons[orderRow.modelData] + ".png"
+                        Accessible.ignored: true
+                    }
 
                     Text {
                         Layout.fillWidth: true

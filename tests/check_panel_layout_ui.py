@@ -34,6 +34,11 @@ ShellRoot {
             const button = driver.findChild(bar, "menubar-target-volumeOpened")
             const pill = button.children.find(c => c.active === true)
             return JSON.stringify({ready: ShellConfig.ready && !!row && row.width > 0,
+                icons: bar.itemOrder.map(id => {
+                    const icon = qa.item("icon-" + id)
+                    return icon && icon.status === Image.Ready && icon.width === 20 && icon.height === 20
+                        && icon.parent.parent === qa.item("row-" + id)
+                }),
                 order: bar.itemOrder, enabled: ShellConfig.options.topbar.brightnessVisible,
                 scroll: page.contentItem.contentY, width: button.width, highlight: pill?.width,
                 separators: row?.children.filter(c => c.height === 1).length})
@@ -44,7 +49,7 @@ ShellRoot {
         }
         function drag(id: string, to: string): void {
             const row = qa.item("row-" + id)
-            const start = row.mapToItem(page, 45, row.height/2)
+            const start = row.mapToItem(page, 10, row.height/2)
             const end = to === "edge" ? page.height-5 : qa.item("row-" + to).mapToItem(page, 45, row.height/2).y
             driver.mousePress(page, start.x, start.y)
             driver.mouseMove(page, start.x, end, 25)
@@ -98,7 +103,7 @@ def main():
                     assert proc.poll() is None, "panel fixture exited"
                     try:
                         current = state()
-                        if current["ready"]:
+                        if current["ready"] and all(current["icons"]):
                             break
                     except (ValueError, subprocess.CalledProcessError):
                         pass
@@ -143,6 +148,7 @@ def main():
                 ipc("release", "clock")
                 assert state()["order"] == moved
                 assert state()["enabled"] == current["enabled"]
+                assert all(state()["icons"])
             finally:
                 proc.terminate()
                 proc.wait(timeout=10)
