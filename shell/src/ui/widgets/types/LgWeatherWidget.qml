@@ -51,6 +51,7 @@ WidgetBase {
     readonly property bool isNight: ready ? !WeatherState.isDay : false
 
     readonly property var dailyList: (typeof WeatherState !== "undefined" && WeatherState.forecast) ? WeatherState.forecast : []
+    readonly property var hourlyList: (typeof WeatherState !== "undefined" && WeatherState.hourly) ? WeatherState.hourly : []
     readonly property string highTemp: dailyList.length > 0 ? fmtTemp(dailyList[0].hi ?? dailyList[0].high ?? WeatherState.tempC) : curTemp
     readonly property string lowTemp: dailyList.length > 0 ? fmtTemp(dailyList[0].lo ?? dailyList[0].low ?? WeatherState.tempC) : curTemp
 
@@ -81,6 +82,7 @@ WidgetBase {
         return Qt.resolvedUrl("../../../assets/icons/notch/sun.svg")
     }
 
+    readonly property bool isWide: host.width >= host.height * 1.8
     readonly property real labelSize: Math.max(9, Math.round(Math.min(host.height, 350) * 0.065))
 
     LgLiquidGlass {
@@ -116,6 +118,7 @@ WidgetBase {
 
     // ── Small Layout ─────────────────────────────────────────────
     Item {
+        visible: !host.isWide
         anchors.fill: parent
         anchors.margins: Math.round(host.height * 0.09)
 
@@ -163,6 +166,42 @@ WidgetBase {
             Item { width: 1; height: Math.round(host.labelSize * 0.35) }
             Text { text: I18n.tr("Wind"); color: host.fgColor; font.family: host.fontName; font.pixelSize: parent._infoSize; font.weight: host.hasUserFont ? Font.Medium : Font.Normal; font.variableAxes: host.hasUserFont ? ({}) : ({ "wght": 500 }) }
             Text { text: host.windText; color: host.fgColor; opacity: 0.55; font.family: host.fontName; font.pixelSize: parent._infoSize }
+        }
+    }
+
+    // ── Medium (Wide) Layout ─────────────────────────────────────
+    Column {
+        visible: host.isWide
+        anchors.fill: parent; anchors.margins: Math.round(host.height * 0.09); spacing: 0
+
+        Item {
+            id: wideTop; width: parent.width; height: parent.height * 0.50
+            Column {
+                anchors.left: parent.left; anchors.top: parent.top; spacing: 0
+                Text { text: host.cityName; color: host.fgColor; font.family: host.fontName; font.pixelSize: Math.round(host.labelSize * 1.15); font.weight: host.hasUserFont ? Font.Medium : Font.Normal; font.variableAxes: host.hasUserFont ? ({}) : ({ "wght": 500 }) }
+                Text { text: host.curTemp + "°"; color: host.fgColor; font.family: host.fontName; font.pixelSize: Math.round(host.labelSize * 3.4); font.weight: host.hasUserFont ? Font.Thin : Font.Normal; font.variableAxes: host.hasUserFont ? ({}) : ({ "wght": 250 }) }
+            }
+            Column {
+                anchors.right: parent.right; anchors.top: parent.top; spacing: Math.round(host.labelSize * 0.2)
+                TintedIcon { anchors.right: parent.right; width: Math.round(host.labelSize * 2.8); height: width; source: host.iconPathForCode(host.wCode); color: host.fgColor }
+                Text { anchors.right: parent.right; text: host.condition; color: host.fgColor; font.family: host.fontName; font.pixelSize: host.labelSize }
+                Text { anchors.right: parent.right; text: "H:" + host.highTemp + "°  L:" + host.lowTemp + "°"; color: host.fgColor; opacity: 0.7; font.family: host.fontName; font.pixelSize: host.labelSize }
+            }
+        }
+
+        RowLayout {
+            id: wideHourly
+            width: parent.width; height: parent.height - wideTop.height
+            Repeater {
+                model: host.hourlyList.slice(0, 6)
+                delegate: ColumnLayout {
+                    required property var modelData
+                    Layout.fillWidth: true; spacing: Math.round(wideHourly.height * 0.04)
+                    Text { Layout.alignment: Qt.AlignHCenter; text: modelData.time || modelData.label || ""; color: host.fgColor; opacity: 0.7; font.family: host.fontName; font.pixelSize: Math.max(8, Math.round(host.labelSize * 0.85)) }
+                    TintedIcon { Layout.alignment: Qt.AlignHCenter; Layout.preferredWidth: Math.round(wideHourly.height * 0.36); Layout.preferredHeight: Math.round(wideHourly.height * 0.36); source: host.iconPathForCode(modelData.code ?? modelData.weatherCode ?? 0); color: host.fgColor }
+                    Text { Layout.alignment: Qt.AlignHCenter; text: host.fmtTemp(modelData.tempC ?? modelData.temp ?? 0) + "°"; color: host.fgColor; font.family: host.fontName; font.pixelSize: Math.max(9, Math.round(host.labelSize * 0.85)) }
+                }
+            }
         }
     }
 

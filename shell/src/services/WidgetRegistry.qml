@@ -56,7 +56,7 @@ Singleton {
         { type: "lg_city_2", title: I18n.tr("City Clock II (Liquid)"), file: "LgCity2Widget", sizes: ["s"], icon: "notch/globe.svg", tint: "#f6a029" },
         { type: "lg_city_3", title: I18n.tr("City Clock III (Liquid)"), file: "LgCity3Widget", sizes: ["s"], icon: "notch/globe.svg", tint: "#f6a029" },
         { type: "lg_calendar", title: I18n.tr("Calendar (Liquid)"), file: "LgCalendarWidget", sizes: ["s", "m"], icon: "notch/calender.svg", tint: "#ff453a" },
-        { type: "lg_weather", title: I18n.tr("Weather (Liquid)"), file: "LgWeatherWidget", sizes: ["s"], icon: "notch/sun.svg", tint: "#5188bd" },
+        { type: "lg_weather", title: I18n.tr("Weather (Liquid)"), file: "LgWeatherWidget", sizes: ["s", "m"], icon: "notch/sun.svg", tint: "#5188bd" },
         { type: "lg_music", title: I18n.tr("Music (Liquid)"), file: "LgMusicWidget", sizes: ["m"], icon: "notch/music.svg", tint: "#ff375f" },
         { type: "lg_timer", title: I18n.tr("Timer (Liquid)"), file: "LgTimerWidget", sizes: ["s", "m"], icon: "notch/clock.svg", tint: "#ff8d00" }
     ]
