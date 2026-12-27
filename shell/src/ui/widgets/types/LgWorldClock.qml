@@ -8,6 +8,7 @@ import QtQuick
 import Quickshell
 import Quickshell.Io
 import qs.services
+import "lgZoneCache.js" as ZoneCache
 
 Item {
     id: root
@@ -30,8 +31,8 @@ Item {
     property var _zoneOffsets: ({}) // tz -> { utcOffsetMin, valid }
     property var entries: []
     property real sweepAngle: 0
-    property int _lastSec: -1
-    property int _lastMin: -1
+    property int _lastHour: -1
+    property double _lastRefMs: 0
 
     readonly property bool reducedMotion: SettingsPreferences.accessibility.reduceMotion
 
@@ -42,10 +43,17 @@ Item {
     }
 
     function _refreshZones() {
-        if (zoneProc.running) return
         const list = (cities && cities.length > 0) ? cities : defaultCities
         const tzs = list.slice(0, 4).map(c => c.tz || "UTC")
         const refDate = root.simulatedDate !== null ? root.simulatedDate : new Date()
+        const refMs = refDate.getTime()
+        // Reuse cached offsets shared across all city widgets (hourly TTL).
+        const cached = ZoneCache.getAll(tzs)
+        if (Object.keys(cached).length > 0) root._zoneOffsets = cached
+        const missing = ZoneCache.getMissing(tzs, refMs)
+        if (missing.length === 0) return
+        if (zoneProc.running) return
+        root._lastRefMs = refMs
         const py = "import json,sys,datetime,zoneinfo\n"
             + "ts=float(sys.argv[1])/1000.0\n"
             + "dt=datetime.datetime.fromtimestamp(ts, datetime.timezone.utc)\n"
@@ -57,7 +65,7 @@ Item {
             + "  except Exception:\n"
             + "    out[z]={'utcOffsetMin':0,'valid':False}\n"
             + "print(json.dumps(out))\n"
-        zoneProc.command = ["python3", "-c", py, String(refDate.getTime()), JSON.stringify(tzs)]
+        zoneProc.command = ["python3", "-c", py, String(refMs), JSON.stringify(missing)]
         zoneProc.running = true
     }
 
@@ -68,7 +76,9 @@ Item {
             onStreamFinished: {
                 try {
                     const parsed = JSON.parse(zOut.text.trim())
-                    root._zoneOffsets = parsed
+                    ZoneCache.putAll(parsed, root._lastRefMs)
+                    const list = (cities && cities.length > 0) ? cities : defaultCities
+                    root._zoneOffsets = ZoneCache.getAll(list.slice(0, 4).map(c => c.tz || "UTC"))
                 } catch (e) {}
                 root._update(root.simulatedDate !== null ? root.simulatedDate : new Date())
             }
@@ -133,6 +143,7 @@ Item {
         root._update(root.simulatedDate !== null ? root.simulatedDate : new Date())
     }
 
+    property int _lastSec: -1
     function _tick() {
         const d = new Date()
         const sec = root.reducedMotion ? d.getSeconds() : (d.getSeconds() + d.getMilliseconds() / 1000)
@@ -140,8 +151,8 @@ Item {
         if (d.getSeconds() !== root._lastSec) {
             root._lastSec = d.getSeconds()
             root._update(d)
-            if (d.getMinutes() !== root._lastMin) {
-                root._lastMin = d.getMinutes()
+            if (d.getHours() !== root._lastHour) {
+                root._lastHour = d.getHours()
                 root._refreshZones()
             }
         }
