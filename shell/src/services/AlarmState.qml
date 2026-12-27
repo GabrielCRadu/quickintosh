@@ -27,20 +27,25 @@ Singleton {
 
     ClockChime { id: ringer; alarm: true }
 
+    // Nothing ticks without an alarm to wait for. The first look comes with the saved list,
+    // so one that is due in the minute the shell starts still rings.
+    readonly property bool expecting: alarms.some(entry => entry.enabled)
+    property double lastMinute: -1
+
     Timer {
-        property double last: -1
-        running: true
+        running: schedule.expecting
         repeat: true
         triggeredOnStart: true
         interval: 5000
-        onTriggered: {
-            const stamp = Date.now()
-            const slot = Math.trunc(stamp / 60000)
-            if (last !== slot) {
-                last = slot
-                schedule.checkDue(new Date(stamp))
-            }
-        }
+        onTriggered: schedule.look()
+    }
+
+    function look() {
+        const stamp = Date.now()
+        const minute = Math.trunc(stamp / 60000)
+        if (lastMinute === minute) return
+        lastMinute = minute
+        checkDue(new Date(stamp))
     }
 
     function checkDue(time) {
@@ -56,6 +61,7 @@ Singleton {
     }
 
     function addAlarm(hour, minute, label, repeatDays) {
+        look() // One set for the minute that already runs is for tomorrow.
         let serial = Date.now()
         while (alarms.some(entry => entry.id === "alarm_" + serial)) ++serial
         const entry = {hour, minute, enabled: true, repeatDays: repeatDays || [],
@@ -64,6 +70,7 @@ Singleton {
     }
 
     function setAlarmEnabled(key, value) {
+        if (value) look()
         alarms = alarms.map(entry => entry.id === key ? Object.assign({}, entry, {enabled: value}) : entry)
     }
 

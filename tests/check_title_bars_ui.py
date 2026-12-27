@@ -264,6 +264,10 @@ def main():
                 for y in (300 + BAR - 2, 300 + BAR + 1):
                     assert after.getpixel((x, y)) != after.getpixel((190, 290)), (x, y)
             assert before.crop((1000, 300, 1600, 700)).tobytes() == after.crop((1000, 300, 1600, 700)).tobytes()
+            # The controls of a window in the background are grey, so look at a focused one.
+            dispatch('hl.dsp.focus({window="address:%s"})' % clients()['qi.one']['address'])
+            time.sleep(.5)
+            after = capture('focused')
             red, yellow, green = (after.getpixel((200 + 18 + 20 * n, 300 + BAR // 2)) for n in range(3))
             assert red[0] > 150 > red[1] and min(yellow[:2]) > 110 > yellow[2] and green[1] > 130 > green[0], (red, yellow, green)
             qa('light', 'true')

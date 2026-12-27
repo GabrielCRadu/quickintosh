@@ -170,22 +170,28 @@ function M.install(hl, modeFor, applyMode, stateDirectory, managed)
         local saved=wm.zoomFrames[w.address]
         wm.zoomFrames[w.address]=nil
         local mon=w.monitor
+        local floating=w.floating
         maximize(w,false)
+        -- Maximized by its own button or a drag: Hyprland knows the frame it had.
+        if floating and not saved then return end
         local target=selector(w)
         hl.dispatch(hl.dsp.window.float({action='enable',window=target}))
         if not mon then return end
+        local same=saved and saved.monitor==mon.name
         local r=mon.reserved or {}
         local left,top=mon.x+(r.left or 0),mon.y+(r.top or 0)
         local width=math.floor(mon.width/(mon.scale or 1))-(r.left or 0)-(r.right or 0)
         local height=math.floor(mon.height/(mon.scale or 1))-(r.top or 0)-(r.bottom or 0)
-        local sx=math.min(width,saved and saved.width or math.min(1100,math.floor(width*.76)))
-        local sy=math.min(height,saved and saved.height or math.min(780,math.floor(height*.78)))
-        local same=saved and saved.monitor==mon.name
+        local sx=same and saved.width or math.min(width,saved and saved.width or math.min(1100,math.floor(width*.76)))
+        local sy=same and saved.height or math.min(height,saved and saved.height or math.min(780,math.floor(height*.78)))
         local x=same and saved.x or left+(width-sx)/2
         local y=same and saved.y or top+(height-sy)/2
         hl.dispatch(hl.dsp.window.resize({x=sx,y=sy,window=target}))
-        hl.dispatch(hl.dsp.window.move({x=math.floor(math.max(left,math.min(x,left+width-sx))),
-            y=math.floor(math.max(top,math.min(y,top+height-sy))),window=target}))
+        -- On another screen it has to fit; on its own it returns to where it was left.
+        if not same then
+            x,y=math.max(left,math.min(x,left+width-sx)),math.max(top,math.min(y,top+height-sy))
+        end
+        hl.dispatch(hl.dsp.window.move({x=math.floor(x),y=math.floor(y),window=target}))
     end
     function wm.zoom(address,fullscreen)
         local w=window(address);if not w then return end
@@ -220,6 +226,7 @@ function M.install(hl, modeFor, applyMode, stateDirectory, managed)
             if w.fullscreen==1 then wm.maximized[address]=true end
             return
         end
+        wm.zoomFrames[address]=nil -- However it was restored, the frame may change from here on.
         shrunk=wm.maximized[address] and {address=address,workspace=w.workspace.id} or nil
         wm.maximized[address]=nil
         -- A move between workspaces takes the state off and back on; by then it is back.

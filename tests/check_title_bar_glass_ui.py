@@ -150,7 +150,7 @@ def main():
             assert ctl('quickintosh:titlebars', 'set', 'qi.opaque', 'qi.clear') == 'ok 2 2'
 
             for light in (False, True):
-                assert ctl('quickintosh:terminal', '1', '30', '1', '20', '13', '1', '1', '1', str(int(light))).startswith('ok')
+                assert ctl('quickintosh:terminal', '0', '30', '1', '20', '13', '1', '1', '1', str(int(light))).startswith('ok')
                 show.label = f'glass-{"light" if light else "dark"}'
                 for ground in GROUNDS:
                     opaque, content = show('qi.opaque', ground)
