@@ -62,27 +62,32 @@ WidgetBase {
         || host.interactionPaused
         || (host.desktopWidget && typeof RenderingState !== "undefined" && (!!RenderingState.desktopHidden || !!RenderingState.covered))
 
-    function _applyDate(d) {
+    property int _lastHandSec: -1
+    function _applyDate(d, exact) {
         const sec = host.reducedMotion ? d.getSeconds() : (d.getSeconds() + d.getMilliseconds() / 1000)
-        const min = d.getMinutes() + sec / 60
-        const hr  = (d.getHours() % 12) + min / 60
         host._secondAngle = sec / 60 * 360
-        host._minuteAngle = min / 60 * 360
-        host._hourAngle   = hr / 12 * 360
+        // Only invalidate the cached handsLayer FBO once per second (minute/hour move < 0.2 px/s)
+        if (exact || d.getSeconds() !== host._lastHandSec) {
+            host._lastHandSec = d.getSeconds()
+            const min = d.getMinutes() + sec / 60
+            const hr  = (d.getHours() % 12) + min / 60
+            host._minuteAngle = min / 60 * 360
+            host._hourAngle   = hr / 12 * 360
+        }
     }
 
-    onSimulatedDateChanged: host._applyDate(host.simulatedDate !== null ? host.simulatedDate : new Date())
-    onReducedMotionChanged: if (host.simulatedDate === null) host._applyDate(new Date())
-    onVisibleChanged: if (host.visible && host.simulatedDate === null) host._applyDate(new Date())
-    onPauseTicksChanged: if (!host.pauseTicks && host.simulatedDate === null) host._applyDate(new Date())
+    onSimulatedDateChanged: host._applyDate(host.simulatedDate !== null ? host.simulatedDate : new Date(), true)
+    onReducedMotionChanged: if (host.simulatedDate === null) host._applyDate(new Date(), true)
+    onVisibleChanged: if (host.visible && host.simulatedDate === null) host._applyDate(new Date(), true)
+    onPauseTicksChanged: if (!host.pauseTicks && host.simulatedDate === null) host._applyDate(new Date(), true)
 
     Timer {
         id: frameTimer
         interval: host.reducedMotion ? 1000 : 16
         repeat: true
         running: !host.pauseTicks
-        onTriggered: host._applyDate(new Date())
-        Component.onCompleted: host._applyDate(host.simulatedDate !== null ? host.simulatedDate : new Date())
+        onTriggered: host._applyDate(new Date(), false)
+        Component.onCompleted: host._applyDate(host.simulatedDate !== null ? host.simulatedDate : new Date(), true)
     }
 
     // Ported liquid-glass shader pipeline (superellipse squircle + Dual Kawase / Gaussian blur +
