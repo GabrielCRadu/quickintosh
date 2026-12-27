@@ -124,13 +124,13 @@ ContentPage {
             }
         }
 
-        SettingsRow {
+        TahoeButton {
+            settingsAction: true
             objectName: "panel-reset-layout"
-            label: I18n.tr("Reset panel layout")
-            description: I18n.tr("Restore default order and visibility for top panel items.")
-            kind: "button"
-            buttonText: I18n.tr("Reset")
-            onActivated: panelLayoutSection.resetPanelLayout()
+            Layout.alignment: Qt.AlignRight
+            text: I18n.tr("Reset panel layout")
+            Accessible.description: I18n.tr("Restore default order and visibility for top panel items.")
+            onClicked: panelLayoutSection.resetPanelLayout()
         }
     }
 
