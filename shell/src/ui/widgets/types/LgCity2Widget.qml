@@ -133,7 +133,7 @@ WidgetBase {
                 Layout.fillHeight: true
 
                 readonly property real infoH: host._wide ? Math.round(height * 0.34) : 0
-                readonly property real faceInset: host._wide ? Math.round(width * 0.08) : 6
+                readonly property real faceInset: host._wide ? Math.round(width * 0.08) : 10
                 readonly property real faceSize: Math.max(0, Math.min(width - faceInset, height - infoH))
                 readonly property bool isDay: e.isDay !== false
 
@@ -180,7 +180,7 @@ WidgetBase {
                         anchors.top: gFace.bottom
                         anchors.topMargin: Math.round(cell.faceSize * 0.04)
                         width: parent.width
-                        spacing: Math.round(Math.max(8, cell.faceSize * 0.13) * 0.12)
+                        spacing: Math.round(Math.max(8, cell.faceSize * 0.13) * 0.15)
                         readonly property real bf: Math.max(8, cell.faceSize * 0.13)
 
                         Text {
@@ -188,19 +188,23 @@ WidgetBase {
                             text: cell.e.label || ""
                             font.family: host.fontName; font.pixelSize: parent.bf
                             font.weight: host.hasUserFont ? Font.Medium : Font.Normal
-                            font.variableAxes: host.hasUserFont ? ({}) : ({ "wght": 500 })
+                            font.variableAxes: host.hasUserFont ? ({}) : ({ "wght": 420 })
                             color: host.cardLabelColor
                         }
                         Text {
                             width: parent.width; horizontalAlignment: Text.AlignHCenter
                             text: cell.e.dayWord || ""
                             font.family: host.fontName; font.pixelSize: Math.max(7, Math.round(parent.bf * 0.85))
+                            font.weight: host.hasUserFont ? Font.Medium : Font.Normal
+                            font.variableAxes: host.hasUserFont ? ({}) : ({ "wght": 420 })
                             color: host.cardLabelColor; opacity: host.isGlass ? 0.85 : 0.6
                         }
                         Text {
                             width: parent.width; horizontalAlignment: Text.AlignHCenter
                             text: cell.e.offsetLabel || ""
                             font.family: host.fontName; font.pixelSize: Math.max(7, Math.round(parent.bf * 0.85))
+                            font.weight: host.hasUserFont ? Font.Medium : Font.Normal
+                            font.variableAxes: host.hasUserFont ? ({}) : ({ "wght": 420 })
                             color: host.cardLabelColor; opacity: host.isGlass ? 0.85 : 0.6
                         }
                     }
