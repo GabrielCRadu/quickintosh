@@ -17,7 +17,7 @@
   <a href="es.md" title="Español"><img src="icons/es.png" width="36" alt="Español"></a>
 </p>
 
-[![Quickintosh](../../website/assets/desktop-dark.webp?v=00312fa94b32)](https://quickintosh.github.io/es.html)
+[![Quickintosh](../../website/assets/desktop-dark.webp?v=216ff75304ef)](https://quickintosh.github.io/es.html)
 
 Consulta descargas, cambia de canción o abre archivos desde Dynamic Island. Liquid Glass refleja los colores del fondo en los paneles del escritorio.
 
@@ -25,7 +25,7 @@ Consulta descargas, cambia de canción o abre archivos desde Dynamic Island. Liq
 
 Música, calendario y clima comparten un lugar. Abre un panel, cambia de función o elige tus widgets.
 
-[![Dynamic Island](../../website/assets/widget-editor.gif?v=6495039caffd)](https://quickintosh.github.io/es.html#widgets)
+[![Dynamic Island](../../website/assets/widget-editor.gif?v=0973bad26a0a)](https://quickintosh.github.io/es.html#widgets)
 
 ### <img id="llamadas-de-discord" src="icons/discord.png" width="36" align="absmiddle" alt=""> Llamadas de Discord
 
@@ -43,19 +43,19 @@ La configuración automática está disponible solo para [Spotify Flatpak](https
 
 Compara el uso de apps por día, semana o mes. En Ajustes, elige los controles de la barra de menús.
 
-<table><tr><td width="50%"><a href="https://quickintosh.github.io/es.html#workspace"><img src="../../website/assets/usage.gif?v=50056a8c30f2" alt="Uso de apps" width="100%"></a><br><strong>Uso de apps</strong></td><td width="50%"><a href="https://quickintosh.github.io/es.html#workspace"><img src="../../website/assets/preferences.gif?v=4b4b54d632ff" alt="Ajustes" width="100%"></a><br><strong>Ajustes</strong></td></tr></table>
+<table><tr><td width="50%"><a href="https://quickintosh.github.io/es.html#workspace"><img src="../../website/assets/usage.gif?v=d65b82b8cd8c" alt="Uso de apps" width="100%"></a><br><strong>Uso de apps</strong></td><td width="50%"><a href="https://quickintosh.github.io/es.html#workspace"><img src="../../website/assets/preferences.gif?v=5d8108fe50c5" alt="Ajustes" width="100%"></a><br><strong>Ajustes</strong></td></tr></table>
 
 ## <img src="../../shell/src/assets/icons/finder.png" width="36" align="absmiddle" alt=""> Archivos locales y en la nube
 
 Deja archivos en la bandeja mientras cambias de app. Conecta Google Drive, Dropbox o iCloud Drive desde Servidores de archivos.
 
-<table><tr><td width="50%"><a href="https://quickintosh.github.io/es.html#files"><img src="../../website/assets/file-tray.webp?v=5eccafc84041" alt="Bandeja de archivos" width="100%"></a><br><strong>Bandeja de archivos</strong></td><td width="50%"><a href="https://quickintosh.github.io/es.html#files"><img src="../../website/assets/drives.webp?v=f5dc88e324b6" alt="Discos en la nube" width="100%"></a><br><strong>Discos en la nube</strong></td></tr></table>
+<table><tr><td width="50%"><a href="https://quickintosh.github.io/es.html#files"><img src="../../website/assets/file-tray.webp?v=46a2fd6c742a" alt="Bandeja de archivos" width="100%"></a><br><strong>Bandeja de archivos</strong></td><td width="50%"><a href="https://quickintosh.github.io/es.html#files"><img src="../../website/assets/drives.webp?v=3757dcc7a275" alt="Discos en la nube" width="100%"></a><br><strong>Discos en la nube</strong></td></tr></table>
 
 [Cloud drives](../CLOUD-DRIVES.md) · [Quick Look](https://quickintosh.github.io/es.html#files) · [Liquid Glass](https://quickintosh.github.io/es.html#glass) · [Spotlight](https://quickintosh.github.io/es.html#desktop)
 
 ## <img src="../../shell/src/assets/icons/settings-png/lock.png" width="36" align="absmiddle" alt=""> Hasta una pausa merece cuidado.
 
-[![Hasta una pausa merece cuidado.](../../website/assets/lock-screen.webp?v=2e1324e09781)](https://quickintosh.github.io/es.html#lock)
+[![Hasta una pausa merece cuidado.](../../website/assets/lock-screen.webp?v=895931606bcd)](https://quickintosh.github.io/es.html#lock)
 
 ## <img id="instalación-y-código" src="../../shell/src/assets/icons/settings-png/updates.png" width="36" align="absmiddle" alt=""> Instalación y código
 

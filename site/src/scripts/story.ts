@@ -175,8 +175,25 @@ search.addEventListener('input',filter);
 const dialog = document.querySelector<HTMLDialogElement>('#feature-dialog')!;
 const media = dialog.querySelector<HTMLElement>('.dialog-media')!;
 let origin: HTMLButtonElement | null = null;
-entries.forEach(button => button.addEventListener('click', () => {
-  origin = button; const key = button.dataset.feature!;
+let current: HTMLButtonElement | null = null;
+function clearPreview() {
+  media.querySelectorAll('video').forEach(v => {
+    v.pause();
+    const release = releaseTimers.get(v);
+    if (release) clearTimeout(release);
+    releaseTimers.delete(v);
+    observer.unobserve(v);
+    videos.delete(v);
+    visible.delete(v);
+    v.removeAttribute('src');
+    v.load();
+  });
+  media.replaceChildren();
+}
+function preview(button: HTMLButtonElement) {
+  clearPreview();
+  current = button;
+  const key = button.dataset.feature!;
   dialog.querySelector('h2')!.textContent = button.dataset.label!;
   const base = dialog.dataset.base!;
   if (photoKeys.has(key)) {
@@ -186,14 +203,35 @@ entries.forEach(button => button.addEventListener('click', () => {
     v.poster = mediaUrl(base,`${key}.webp`); v.dataset.source = mediaUrl(base,`${key === 'quick-look' ? 'quick-look-demo' : key}.mp4`);
     v.setAttribute('aria-label',button.dataset.label!); media.replaceChildren(v); videos.add(v); observer.observe(v);
   }
-  dialog.showModal(); document.body.classList.add('dialog-open');
+  dialog.scrollTop = 0;
+}
+function step(delta: number) {
+  const matches = entries.filter(entry => !entry.hidden);
+  if (!current || matches.length < 2) return;
+  preview(matches[(matches.indexOf(current) + delta + matches.length) % matches.length]);
+}
+entries.forEach(button => button.addEventListener('click', () => {
+  origin = button;
+  const single = entries.filter(entry => !entry.hidden).length < 2;
+  all<HTMLButtonElement>('[data-step]', dialog).forEach(btn => btn.disabled = single);
+  preview(button);
+  dialog.showModal();
+  document.body.classList.add('dialog-open');
   videos.forEach(v => {if (!dialog.contains(v)) {visible.delete(v); v.pause();}});
 }));
+all<HTMLButtonElement>('[data-step]',dialog).forEach(btn =>
+  btn.addEventListener('click', () => step(Number(btn.dataset.step))));
+dialog.addEventListener('keydown', event => {
+  if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
+  event.preventDefault();
+  step(event.key === 'ArrowRight' ? 1 : -1);
+});
 dialog.querySelector('[data-close-dialog]')!.addEventListener('click', () => dialog.close());
 dialog.addEventListener('click', event => {if (event.target === dialog) {const r=dialog.getBoundingClientRect(); if(event.clientX<r.left||event.clientX>r.right||event.clientY<r.top||event.clientY>r.bottom) dialog.close();}});
 dialog.addEventListener('close', () => {
-  media.querySelectorAll('video').forEach(v => {v.pause(); const release=releaseTimers.get(v); if(release)clearTimeout(release); releaseTimers.delete(v); observer.unobserve(v); videos.delete(v); visible.delete(v); v.removeAttribute('src'); v.load();});
-  media.replaceChildren(); document.body.classList.remove('dialog-open'); origin?.focus();
+  clearPreview();
+  current = null;
+  document.body.classList.remove('dialog-open'); origin?.focus();
   videos.forEach(v => {const r=v.getBoundingClientRect();if(r.bottom>0&&r.top<innerHeight&&r.width>0) visible.add(v);}); syncMedia();
 });
 

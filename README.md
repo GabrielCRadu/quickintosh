@@ -17,7 +17,7 @@
   <a href="docs/presentation/es.md" title="Español"><img src="docs/presentation/icons/es.png" width="36" alt="Español"></a>
 </p>
 
-[![Quickintosh](website/assets/desktop-dark.webp?v=00312fa94b32)](https://quickintosh.github.io/en.html)
+[![Quickintosh](website/assets/desktop-dark.webp?v=216ff75304ef)](https://quickintosh.github.io/en.html)
 
 Check a download, change tracks or open your files from the Dynamic Island. Liquid Glass picks up the colors of your wallpaper across the desktop.
 
@@ -27,7 +27,7 @@ Search for **QuickGaming** or hold the Guide button on a supported controller to
 
 Music, calendar and weather share one place. Open a panel, switch tasks or choose your widgets.
 
-[![Dynamic Island](website/assets/widget-editor.gif?v=6495039caffd)](https://quickintosh.github.io/en.html#widgets)
+[![Dynamic Island](website/assets/widget-editor.gif?v=0973bad26a0a)](https://quickintosh.github.io/en.html#widgets)
 
 ### <img id="discord-calls" src="docs/presentation/icons/discord.png" width="36" align="absmiddle" alt=""> Discord calls
 
@@ -45,19 +45,19 @@ Automatic setup is available only for the [Spotify Flatpak](https://flathub.org/
 
 Switch between daily, weekly and monthly app usage. Open Settings to choose which controls stay in the menu bar.
 
-<table><tr><td width="50%"><a href="https://quickintosh.github.io/en.html#workspace"><img src="website/assets/usage.gif?v=50056a8c30f2" alt="App activity" width="100%"></a><br><strong>App activity</strong></td><td width="50%"><a href="https://quickintosh.github.io/en.html#workspace"><img src="website/assets/preferences.gif?v=4b4b54d632ff" alt="Settings" width="100%"></a><br><strong>Settings</strong></td></tr></table>
+<table><tr><td width="50%"><a href="https://quickintosh.github.io/en.html#workspace"><img src="website/assets/usage.gif?v=d65b82b8cd8c" alt="App activity" width="100%"></a><br><strong>App activity</strong></td><td width="50%"><a href="https://quickintosh.github.io/en.html#workspace"><img src="website/assets/preferences.gif?v=5d8108fe50c5" alt="Settings" width="100%"></a><br><strong>Settings</strong></td></tr></table>
 
 ## <img src="shell/src/assets/icons/finder.png" width="36" align="absmiddle" alt=""> Your files, local and remote
 
 Keep files in the tray while you switch apps. Connect Google Drive, Dropbox or iCloud Drive from File Servers.
 
-<table><tr><td width="50%"><a href="https://quickintosh.github.io/en.html#files"><img src="website/assets/file-tray.webp?v=5eccafc84041" alt="File tray" width="100%"></a><br><strong>File tray</strong></td><td width="50%"><a href="https://quickintosh.github.io/en.html#files"><img src="website/assets/drives.webp?v=f5dc88e324b6" alt="Cloud drives" width="100%"></a><br><strong>Cloud drives</strong></td></tr></table>
+<table><tr><td width="50%"><a href="https://quickintosh.github.io/en.html#files"><img src="website/assets/file-tray.webp?v=46a2fd6c742a" alt="File tray" width="100%"></a><br><strong>File tray</strong></td><td width="50%"><a href="https://quickintosh.github.io/en.html#files"><img src="website/assets/drives.webp?v=3757dcc7a275" alt="Cloud drives" width="100%"></a><br><strong>Cloud drives</strong></td></tr></table>
 
 [Cloud drives](docs/CLOUD-DRIVES.md) · [Quick Look](https://quickintosh.github.io/en.html#files) · [Liquid Glass](https://quickintosh.github.io/en.html#glass) · [Spotlight](https://quickintosh.github.io/en.html#desktop)
 
 ## <img src="shell/src/assets/icons/settings-png/lock.png" width="36" align="absmiddle" alt=""> Even a pause deserves care.
 
-[![Even a pause deserves care.](website/assets/lock-screen.webp?v=2e1324e09781)](https://quickintosh.github.io/en.html#lock)
+[![Even a pause deserves care.](website/assets/lock-screen.webp?v=895931606bcd)](https://quickintosh.github.io/en.html#lock)
 
 ## <img src="shell/src/assets/icons/app-store.png" width="36" align="absmiddle" alt=""> App Store
 

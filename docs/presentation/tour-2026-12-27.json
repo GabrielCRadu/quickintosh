@@ -1,0 +1,531 @@
+{
+  "date": "2026-12-27",
+  "sourceCommit": "cf8f9c17",
+  "recorder": "GPU Screen Recorder",
+  "resolution": [
+    1920,
+    1080
+  ],
+  "fps": 30,
+  "sound": false,
+  "format": "H.264 yuv420p CRF 16 faststart",
+  "lockScreen": "Native Quickintosh lock screen with Alex profile, captured with grim on an isolated headless Wayland output.",
+  "captures": [
+    {
+      "poster": "hero.webp",
+      "source": "hero.mp4",
+      "posterSeconds": 3.8,
+      "crop": "full",
+      "video": "hero.mp4",
+      "startSeconds": 0,
+      "durationLimitSeconds": null
+    },
+    {
+      "poster": "app-store.webp",
+      "source": "app-store.mp4",
+      "posterSeconds": 1.8,
+      "crop": "full",
+      "video": "app-store.mp4",
+      "startSeconds": 0,
+      "durationLimitSeconds": null
+    },
+    {
+      "poster": "workspaces.webp",
+      "source": "workspaces.mp4",
+      "posterSeconds": 2.8,
+      "crop": "full",
+      "video": "workspaces.mp4",
+      "startSeconds": 0,
+      "durationLimitSeconds": null
+    },
+    {
+      "poster": "mission-control.webp",
+      "source": "mission-control.mp4",
+      "posterSeconds": 3,
+      "crop": "full",
+      "video": "mission-control.mp4",
+      "startSeconds": 0,
+      "durationLimitSeconds": null
+    },
+    {
+      "poster": "stage-manager.webp",
+      "source": "stage-manager.mp4",
+      "posterSeconds": 3.8,
+      "crop": "full",
+      "video": "stage-manager.mp4",
+      "startSeconds": 0,
+      "durationLimitSeconds": null
+    },
+    {
+      "poster": "menu-island.webp",
+      "source": "menu-island.mp4",
+      "posterSeconds": 1.6,
+      "crop": "1920:590:0:0",
+      "video": "menu-island.mp4",
+      "startSeconds": 0,
+      "durationLimitSeconds": null
+    },
+    {
+      "poster": "menu-transparent.webp",
+      "source": "menu-transparent.mp4",
+      "posterSeconds": 1.6,
+      "crop": "1920:590:0:0",
+      "video": "menu-transparent.mp4",
+      "startSeconds": 0,
+      "durationLimitSeconds": null
+    },
+    {
+      "poster": "menu-glass.webp",
+      "source": "menu-glass.mp4",
+      "posterSeconds": 1.6,
+      "crop": "1920:590:0:0",
+      "video": "menu-glass.mp4",
+      "startSeconds": 0,
+      "durationLimitSeconds": null
+    },
+    {
+      "poster": "title-bars.webp",
+      "source": "title-bars.mp4",
+      "posterSeconds": 6.8,
+      "crop": "1240:740:340:146",
+      "video": "title-bars.mp4",
+      "startSeconds": 0,
+      "durationLimitSeconds": null
+    },
+    {
+      "poster": "with-title.webp",
+      "source": "title-bars.mp4",
+      "posterSeconds": 1.4,
+      "crop": "1240:740:340:146"
+    },
+    {
+      "poster": "without-title.webp",
+      "source": "title-bars.mp4",
+      "posterSeconds": 3.1,
+      "crop": "1240:740:340:146"
+    },
+    {
+      "poster": "activity-monitor.webp",
+      "source": "monitor.mp4",
+      "posterSeconds": 4.7,
+      "crop": "1220:660:350:180",
+      "video": "activity-monitor.mp4",
+      "startSeconds": 0,
+      "durationLimitSeconds": null
+    },
+    {
+      "poster": "equalizer.webp",
+      "source": "equalizer.mp4",
+      "posterSeconds": 5.3,
+      "crop": "836:860:542:86",
+      "video": "equalizer.mp4",
+      "startSeconds": 0,
+      "durationLimitSeconds": null
+    },
+    {
+      "poster": "controllers.webp",
+      "source": "game-single.mp4",
+      "posterSeconds": 12.7,
+      "crop": "864:972:528:0",
+      "video": "controllers.mp4",
+      "startSeconds": 0,
+      "durationLimitSeconds": null
+    },
+    {
+      "poster": "state-controller.webp",
+      "source": "game-single.mp4",
+      "posterSeconds": 2.7,
+      "crop": "700:200:610:0",
+      "video": "state-controller.mp4",
+      "startSeconds": 0,
+      "durationLimitSeconds": 5.9
+    },
+    {
+      "poster": "installer.webp",
+      "source": "installer.mp4",
+      "posterSeconds": 8.7,
+      "crop": "1000:704:460:164",
+      "video": "installer.mp4",
+      "startSeconds": 0,
+      "durationLimitSeconds": null
+    },
+    {
+      "poster": "quick-look.webp",
+      "source": "quick-look.mp4",
+      "posterSeconds": 2.5,
+      "crop": "1032:760:444:142",
+      "video": "quick-look-demo.mp4",
+      "startSeconds": 0,
+      "durationLimitSeconds": null
+    },
+    {
+      "poster": "preferences.webp",
+      "source": "preferences.mp4",
+      "posterSeconds": 2,
+      "crop": "836:860:542:86",
+      "video": "preferences.mp4",
+      "startSeconds": 1,
+      "durationLimitSeconds": 12
+    },
+    {
+      "poster": "settings.webp",
+      "source": "preferences.mp4",
+      "posterSeconds": 2,
+      "crop": "836:860:542:86"
+    },
+    {
+      "poster": "settings-dock.webp",
+      "source": "preferences.mp4",
+      "posterSeconds": 4.5,
+      "crop": "836:860:542:86"
+    },
+    {
+      "poster": "menu-bar.webp",
+      "source": "preferences.mp4",
+      "posterSeconds": 6.4,
+      "crop": "836:860:542:86"
+    },
+    {
+      "poster": "settings-controls.webp",
+      "source": "preferences.mp4",
+      "posterSeconds": 8.3,
+      "crop": "836:860:542:86"
+    },
+    {
+      "poster": "settings-island.webp",
+      "source": "preferences.mp4",
+      "posterSeconds": 10,
+      "crop": "836:860:542:86"
+    },
+    {
+      "poster": "settings-wallpaper.webp",
+      "source": "preferences.mp4",
+      "posterSeconds": 12.3,
+      "crop": "836:860:542:86"
+    },
+    {
+      "poster": "usage.webp",
+      "source": "newusage.mp4",
+      "posterSeconds": 1,
+      "crop": "836:860:542:86",
+      "video": "usage.mp4",
+      "startSeconds": 0,
+      "durationLimitSeconds": null
+    },
+    {
+      "poster": "finder.webp",
+      "source": "finder.mp4",
+      "posterSeconds": 0.9,
+      "crop": "1280:834:320:98",
+      "video": "finder.mp4",
+      "startSeconds": 0,
+      "durationLimitSeconds": null
+    },
+    {
+      "poster": "drives.webp",
+      "source": "drives2.mp4",
+      "posterSeconds": 1,
+      "crop": "836:860:542:86"
+    },
+    {
+      "poster": "notification-center.webp",
+      "source": "ncenter.mp4",
+      "posterSeconds": 1.4,
+      "crop": "496:430:1424:0"
+    },
+    {
+      "poster": "desktop-widgets.webp",
+      "source": "widgets.mp4",
+      "posterSeconds": 1.1,
+      "crop": "full"
+    },
+    {
+      "poster": "applications.webp",
+      "source": "panels.mp4",
+      "posterSeconds": 10.1,
+      "crop": "846:682:538:84"
+    },
+    {
+      "poster": "spotlight.webp",
+      "source": "panels.mp4",
+      "posterSeconds": 6,
+      "crop": "800:308:560:106"
+    },
+    {
+      "poster": "desktop-dark.webp",
+      "source": "final-dark.mp4",
+      "posterSeconds": 0.85,
+      "crop": "full",
+      "video": "desktop-dark.mp4",
+      "startSeconds": 0,
+      "durationLimitSeconds": 4.52
+    },
+    {
+      "poster": "control-dark.webp",
+      "source": "final-dark.mp4",
+      "posterSeconds": 6.3,
+      "crop": "416:610:1504:0",
+      "video": "control-dark.mp4",
+      "startSeconds": 4.42,
+      "durationLimitSeconds": 3.86
+    },
+    {
+      "poster": "desktop-light.webp",
+      "source": "final-light.mp4",
+      "posterSeconds": 0.85,
+      "crop": "full",
+      "video": "desktop-light.mp4",
+      "startSeconds": 0,
+      "durationLimitSeconds": 4.52
+    },
+    {
+      "poster": "control-glass.webp",
+      "source": "final-light.mp4",
+      "posterSeconds": 6.3,
+      "crop": "416:610:1504:0",
+      "video": "control-glass.mp4",
+      "startSeconds": 4.42,
+      "durationLimitSeconds": 3.86
+    },
+    {
+      "poster": "dock-demo.webp",
+      "source": "final-dark.mp4",
+      "posterSeconds": 2.4,
+      "crop": "760:244:580:836",
+      "video": "dock-demo.mp4",
+      "startSeconds": 0.3,
+      "durationLimitSeconds": 4.1
+    },
+    {
+      "poster": "state-power.webp",
+      "source": "island-1.mp4",
+      "posterSeconds": 1.55,
+      "crop": "700:230:610:0",
+      "video": "state-power.mp4",
+      "startSeconds": 0.0,
+      "durationLimitSeconds": 4.36
+    },
+    {
+      "poster": "state-timer.webp",
+      "source": "island-1.mp4",
+      "posterSeconds": 6.2059999999999995,
+      "crop": "700:230:610:0",
+      "video": "state-timer.mp4",
+      "startSeconds": 4.656,
+      "durationLimitSeconds": 4.36
+    },
+    {
+      "poster": "state-focus.webp",
+      "source": "island-1.mp4",
+      "posterSeconds": 10.844000000000001,
+      "crop": "700:230:610:0",
+      "video": "state-focus.mp4",
+      "startSeconds": 9.294,
+      "durationLimitSeconds": 4.36
+    },
+    {
+      "poster": "state-bt.webp",
+      "source": "island-1.mp4",
+      "posterSeconds": 15.445,
+      "crop": "700:230:610:0",
+      "video": "state-bt.mp4",
+      "startSeconds": 13.895,
+      "durationLimitSeconds": 4.36
+    },
+    {
+      "poster": "state-vpn.webp",
+      "source": "island-1.mp4",
+      "posterSeconds": 20.067,
+      "crop": "700:230:610:0",
+      "video": "state-vpn.mp4",
+      "startSeconds": 18.517,
+      "durationLimitSeconds": 4.36
+    },
+    {
+      "poster": "state-music.webp",
+      "source": "island-1.mp4",
+      "posterSeconds": 24.687,
+      "crop": "700:230:610:0",
+      "video": "state-music.mp4",
+      "startSeconds": 23.137,
+      "durationLimitSeconds": 4.36
+    },
+    {
+      "poster": "state-notif.webp",
+      "source": "island-1.mp4",
+      "posterSeconds": 29.282,
+      "crop": "700:230:610:0",
+      "video": "state-notif.mp4",
+      "startSeconds": 27.732,
+      "durationLimitSeconds": 4.36
+    },
+    {
+      "poster": "state-volume.webp",
+      "source": "supplement.mp4",
+      "posterSeconds": 5.32,
+      "crop": "540:200:690:0",
+      "video": "state-volume.mp4",
+      "startSeconds": 4.35,
+      "durationLimitSeconds": 3.4
+    },
+    {
+      "poster": "state-download.webp",
+      "source": "supplement.mp4",
+      "posterSeconds": 10,
+      "crop": "540:200:690:0",
+      "video": "state-download.mp4",
+      "startSeconds": 8.58,
+      "durationLimitSeconds": 3.28
+    },
+    {
+      "poster": "state-download-done.webp",
+      "source": "supplement.mp4",
+      "posterSeconds": 13.25,
+      "crop": "540:200:690:0",
+      "video": "state-download-done.mp4",
+      "startSeconds": 11.95,
+      "durationLimitSeconds": 3.83
+    },
+    {
+      "poster": "discord-call.webp",
+      "source": "voice.mp4",
+      "posterSeconds": 2.4,
+      "crop": "700:230:610:0",
+      "video": "discord-call.mp4",
+      "startSeconds": 0,
+      "durationLimitSeconds": null
+    },
+    {
+      "poster": "widget-catalog.webp",
+      "source": "shelf.mp4",
+      "posterSeconds": 2.1,
+      "crop": "1232:444:(iw-ow)/2:0",
+      "video": "widget-catalog.mp4",
+      "startSeconds": 0.05,
+      "durationLimitSeconds": 4.06
+    },
+    {
+      "poster": "widget-editor.webp",
+      "source": "shelf.mp4",
+      "posterSeconds": 6.43,
+      "crop": "1260:462:(iw-ow)/2:0",
+      "video": "widget-editor.mp4",
+      "startSeconds": 4.38,
+      "durationLimitSeconds": 4.06
+    },
+    {
+      "poster": "weather.webp",
+      "source": "shelf.mp4",
+      "posterSeconds": 10.869,
+      "crop": "680:448:(iw-ow)/2:0",
+      "video": "weather.mp4",
+      "startSeconds": 8.819,
+      "durationLimitSeconds": 4.06
+    },
+    {
+      "poster": "focus.webp",
+      "source": "shelf.mp4",
+      "posterSeconds": 15.19,
+      "crop": "540:336:(iw-ow)/2:0",
+      "video": "focus.mp4",
+      "startSeconds": 13.14,
+      "durationLimitSeconds": 4.06
+    },
+    {
+      "poster": "notes.webp",
+      "source": "shelf.mp4",
+      "posterSeconds": 19.5,
+      "crop": "540:336:(iw-ow)/2:0",
+      "video": "notes.mp4",
+      "startSeconds": 17.45,
+      "durationLimitSeconds": 4.06
+    },
+    {
+      "poster": "audio.webp",
+      "source": "shelf.mp4",
+      "posterSeconds": 23.792,
+      "crop": "566:306:(iw-ow)/2:0",
+      "video": "audio.mp4",
+      "startSeconds": 21.742,
+      "durationLimitSeconds": 4.06
+    },
+    {
+      "poster": "clipboard.webp",
+      "source": "shelf.mp4",
+      "posterSeconds": 28.044,
+      "crop": "1152:432:(iw-ow)/2:0",
+      "video": "clipboard.mp4",
+      "startSeconds": 25.994,
+      "durationLimitSeconds": 4.06
+    },
+    {
+      "poster": "file-tray.webp",
+      "source": "shelf.mp4",
+      "posterSeconds": 32.32,
+      "crop": "860:392:(iw-ow)/2:0",
+      "video": "file-tray.mp4",
+      "startSeconds": 30.27,
+      "durationLimitSeconds": 4.06
+    },
+    {
+      "poster": "music-expanded.webp",
+      "source": "shelf.mp4",
+      "posterSeconds": 36.614000000000004,
+      "crop": "600:340:(iw-ow)/2:0",
+      "video": "music-expanded.mp4",
+      "startSeconds": 34.564,
+      "durationLimitSeconds": 4.06
+    },
+    {
+      "poster": "spotify-queue.webp",
+      "source": "shelf.mp4",
+      "posterSeconds": 40.919000000000004,
+      "crop": "524:678:(iw-ow)/2:0",
+      "video": "spotify-queue.mp4",
+      "startSeconds": 38.869,
+      "durationLimitSeconds": 4.06
+    },
+    {
+      "poster": "floating-player.webp",
+      "source": "shelf.mp4",
+      "posterSeconds": 45.34,
+      "crop": "520:690:(iw-ow)/2:(ih-oh)/2"
+    },
+    {
+      "poster": "drop-actions.webp",
+      "source": "shelf.mp4",
+      "posterSeconds": 49.606,
+      "crop": "480:352:(iw-ow)/2:(ih-oh)/2",
+      "video": "drop-actions.mp4",
+      "startSeconds": 47.556,
+      "durationLimitSeconds": 4.06
+    },
+    {
+      "poster": "transform.webp",
+      "source": "shelf.mp4",
+      "posterSeconds": 53.832,
+      "crop": "584:804:(iw-ow)/2:(ih-oh)/2",
+      "video": "transform.mp4",
+      "startSeconds": 51.782,
+      "durationLimitSeconds": 4.06
+    },
+    {
+      "poster": "notifications.webp",
+      "source": "shelf.mp4",
+      "posterSeconds": 74.28999999999999,
+      "crop": "700:230:(iw-ow)/2:0",
+      "video": "notifications.mp4",
+      "startSeconds": 72.24,
+      "durationLimitSeconds": 4.06
+    },
+    {
+      "poster": "menu-workspaces.webp",
+      "source": "workspaces.mp4",
+      "posterSeconds": 1.1,
+      "crop": "1920:590:0:0",
+      "video": "menu-workspaces.mp4",
+      "startSeconds": 0,
+      "durationLimitSeconds": null
+    }
+  ]
+}

@@ -2,11 +2,13 @@
 
 As capturas anteriores foram feitas em uma cópia isolada da shell, com o perfil visual do criador, seu wallpaper animado e sua organização. A Dock foi ampliada para a apresentação a pedido do criador: os cinco atalhos extras são de cenário e não indicam aplicativos incluídos no instalador.
 
-## Renovação oficial atual
+## Renovação de 27 de dezembro de 2026
 
-As novas demonstrações são capturadas em uma sessão gráfica real, em resolução nativa de 1920×1080 a 60 FPS, com GPU Screen Recorder, sem áudio e sem cursor. Os eventos de música, chamadas do Discord e fila do Spotify usam metadados fictícios locais; nenhuma chamada externa é realizada para encenar essas demonstrações. Isso descreve os dados da apresentação, não uma validação de chamadas ou reprodução em serviços externos.
+Os vídeos da página foram gravados com GPU Screen Recorder na sessão gráfica autorizada a 1920×1080 e 30 FPS. A exportação mantém a cadência original em H.264 sem áudio. A foto de bloqueio foi capturada à parte com o componente nativo em um compositor isolado. O avatar de Alex usa o PNG branco do Quickintosh com margem transparente.
 
-Os arquivos atuais e seus hashes SHA-256 estão em [assets-manifest.json](assets-manifest.json); a origem, os recortes nativos e os tempos selecionados estão em [renewal-media.json](renewal-media.json). As matrizes PNG e as gravações originais permanecem locais, preservadas até aprovação.
+Os perfis de apresentação usam arquivos, notas, tempos de uso e eventos de exemplo. Um controle virtual aciona o reconhecimento de dispositivo. A demonstração de instalação percorre o assistente até a seleção de apps e termina antes da confirmação.
+
+Consulte o [inventário com hashes](assets-manifest.json) e os [recortes e tempos da produção](tour-2026-12-27.json). O [registro anterior](renewal-media.json) documenta a produção de 13 de dezembro. Os originais ficam fora do repositório.
 
 ## Demonstrações anteriores — recaptura de 12 de dezembro
 
@@ -14,20 +16,24 @@ A recaptura de 12 de dezembro usa o Quickintosh de `e74dc964`, com a galeria de 
 
 ## Inventário público atual
 
-- [Uso de apps](../../website/assets/usage.mp4) e [tour pelos ajustes e editor nativo da Central de Controle](../../website/assets/preferences.mp4), com [barra de menus](../../website/assets/menu-bar.webp?v=ac9bc40021f9) e [drives em nuvem](../../website/assets/drives.webp?v=f5dc88e324b6). A conta Alex e os períodos de uso são dados de demonstração. A tela de conexão mostra os provedores disponíveis sem vincular uma conta real.
+- [Uso de apps](../../website/assets/usage.mp4) e [tour pelos ajustes](../../website/assets/preferences.mp4), com [barra de menus](../../website/assets/menu-bar.webp?v=43bc9e3b865e) e [drives em nuvem](../../website/assets/drives.webp?v=3757dcc7a275). A conta Alex e os períodos de uso são dados de demonstração. A tela de conexão mostra os provedores disponíveis sem vincular uma conta real.
 
 [Explore a apresentação interativa](https://quickintosh.github.io/pt.html). A página agrupa loops por função, com autoplay silencioso em viewport, seletores acessíveis, diálogos e preferência de movimento reduzido.
 
 - Ilha: [música](../../website/assets/music-expanded.mp4), [personalização](../../website/assets/widget-editor.mp4), [catálogo](../../website/assets/widget-catalog.mp4), [clima](../../website/assets/weather.mp4), [foco](../../website/assets/focus.mp4), [notas](../../website/assets/notes.mp4), [áudio](../../website/assets/audio.mp4), [clipboard](../../website/assets/clipboard.mp4).
-- Integrações: [chamada Discord](../../website/assets/discord-call.mp4), [Playing Next do Spotify](../../website/assets/spotify-queue.mp4). Participantes, faixas e eventos são fictícios; a reordenação demonstrada passa pela ponte local e nenhuma chamada externa é feita.
+- Integrações: [chamada Discord](../../website/assets/discord-call.mp4), [Playing Next do Spotify](../../website/assets/spotify-queue.mp4). Participantes, faixas e eventos são fictícios. As cenas usam dados locais, sem chamadas externas nem reprodução de música.
 - Desktop: [Finder](../../website/assets/finder.mp4), [Dock](../../website/assets/dock-demo.mp4). Os takes de tela inteira usam um único Ajustes com o PNG existente correspondente ao tema.
 - Arquivos: [bandeja](../../website/assets/file-tray.mp4), [ações de arrastar](../../website/assets/drop-actions.mp4), [Transform](../../website/assets/transform.mp4), [Quick Look](../../website/assets/quick-look-demo.mp4).
 - Vidro: [fundo claro](../../website/assets/control-glass.mp4), [fundo escuro](../../website/assets/control-dark.mp4), [notificação](../../website/assets/notifications.mp4).
 - Temas: [claro](../../website/assets/desktop-light.mp4), [escuro](../../website/assets/desktop-dark.mp4).
-- Dez estados independentes da ilha: bateria, timer, foco, volume, download em andamento/concluído, Bluetooth, VPN, mensagem e música. O seletor do site alterna os loops reais.
+- O seletor da ilha tem 12 estados. A primeira demonstração é o [controle reconhecido](../../website/assets/state-controller.mp4). As demais incluem bateria, timer, foco, volume, download em andamento e concluído, Bluetooth, VPN, mensagem, música e chamada.
+- A [abertura](../../website/assets/hero.mp4) mostra a [App Store](../../website/assets/app-store.mp4) saindo da Dock. A galeria inclui o [assistente](../../website/assets/installer.mp4).
+- As opções da barra de menus incluem [ilha](../../website/assets/menu-island.mp4), [transparência](../../website/assets/menu-transparent.mp4), [áreas de trabalho](../../website/assets/menu-workspaces.mp4) e [Liquid Glass](../../website/assets/menu-glass.mp4).
+- Veja [Mission Control](../../website/assets/mission-control.mp4), [Stage Manager](../../website/assets/stage-manager.mp4), [quatro áreas de trabalho](../../website/assets/workspaces.mp4) e [o terminal com e sem barra de título](../../website/assets/title-bars.mp4).
+- Também estão disponíveis o [Monitor de Atividade](../../website/assets/activity-monitor.mp4), o [equalizador](../../website/assets/equalizer.mp4) e os [controles de jogos](../../website/assets/controllers.mp4).
 - Fotos: tela de bloqueio, Appearance, Wallpapers, Desktop & Dock, Dynamic Island, Control Center, Spotlight, aplicativos, widgets da mesa, Central de Notificações e player flutuante.
 
-[GIF de música](../../website/assets/music-expanded.gif?v=28f0bc9d3aa8) · [GIF de edição](../../website/assets/widget-editor.gif?v=6495039caffd) · [GIF de vidro](../../website/assets/control-glass.gif?v=87b10136cf62). Os cinco GIFs atuais, incluindo [atividade](../../website/assets/usage.gif?v=50056a8c30f2) e [preferências](../../website/assets/preferences.gif?v=4b4b54d632ff), usam 50 FPS e paleta individual diretamente do original; os 33 MP4 preservam 60 FPS, H.264 yuv420p, CRF 16 e faststart.
+[GIF de música](../../website/assets/music-expanded.gif?v=1670f276190a) · [GIF de edição](../../website/assets/widget-editor.gif?v=0973bad26a0a) · [GIF de vidro](../../website/assets/control-glass.gif?v=d4576d877c50). Os cinco GIFs atuais, incluindo [atividade](../../website/assets/usage.gif?v=d65b82b8cd8c) e [preferências](../../website/assets/preferences.gif?v=5d8108fe50c5), usam 50 FPS e paleta individual diretamente do original; os 33 MP4 preservam 60 FPS, H.264 yuv420p, CRF 16 e faststart.
 
 ## Música e material visual
 

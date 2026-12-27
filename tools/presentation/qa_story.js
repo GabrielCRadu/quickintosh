@@ -28,17 +28,26 @@ async page => {
   for(const entry of await tiles.all()){
    await entry.click();if(!await page.locator('dialog').evaluate(d=>d.open))throw Error('Dialog');await page.keyboard.press('Escape');await page.waitForFunction(()=>!document.querySelector('dialog').open && !document.querySelector('dialog video'));if(await page.locator('dialog video').count())throw Error('Media retained');
   }
-  await page.locator('[data-compare] input').fill('75');if(!(await page.locator('[data-compare]').getAttribute('style')).includes('75%'))throw Error('Comparison');
+  const comparisons=page.locator('[data-compare]');
+  if(await comparisons.count()!==2)throw Error('Missing comparison');
+  for(const compare of await comparisons.all()){
+   await compare.locator('input').fill('75');
+   if(!(await compare.getAttribute('style')).includes('75%'))throw Error('Comparison');
+  }
+  if(await page.locator('[data-activity-scene]:visible').count()!==1 || await page.locator('[data-activity]').count()!==12)throw Error('Activity count');
+  if(await page.locator('.systems li').count()!==13)throw Error('System list');
+  await page.locator('.systems summary').click();
+  if(!await page.locator('.systems video').isVisible())throw Error('Installer preview');
   await page.emulateMedia({reducedMotion:'no-preference'});await page.waitForTimeout(350);
   await page.evaluate(()=>window.scrollTo({top:450,behavior:'instant'}));
   await page.waitForFunction(()=>[...document.querySelectorAll('.desktop-arrival video')].some(v=>!v.paused&&v.readyState>=2));
   const motion=await page.evaluate(()=>({mode:document.documentElement.dataset.motion,pins:document.querySelectorAll('.pin-spacer').length,playing:[...document.querySelectorAll('video')].filter(v=>!v.paused).length}));
   if(motion.mode!=='full'||motion.pins!==1||motion.playing>2)throw Error('Motion: '+JSON.stringify(motion));
   const positions=await page.evaluate(()=>{const scene=document.querySelector('.story-scene');const spacer=scene.parentElement;return {top:spacer.getBoundingClientRect().top+scrollY-76,range:spacer.offsetHeight-scene.offsetHeight}});
-  const chapters=[];for(const p of [.05,.48,.95,.05]){await page.evaluate(y=>scrollTo({top:y,behavior:'instant'}),positions.top+positions.range*p);await page.waitForTimeout(450);chapters.push(await page.locator('[data-story]').getAttribute('data-active'));}
-  if(chapters.join(',')!=='0,1,2,0')throw Error('Chapter sequence '+chapters);
+  const chapters=[];for(const p of [.05,.35,.62,.95,.05]){await page.evaluate(y=>scrollTo({top:y,behavior:'instant'}),positions.top+positions.range*p);await page.waitForTimeout(450);chapters.push(await page.locator('[data-story]').getAttribute('data-active'));}
+  if(chapters.join(',')!=='0,1,2,3,0')throw Error('Chapter sequence '+chapters);
   await page.locator('#motion-preference').click();if(await page.locator('.pin-spacer').count())throw Error('Pin cleanup');if(await page.evaluate(()=>[...document.querySelectorAll('video')].some(v=>!v.paused)))throw Error('Reduced playback');
-  report.push({lang,tabs:true,keyboard:true,activities:10,dialogs:await page.locator('[data-feature]').count(),search:true,comparison:true,motion,chapters});
+  report.push({lang,tabs:true,keyboard:true,activities:await page.locator('[data-activity]').count(),dialogs:await page.locator('[data-feature]').count(),search:true,comparison:true,motion,chapters});
  }
  if(errors.length)throw Error(JSON.stringify(errors));return {passed:true,report,errors};
 }

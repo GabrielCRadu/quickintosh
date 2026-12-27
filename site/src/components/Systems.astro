@@ -1,0 +1,22 @@
+---
+import {distributions,tour} from '../data/tour';
+import type {Locale} from '../data/copy';
+import Film from './Film.astro';
+interface Props {lang: Locale}
+const {lang} = Astro.props;
+const t = tour[lang];
+const base = import.meta.env.BASE_URL.replace(/\/$/,'');
+---
+<div class="systems">
+  <details>
+    <summary>{t.setup}</summary>
+    <Film asset="installer" label={t.setup}/>
+  </details>
+  <h3>{t.systems}</h3>
+  <ul>
+    {distributions.flat().map(([slug,name]) => (
+      <li><img loading="lazy" src={`${base}/systems/${slug}.png`} width="36" height="36" alt=""/>{name}</li>
+    ))}
+  </ul>
+  <p>{t.tests}</p>
+</div>

@@ -8,9 +8,9 @@ const {lang,copy:t}=Astro.props;
 const base=import.meta.env.BASE_URL.replace(/\/$/,'');
 const logo=`${base}/assets/quickintosh.png`;
 const share={
- pt:{title:'Quickintosh — A beleza do Tahoe. A liberdade do Linux.',description:'Um novo jeito de viver seu desktop: Liquid Glass, Dynamic Island, widgets e animações fluidas. Conheça o Quickintosh.'},
- en:{title:'Quickintosh — The beauty of Tahoe. The freedom of Linux.',description:'A new way to experience your desktop. Liquid Glass, Dynamic Island, widgets and fluid animations. Meet Quickintosh.'},
- es:{title:'Quickintosh — La belleza de Tahoe. La libertad de Linux.',description:'Una nueva forma de vivir tu escritorio: Liquid Glass, Dynamic Island, widgets y animaciones fluidas. Descubre Quickintosh.'}
+ pt:{title:'Quickintosh — A beleza do Tahoe. A liberdade do Linux.',description:'Explore a App Store, troque de mesa e ajuste o som no Quickintosh. Veja a Dynamic Island reconhecer um controle.'},
+ en:{title:'Quickintosh — The beauty of Tahoe. The freedom of Linux.',description:'Explore the App Store, switch workspaces and tune your audio on Quickintosh. See Dynamic Island recognize a controller.'},
+ es:{title:'Quickintosh — La belleza de Tahoe. La libertad de Linux.',description:'Explora la App Store, cambia de escritorio y ajusta el sonido en Quickintosh. Mira cómo Dynamic Island reconoce un mando.'}
 }[lang];
 const shareImage=`https://quickintosh.github.io${mediaUrl(base,'quickintosh-social-v1.png')}`;
 ---
@@ -18,23 +18,23 @@ const shareImage=`https://quickintosh.github.io${mediaUrl(base,'quickintosh-soci
 <html lang={lang}>
  <head>
   <meta charset="utf-8"/><meta name="viewport" content="width=device-width, initial-scale=1"/>
-  <title>{t.title}</title><meta name="description" content={t.intro}/><meta name="theme-color" content="#f5f7f6"/>
+  <title>{t.title}</title><meta name="description" content={share.description}/><meta name="theme-color" content="#f5f7f6"/>
   <meta property="og:type" content="website"/><meta property="og:site_name" content="Quickintosh"/>
   <meta property="og:title" content={share.title}/><meta property="og:description" content={share.description}/>
   <meta property="og:url" content={Astro.url.href}/><meta property="og:locale" content={{pt:'pt_BR',en:'en_US',es:'es_ES'}[lang]}/>
   <meta property="og:image" content={shareImage}/><meta property="og:image:secure_url" content={shareImage}/>
   <meta property="og:image:type" content="image/png"/><meta property="og:image:width" content="1200"/><meta property="og:image:height" content="630"/>
-  <meta property="og:image:alt" content="Quickintosh — The beauty of Tahoe. The freedom of Linux."/>
+  <meta property="og:image:alt" content="Quickintosh · App Store"/>
   <meta name="twitter:card" content="summary_large_image"/><meta name="twitter:title" content={share.title}/>
   <meta name="twitter:description" content={share.description}/><meta name="twitter:image" content={shareImage}/>
-  <meta name="twitter:image:alt" content="Quickintosh desktop with Liquid Glass"/>
+  <meta name="twitter:image:alt" content="Quickintosh · App Store"/>
   <link rel="icon" href={logo}/><link rel="canonical" href={`https://quickintosh.github.io${base}/${lang}.html`}/>
   {locales.map(locale=><link rel="alternate" hreflang={locale} href={`https://quickintosh.github.io${base}/${locale}.html`}/>)}
  </head>
  <body>
   <a class="skip" href="#main">{t.explore}</a>
   <header class="masthead"><a class="brand" href={`${base}/${lang}.html`} aria-label="Quickintosh"><img src={logo} width="30" height="30" alt=""/>Quickintosh</a>
-   <nav aria-label={t.features}><a href="#island">Dynamic Island</a><a href="#explore">{t.features}</a><a href={repo}>GitHub</a></nav>
+   <nav aria-label={t.features}><a href="#island">Dynamic Island</a><a href="#app-store">App Store</a><a href="#explore">{t.features}</a><a href={repo}>GitHub</a></nav>
    <div class="header-actions">
     <div class="language-picker" id="language-picker">
      <button class="language-trigger" id="language-trigger" type="button" aria-label={{pt:'Idioma',en:'Language',es:'Idioma'}[lang]} aria-haspopup="menu" aria-expanded="false" aria-controls="language-menu">
@@ -48,7 +48,7 @@ const shareImage=`https://quickintosh.github.io${mediaUrl(base,'quickintosh-soci
    </div>
   </header>
   <main id="main"><slot/></main>
-  <footer class="site-footer"><a class="brand" href="#"><img src={logo} width="32" height="32" alt=""/>Quickintosh</a><div><p>{t.credit}</p><p>{t.independent}</p></div><div class="footer-links"><a href={`${repo}/blob/main/docs/presentation/VALIDATION.md`}>{t.docs}</a><button id="motion-preference" type="button" aria-pressed="false" data-normal={t.motion} data-reduced={t.motionOn}>{t.motion}</button></div></footer>
+  <footer class="site-footer"><a class="brand" href="#"><img src={logo} width="32" height="32" alt=""/>Quickintosh</a><div><p>{t.credit}</p><p>{t.independent}</p></div><div class="footer-links"><a href={`${repo}/blob/main/docs/ONE-COMMAND.md`}>{t.docs}</a><button id="motion-preference" type="button" aria-pressed="false" data-normal={t.motion} data-reduced={t.motionOn}>{t.motion}</button></div></footer>
   <script>import '../scripts/story';</script>
  </body>
 </html>

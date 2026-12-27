@@ -1,5 +1,13 @@
 # Validação da apresentação
 
+## Tour de 27/12/2026
+
+A produção desta versão está documentada em [MEDIA.md](MEDIA.md). Foram verificados os 48 MP4 da página, todos H.264 yuv420p a 30 FPS, com faststart e sem áudio. A foto do bloqueio foi feita com o componente nativo em uma sessão privada. A captura usa Alex e o PNG branco do Quickintosh com espaço transparente em volta.
+
+O Astro gerou as quatro páginas sem erros. A verificação local em Chromium sem interface percorreu os três idiomas nas larguras 320, 390, 768 e 1440. Foram testados os 49 itens da galeria, o filtro, o teclado, os 12 estados da ilha, os dois comparadores, o modo de movimento reduzido e a prévia de instalação. Um teste adicional conferiu a reprodução das seções e a cópia exata do comando. O assistente foi cancelado antes de instalar. As máquinas virtuais citadas no site são as da matriz de integração do projeto.
+
+Os metadados de mídia e links locais podem ser verificados com `python3 tools/presentation/validate.py`. Para testar o site, sirva `website` em `127.0.0.1:4321` e execute [qa_story.js](../../tools/presentation/qa_story.js) com uma página isolada do Playwright.
+
 ## Revisão complementar de controles, integrações e bloqueio — 13/12/2026
 
 Após a revisão do usuário, telefone, captura de região e captura de monitor usam seus PNGs existentes em branco nos dois temas. As seis formas de ícones dos previews de Editar Controles usam branco, e os preenchimentos Display/Sound e seus previews usam `#f5f5f7`, igual ao tema escuro. O padrão de cor dos sliders das Settings e os acentos de estado permanecem próprios de cada componente. Dez testes do adaptador/runtime passaram, assim como a compilação Nix da correção. A [revisão visual](renewal-white-controls-review.json) conferiu as oito categorias do editor nos dois temas, sem defeito concreto nas amostras. A revisão local passou em 417 verificações aplicáveis (420 no total, três não aplicáveis à galeria histórica), incluindo os dois vídeos junto às explicações, a nota contida e a imagem integral do bloqueio.

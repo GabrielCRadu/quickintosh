@@ -1,0 +1,18 @@
+---
+import Film from './Film.astro';
+interface Props {
+  asset: string;
+  label: string;
+  copy: readonly [string, string];
+  layout?: 'wide' | 'left' | 'right';
+}
+const {asset,label,copy,layout='wide'} = Astro.props;
+---
+<section id={asset} class:list={['showcase',layout]}>
+  <div class="showcase-text">
+    <p class="product-name">{label}</p>
+    <h2 class="display">{copy[0]}</h2>
+    <p>{copy[1]}</p>
+  </div>
+  <Film asset={asset} label={label}/>
+</section>

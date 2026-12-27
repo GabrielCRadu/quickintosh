@@ -1,0 +1,22 @@
+---
+import {mediaUrl} from '../data/media';
+import dimensions from '../data/dimensions.json';
+
+interface Props {
+  assets: [keyof typeof dimensions, keyof typeof dimensions];
+  labels: readonly [string, string];
+}
+const {assets,labels} = Astro.props;
+const base = import.meta.env.BASE_URL.replace(/\/$/,'');
+const [width,height] = dimensions[assets[0]];
+---
+<div class="theme-compare" data-compare style={`aspect-ratio:${width}/${height}`}>
+  <img width={width} height={height} src={mediaUrl(base,`${assets[0]}.webp`)} loading="lazy" alt={labels[0]}/>
+  <div class="theme-overlay">
+    <img width={width} height={height} src={mediaUrl(base,`${assets[1]}.webp`)} loading="lazy" alt={labels[1]}/>
+  </div>
+  <div class="compare-line" aria-hidden="true"><span></span></div>
+  <input type="range" min="0" max="100" value="50" aria-label={labels.join(' / ')}/>
+  <span class="compare-label light">{labels[0]}</span>
+  <span class="compare-label dark">{labels[1]}</span>
+</div>

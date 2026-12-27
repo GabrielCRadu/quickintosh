@@ -3,132 +3,207 @@
   "errors": [],
   "assets": [
     {
-      "file": "applications.webp",
-      "bytes": 388696,
-      "sha256": "aee2d475e9c8d27ef80d21f762ded967aa77613580dc2823c4fd91f870b688f8"
-    },
-    {
-      "file": "audio.mp4",
-      "bytes": 376716,
-      "sha256": "841c3ba9b7fff86f776f067c68cddb5d6583026f9ed1cfb41082ead70295dc5d",
+      "file": "activity-monitor.mp4",
+      "bytes": 535010,
+      "sha256": "081c7b8f3a9c15761869fc3219cb5595de9560a130ede579780503f6ca4d7879",
       "video": {
         "streams": [
           {
             "codec_name": "h264",
-            "width": 800,
-            "height": 540,
+            "width": 1220,
+            "height": 660,
             "pix_fmt": "yuv420p",
-            "avg_frame_rate": "60/1",
-            "nb_frames": "367"
+            "avg_frame_rate": "30/1",
+            "nb_frames": "254"
           }
         ],
         "format": {
-          "duration": "6.116667"
+          "duration": "8.466667"
+        }
+      }
+    },
+    {
+      "file": "activity-monitor.webp",
+      "bytes": 42212,
+      "sha256": "703b6da95d6213d96ecdded1ffdfd481ef7e846858e10c5c99006877565930d0"
+    },
+    {
+      "file": "app-store.mp4",
+      "bytes": 1867798,
+      "sha256": "f0ee760a7ffdc3bc9c1d56d9e760a25052c26b2e1f10f78aebf2987da3604439",
+      "video": {
+        "streams": [
+          {
+            "codec_name": "h264",
+            "width": 1920,
+            "height": 1080,
+            "pix_fmt": "yuv420p",
+            "avg_frame_rate": "30/1",
+            "nb_frames": "291"
+          }
+        ],
+        "format": {
+          "duration": "9.700000"
+        }
+      }
+    },
+    {
+      "file": "app-store.webp",
+      "bytes": 88716,
+      "sha256": "f6936bd7e619abb2b9456b4be9b90ed681c1ea6000182ebdf521f75d7bdd3d51"
+    },
+    {
+      "file": "applications.webp",
+      "bytes": 67420,
+      "sha256": "a8773acc7b6c2a9aae9a9b4a882ad8553e0b7a97ec501880d1dcf90645974848"
+    },
+    {
+      "file": "audio.mp4",
+      "bytes": 65890,
+      "sha256": "ede2c5b842a5750525ed22ebd3a72be4942e8c094c1c87a38e093831e6cb3c9b",
+      "video": {
+        "streams": [
+          {
+            "codec_name": "h264",
+            "width": 566,
+            "height": 306,
+            "pix_fmt": "yuv420p",
+            "avg_frame_rate": "30/1",
+            "nb_frames": "121"
+          }
+        ],
+        "format": {
+          "duration": "4.033333"
         }
       }
     },
     {
       "file": "audio.webp",
-      "bytes": 68242,
-      "sha256": "63a051ae5dc1c5e18a87d5095e71df28ae440cd4415bb3269dab2e40f8f41d63"
+      "bytes": 6230,
+      "sha256": "1ee4d993baa32322821979c1a69e9a547e7b2c2f5cca4f37f40da060c7901191"
     },
     {
       "file": "clipboard.mp4",
-      "bytes": 527057,
-      "sha256": "ecb70681e8f39945f0e8ffec7496a547ac81866abfecedd973919a037ec84b74",
+      "bytes": 327819,
+      "sha256": "c74963f4310ffc1fe153ead6d3cec02dbc3047c293b9ba13d40177dfabbf7e78",
       "video": {
         "streams": [
           {
             "codec_name": "h264",
-            "width": 1120,
-            "height": 440,
+            "width": 1152,
+            "height": 432,
             "pix_fmt": "yuv420p",
-            "avg_frame_rate": "60/1",
-            "nb_frames": "363"
+            "avg_frame_rate": "30/1",
+            "nb_frames": "122"
           }
         ],
         "format": {
-          "duration": "6.050000"
+          "duration": "4.066667"
         }
       }
     },
     {
       "file": "clipboard.webp",
-      "bytes": 67382,
-      "sha256": "fd586c5df50f5c598ff3e65c39d26edc9c86964e52abca25bb29ed59a99f70a3"
+      "bytes": 16044,
+      "sha256": "21414a6a9ac17ae23e599272bd9e850bcef355581eda32bfae79b43e37e40b2d"
     },
     {
       "file": "control-dark.mp4",
-      "bytes": 698356,
-      "sha256": "26160f36c352547dbfb972904c9a6f19e25ace5f0fa2400d4c05f2565f8c9b65",
+      "bytes": 298616,
+      "sha256": "f4410bdfeb4b104fc1ff021506a49225d6779f10477ea7d40ee5a745b9a649f4",
       "video": {
         "streams": [
           {
             "codec_name": "h264",
-            "width": 440,
-            "height": 580,
+            "width": 416,
+            "height": 610,
             "pix_fmt": "yuv420p",
-            "avg_frame_rate": "60/1",
-            "nb_frames": "426"
+            "avg_frame_rate": "30/1",
+            "nb_frames": "116"
           }
         ],
         "format": {
-          "duration": "7.100000"
+          "duration": "3.866667"
         }
       }
     },
     {
       "file": "control-dark.webp",
-      "bytes": 107310,
-      "sha256": "9d603dcd55cb8105c6841d8203c88329a946f29040c62feaaa741393a49c83ae"
+      "bytes": 24848,
+      "sha256": "69b2b81eaa25f2891f8c9d9b4d5d341d974fddcf965e1660e195ecfb5fefe3a9"
     },
     {
       "file": "control-glass.gif",
-      "bytes": 997058,
-      "sha256": "87b10136cf62bc6d04a8c6a017d303e67338781e865dcfbd519142cb9363aec3",
+      "bytes": 816803,
+      "sha256": "d4576d877c500e99bcb0585eacf9ff1fdbd41187c49513f274d0a53be2ee8b70",
       "gif": {
         "streams": [
           {
-            "width": 440,
-            "height": 580,
-            "nb_read_frames": "200"
+            "width": 390,
+            "height": 572,
+            "nb_read_frames": "114"
           }
         ],
         "format": {
-          "duration": "4.000000"
+          "duration": "3.800000"
         }
       },
-      "effective_fps": 50.0
+      "effective_fps": 30.0
     },
     {
       "file": "control-glass.mp4",
-      "bytes": 179940,
-      "sha256": "83e5cc8fb23039d6e73f531b763bdf92fa3b4fee77bee4a877538b831e2f3513",
+      "bytes": 100509,
+      "sha256": "0677b0407b6b1d69ffc457fd8e3ce65a0e00b3e61dbe9faddb04db0c1054539e",
       "video": {
         "streams": [
           {
             "codec_name": "h264",
-            "width": 440,
-            "height": 580,
+            "width": 416,
+            "height": 610,
             "pix_fmt": "yuv420p",
-            "avg_frame_rate": "60/1",
-            "nb_frames": "426"
+            "avg_frame_rate": "30/1",
+            "nb_frames": "116"
           }
         ],
         "format": {
-          "duration": "7.100000"
+          "duration": "3.866016"
         }
       }
     },
     {
       "file": "control-glass.webp",
-      "bytes": 46820,
-      "sha256": "45db662eaec29866a3d7dc4f75c773e22639f8f9ea493b4311406f9b1cc02abd"
+      "bytes": 17022,
+      "sha256": "6d6d2cfb04f35e4a830dbdebd17ce0e42864581acec71b4d7351670c6870259d"
+    },
+    {
+      "file": "controllers.mp4",
+      "bytes": 860776,
+      "sha256": "2a5b5f81a920b5be089792d17e4bf233c7a08fc103c7d068b5874140ecf4f5d4",
+      "video": {
+        "streams": [
+          {
+            "codec_name": "h264",
+            "width": 864,
+            "height": 972,
+            "pix_fmt": "yuv420p",
+            "avg_frame_rate": "30/1",
+            "nb_frames": "523"
+          }
+        ],
+        "format": {
+          "duration": "17.433333"
+        }
+      }
+    },
+    {
+      "file": "controllers.webp",
+      "bytes": 44698,
+      "sha256": "8b5acf016d40ad55eb5e2e5383ffe9a32e5446375ae45630b242055fd28fb82b"
     },
     {
       "file": "desktop-dark.mp4",
-      "bytes": 1932484,
-      "sha256": "30d52f6b2432e06e75fbb4531c892ceb55bc62267f215e8183fe6de53e5fd8de",
+      "bytes": 1512735,
+      "sha256": "8ee1be773216d83ee5291630293ce3809772dc1acd8243934bd4069364a32d87",
       "video": {
         "streams": [
           {
@@ -136,24 +211,24 @@
             "width": 1920,
             "height": 1080,
             "pix_fmt": "yuv420p",
-            "avg_frame_rate": "60/1",
-            "nb_frames": "348"
+            "avg_frame_rate": "30/1",
+            "nb_frames": "136"
           }
         ],
         "format": {
-          "duration": "5.800000"
+          "duration": "4.533333"
         }
       }
     },
     {
       "file": "desktop-dark.webp",
-      "bytes": 286264,
-      "sha256": "00312fa94b325a1e5485150aebba811d7a00f373331d289282a1a1669698c78f"
+      "bytes": 59330,
+      "sha256": "216ff75304efb007ab578c55160c9d06cda24d1dfa5acd309e86ce157693f60c"
     },
     {
       "file": "desktop-light.mp4",
-      "bytes": 379073,
-      "sha256": "f74db65d149f26da099d6b68ee1718a99e3105902f9240e2296ae982e5262a11",
+      "bytes": 326715,
+      "sha256": "60d8c17ed622eaa334b14a48a7d428739caae2daff0ee32679843646eca29f40",
       "video": {
         "streams": [
           {
@@ -161,8 +236,393 @@
             "width": 1920,
             "height": 1080,
             "pix_fmt": "yuv420p",
-            "avg_frame_rate": "60/1",
-            "nb_frames": "350"
+            "avg_frame_rate": "30/1",
+            "nb_frames": "136"
+          }
+        ],
+        "format": {
+          "duration": "4.533333"
+        }
+      }
+    },
+    {
+      "file": "desktop-light.webp",
+      "bytes": 37822,
+      "sha256": "ac1b007bab8e8f599bd0b4bbd9b9e5eeea2219b0c1cc467dfe6e836cea1e40a9"
+    },
+    {
+      "file": "desktop-widgets.webp",
+      "bytes": 66178,
+      "sha256": "e50534538f22547c99f7f1de332697e9b0226dbd211bb6793077b64aad72a51b"
+    },
+    {
+      "file": "discord-call.mp4",
+      "bytes": 59117,
+      "sha256": "706eec3d1df9445b430cc189a419c57f9923af31ef0feca92008e0f179dbfe70",
+      "video": {
+        "streams": [
+          {
+            "codec_name": "h264",
+            "width": 700,
+            "height": 230,
+            "pix_fmt": "yuv420p",
+            "avg_frame_rate": "30/1",
+            "nb_frames": "147"
+          }
+        ],
+        "format": {
+          "duration": "4.900000"
+        }
+      }
+    },
+    {
+      "file": "discord-call.webp",
+      "bytes": 6138,
+      "sha256": "1cb5c8908e153ce2a514057f450347a21cfd2191fcd6d025b84ac93c54f3541b"
+    },
+    {
+      "file": "dock-demo.mp4",
+      "bytes": 169493,
+      "sha256": "a65170824bee6551b5dc3266789698b30f56fc71ad8d7ada2805732b02102f1b",
+      "video": {
+        "streams": [
+          {
+            "codec_name": "h264",
+            "width": 760,
+            "height": 244,
+            "pix_fmt": "yuv420p",
+            "avg_frame_rate": "30/1",
+            "nb_frames": "123"
+          }
+        ],
+        "format": {
+          "duration": "4.100000"
+        }
+      }
+    },
+    {
+      "file": "dock-demo.webp",
+      "bytes": 14906,
+      "sha256": "2a457d1cb224aeaaa9a9a9a16ccb14b5be651d093f493811cb60393bdee80e6e"
+    },
+    {
+      "file": "drives.webp",
+      "bytes": 48300,
+      "sha256": "3757dcc7a2753ff4c68f627f505b5d4c4ab3ac4159a0377c32b072ed4bad7ab2"
+    },
+    {
+      "file": "drop-actions.mp4",
+      "bytes": 208331,
+      "sha256": "8b82354b746dacb86e7890fb63decf1ceb0a41ba3193085d7a3c5475dbf82cb9",
+      "video": {
+        "streams": [
+          {
+            "codec_name": "h264",
+            "width": 480,
+            "height": 352,
+            "pix_fmt": "yuv420p",
+            "avg_frame_rate": "30/1",
+            "nb_frames": "122"
+          }
+        ],
+        "format": {
+          "duration": "4.066667"
+        }
+      }
+    },
+    {
+      "file": "drop-actions.webp",
+      "bytes": 9456,
+      "sha256": "79d28382c4bac0d55e0a3edec9c64cf4ca6a617a6fcb894eea7d2c1cbdbb8e31"
+    },
+    {
+      "file": "equalizer.mp4",
+      "bytes": 1005389,
+      "sha256": "93846be5bb6357bda775a2dfa304483e4c03150f21ffb21e76399d38420c60a2",
+      "video": {
+        "streams": [
+          {
+            "codec_name": "h264",
+            "width": 836,
+            "height": 860,
+            "pix_fmt": "yuv420p",
+            "avg_frame_rate": "30/1",
+            "nb_frames": "363"
+          }
+        ],
+        "format": {
+          "duration": "12.100000"
+        }
+      }
+    },
+    {
+      "file": "equalizer.webp",
+      "bytes": 63742,
+      "sha256": "28b3b4590b122db64ccc15baba7db2839fcf8d60178eb2c1ac246472774bd78b"
+    },
+    {
+      "file": "file-tray.mp4",
+      "bytes": 265301,
+      "sha256": "348bcaa0d8b88968fe0c7e5d94bc1473f631789ec2c8e05315e76e5cb135e9f3",
+      "video": {
+        "streams": [
+          {
+            "codec_name": "h264",
+            "width": 860,
+            "height": 392,
+            "pix_fmt": "yuv420p",
+            "avg_frame_rate": "30/1",
+            "nb_frames": "121"
+          }
+        ],
+        "format": {
+          "duration": "4.033333"
+        }
+      }
+    },
+    {
+      "file": "file-tray.webp",
+      "bytes": 23364,
+      "sha256": "46a2fd6c742a2cb06d355eb223d8f3434e37052354be69a83d8730cd19a26f76"
+    },
+    {
+      "file": "finder.mp4",
+      "bytes": 142722,
+      "sha256": "a1536a5505aaa31c0be4c74042ccda01a9ff7dc86389c6c01b97601cf9aeb7c5",
+      "video": {
+        "streams": [
+          {
+            "codec_name": "h264",
+            "width": 1280,
+            "height": 834,
+            "pix_fmt": "yuv420p",
+            "avg_frame_rate": "30/1",
+            "nb_frames": "67"
+          }
+        ],
+        "format": {
+          "duration": "2.233333"
+        }
+      }
+    },
+    {
+      "file": "finder.webp",
+      "bytes": 32964,
+      "sha256": "b8a5263f964d804224b8b1954a274d2db54be578b6bf9495dff5f2f075064efc"
+    },
+    {
+      "file": "floating-player.webp",
+      "bytes": 18870,
+      "sha256": "8fa0f4f38e41829b1aef8bea6eb70b7538b541767bd028db58953cefb8305018"
+    },
+    {
+      "file": "focus.mp4",
+      "bytes": 62382,
+      "sha256": "1ae131eac70e297c7a2bab71e4ee679fb8d8dcbd1dee065a04761acab118a8bd",
+      "video": {
+        "streams": [
+          {
+            "codec_name": "h264",
+            "width": 540,
+            "height": 336,
+            "pix_fmt": "yuv420p",
+            "avg_frame_rate": "30/1",
+            "nb_frames": "121"
+          }
+        ],
+        "format": {
+          "duration": "4.033333"
+        }
+      }
+    },
+    {
+      "file": "focus.webp",
+      "bytes": 11518,
+      "sha256": "774c2500316525978a39d2e685ca21f45269b194976d6850671ab1ff09541e77"
+    },
+    {
+      "file": "hero.mp4",
+      "bytes": 2891961,
+      "sha256": "434fc0901f0dde915b866edc184200f280ee10e5bae318ff4bdba3b0f79b4974",
+      "video": {
+        "streams": [
+          {
+            "codec_name": "h264",
+            "width": 1920,
+            "height": 1080,
+            "pix_fmt": "yuv420p",
+            "avg_frame_rate": "30/1",
+            "nb_frames": "277"
+          }
+        ],
+        "format": {
+          "duration": "9.233333"
+        }
+      }
+    },
+    {
+      "file": "hero.webp",
+      "bytes": 89356,
+      "sha256": "322c350df0099c3b2ea02263e16e0b92f814706fe7382326ca19d6b982108b5b"
+    },
+    {
+      "file": "installer.mp4",
+      "bytes": 750369,
+      "sha256": "82e5b2c3edd2542b22d33baa42005f4adc79b33c04f0a107b6bd2989e3fc46ad",
+      "video": {
+        "streams": [
+          {
+            "codec_name": "h264",
+            "width": 1000,
+            "height": 704,
+            "pix_fmt": "yuv420p",
+            "avg_frame_rate": "30/1",
+            "nb_frames": "288"
+          }
+        ],
+        "format": {
+          "duration": "9.600000"
+        }
+      }
+    },
+    {
+      "file": "installer.webp",
+      "bytes": 35338,
+      "sha256": "993c416dd98894dc89676d9ee80be69cf5209c31afb760f9e38c4abeb746e5cd"
+    },
+    {
+      "file": "leaf.webp",
+      "bytes": 14924,
+      "sha256": "4c693ca31b9414d525c3f47dbe55626fae4d111e6a431f113f9440d3270aa167"
+    },
+    {
+      "file": "lock-screen-hero.webp",
+      "bytes": 120200,
+      "sha256": "895931606bcd987259f262f55ad152ddc2378aa203c37f13bea39cd7d795e6ef"
+    },
+    {
+      "file": "lock-screen.webp",
+      "bytes": 120200,
+      "sha256": "895931606bcd987259f262f55ad152ddc2378aa203c37f13bea39cd7d795e6ef"
+    },
+    {
+      "file": "menu-bar.webp",
+      "bytes": 56134,
+      "sha256": "43bc9e3b865efbc816ba6cf77ab972da2c85ae7ada299286f0537b771c15dd57"
+    },
+    {
+      "file": "menu-glass.mp4",
+      "bytes": 565857,
+      "sha256": "921e6ffdace4106882e402a43dd28da89b748785418c032a207a7f26ade9a6d2",
+      "video": {
+        "streams": [
+          {
+            "codec_name": "h264",
+            "width": 1920,
+            "height": 590,
+            "pix_fmt": "yuv420p",
+            "avg_frame_rate": "30/1",
+            "nb_frames": "103"
+          }
+        ],
+        "format": {
+          "duration": "3.433333"
+        }
+      }
+    },
+    {
+      "file": "menu-glass.webp",
+      "bytes": 43368,
+      "sha256": "4381bfed718009878d459774743e5a23183ad88857342dc021aab3389ddd5bf0"
+    },
+    {
+      "file": "menu-island.mp4",
+      "bytes": 624720,
+      "sha256": "e8f8e25749ee9ddf7f6088db3826245e4fe5bc0c51f3eeaa51e69908a0683e7c",
+      "video": {
+        "streams": [
+          {
+            "codec_name": "h264",
+            "width": 1920,
+            "height": 590,
+            "pix_fmt": "yuv420p",
+            "avg_frame_rate": "30/1",
+            "nb_frames": "104"
+          }
+        ],
+        "format": {
+          "duration": "3.466667"
+        }
+      }
+    },
+    {
+      "file": "menu-island.webp",
+      "bytes": 34748,
+      "sha256": "ea4746f0ddee3eda5037364abaf02ddb3bed2af773f3a33e27129084045fa7c6"
+    },
+    {
+      "file": "menu-transparent.mp4",
+      "bytes": 563875,
+      "sha256": "c520fbddb70220d05848e2ebac33b7a99abad1587732de5b5d0f02dddae1de84",
+      "video": {
+        "streams": [
+          {
+            "codec_name": "h264",
+            "width": 1920,
+            "height": 590,
+            "pix_fmt": "yuv420p",
+            "avg_frame_rate": "30/1",
+            "nb_frames": "105"
+          }
+        ],
+        "format": {
+          "duration": "3.500000"
+        }
+      }
+    },
+    {
+      "file": "menu-transparent.webp",
+      "bytes": 32724,
+      "sha256": "d854ad7e0a840ca0f9a17e8ff5117a24e1c580db6c65cce4666a870ea4823fde"
+    },
+    {
+      "file": "menu-workspaces.mp4",
+      "bytes": 1906309,
+      "sha256": "f78da85dd00d06704ab972ceb123a4339f51f4074a52e2b0e6f7bae746ac64a2",
+      "video": {
+        "streams": [
+          {
+            "codec_name": "h264",
+            "width": 1920,
+            "height": 590,
+            "pix_fmt": "yuv420p",
+            "avg_frame_rate": "30/1",
+            "nb_frames": "281"
+          }
+        ],
+        "format": {
+          "duration": "9.366667"
+        }
+      }
+    },
+    {
+      "file": "menu-workspaces.webp",
+      "bytes": 32326,
+      "sha256": "21d82d442c1475ec0e1407773c7d95cadef9ac7efde383a3dce19ddd0e0a8fe8"
+    },
+    {
+      "file": "mission-control.mp4",
+      "bytes": 1958485,
+      "sha256": "a7a4352e2d54fedc52ca7ed01629a7d210a76f2c383f7b5100053a2742333de0",
+      "video": {
+        "streams": [
+          {
+            "codec_name": "h264",
+            "width": 1920,
+            "height": 1080,
+            "pix_fmt": "yuv420p",
+            "avg_frame_rate": "30/1",
+            "nb_frames": "175"
           }
         ],
         "format": {
@@ -171,360 +631,180 @@
       }
     },
     {
-      "file": "desktop-light.webp",
-      "bytes": 145328,
-      "sha256": "cab5b95ba1fbd6da8d54afe68f3c3e263e70ce1deb1ff03b60dd261bcde52489"
-    },
-    {
-      "file": "desktop-widgets.webp",
-      "bytes": 327622,
-      "sha256": "52865f42ce78f56ba5dd1c36b01ad7a0367e2dff518294679ecb0b8de2534a93"
-    },
-    {
-      "file": "discord-call.mp4",
-      "bytes": 373535,
-      "sha256": "579ac1c736805ef3949364d94a523b5f4276e85b8b61dcad45b95b40d665c8c9",
-      "video": {
-        "streams": [
-          {
-            "codec_name": "h264",
-            "width": 700,
-            "height": 250,
-            "pix_fmt": "yuv420p",
-            "avg_frame_rate": "60/1",
-            "nb_frames": "738"
-          }
-        ],
-        "format": {
-          "duration": "12.300000"
-        }
-      }
-    },
-    {
-      "file": "discord-call.webp",
-      "bytes": 22484,
-      "sha256": "8cc45eb72f8e5a7ab2531e91dbba7d47aeddf147ea8c14381e0879afcda02581"
-    },
-    {
-      "file": "dock-demo.mp4",
-      "bytes": 2319655,
-      "sha256": "c64a0b16394c17ce3bf1120983b088fc55b48e701fe167c0ce32fc536c01af04",
-      "video": {
-        "streams": [
-          {
-            "codec_name": "h264",
-            "width": 1920,
-            "height": 1080,
-            "pix_fmt": "yuv420p",
-            "avg_frame_rate": "60/1",
-            "nb_frames": "404"
-          }
-        ],
-        "format": {
-          "duration": "6.733333"
-        }
-      }
-    },
-    {
-      "file": "dock-demo.webp",
-      "bytes": 262330,
-      "sha256": "602f11246e911b326ee867e5dcc4ca283ea0577b83f167921a6a41b44ee82b59"
-    },
-    {
-      "file": "drives.webp",
-      "bytes": 145444,
-      "sha256": "f5dc88e324b65ee0266f22475d1288ae2bfd604a7e4a6d5e2180f673abcaa304"
-    },
-    {
-      "file": "drop-actions.mp4",
-      "bytes": 676004,
-      "sha256": "56b6db631244c0ef4778e4b6d4cfc4c1aca61b2f93e32a6aebf90dd0f8794db2",
-      "video": {
-        "streams": [
-          {
-            "codec_name": "h264",
-            "width": 840,
-            "height": 500,
-            "pix_fmt": "yuv420p",
-            "avg_frame_rate": "60/1",
-            "nb_frames": "482"
-          }
-        ],
-        "format": {
-          "duration": "8.033333"
-        }
-      }
-    },
-    {
-      "file": "drop-actions.webp",
-      "bytes": 73882,
-      "sha256": "14e9589960f1881d8ddbbf7152d6a8ab5b4c367e44f24929a17770eea3d3e384"
-    },
-    {
-      "file": "file-tray.mp4",
-      "bytes": 388844,
-      "sha256": "ba5173cbcdc5832e01b062038d89f59e5e050df2e8a7e5026631fca1da09d5dd",
-      "video": {
-        "streams": [
-          {
-            "codec_name": "h264",
-            "width": 840,
-            "height": 500,
-            "pix_fmt": "yuv420p",
-            "avg_frame_rate": "60/1",
-            "nb_frames": "376"
-          }
-        ],
-        "format": {
-          "duration": "6.266667"
-        }
-      }
-    },
-    {
-      "file": "file-tray.webp",
-      "bytes": 58382,
-      "sha256": "5eccafc8404163f27be4849bbcd002c0992f91a2e68c4bcba67551ab7d6d2296"
-    },
-    {
-      "file": "finder.mp4",
-      "bytes": 2723028,
-      "sha256": "e99d91349769afcfe624d4a5baf4df5cdd9b5f7e6a571e23dc1e94ab0c08eb8d",
-      "video": {
-        "streams": [
-          {
-            "codec_name": "h264",
-            "width": 1920,
-            "height": 1080,
-            "pix_fmt": "yuv420p",
-            "avg_frame_rate": "60/1",
-            "nb_frames": "820"
-          }
-        ],
-        "format": {
-          "duration": "13.666667"
-        }
-      }
-    },
-    {
-      "file": "finder.webp",
-      "bytes": 189082,
-      "sha256": "3bf33860c5ffe57370a7c14c1372653b346359b7270a3538ce6568dbef6a9841"
-    },
-    {
-      "file": "floating-player.webp",
-      "bytes": 815114,
-      "sha256": "1ec89c19a572755f55dc81537d58ee7248016a712d0b977675cc31bb8b054fb7"
-    },
-    {
-      "file": "focus.mp4",
-      "bytes": 129495,
-      "sha256": "d31e13ec3b5b9f2d69cdd0d934097d53f60f19286e4514de2c1693f3cee02a5f",
-      "video": {
-        "streams": [
-          {
-            "codec_name": "h264",
-            "width": 520,
-            "height": 360,
-            "pix_fmt": "yuv420p",
-            "avg_frame_rate": "60/1",
-            "nb_frames": "365"
-          }
-        ],
-        "format": {
-          "duration": "6.083333"
-        }
-      }
-    },
-    {
-      "file": "focus.webp",
-      "bytes": 29306,
-      "sha256": "0bf0474a591e8a343e425fdb51b9e911830f29534447e82ef2c2027a5d6f3a35"
-    },
-    {
-      "file": "leaf.webp",
-      "bytes": 14924,
-      "sha256": "4c693ca31b9414d525c3f47dbe55626fae4d111e6a431f113f9440d3270aa167"
-    },
-    {
-      "file": "lock-screen.webp",
-      "bytes": 220146,
-      "sha256": "2e1324e09781239856884cd792945b4b1aa19e39ce9ec3ac72ec317020fd8ed6"
-    },
-    {
-      "file": "menu-bar.webp",
-      "bytes": 144278,
-      "sha256": "ac9bc40021f9900b60c632a432703872e922c4e1c6283811690199c58678e5a1"
+      "file": "mission-control.webp",
+      "bytes": 90920,
+      "sha256": "3df28031c2246935c71fac0334a6deabd9d4310efb83a48d01f24895cf880248"
     },
     {
       "file": "music-expanded.gif",
-      "bytes": 1971057,
-      "sha256": "28f0bc9d3aa827e61bbed336eb42daba17bd8dda343958be2630f6b5fed0159e",
+      "bytes": 1574591,
+      "sha256": "1670f276190a3fc6366cee9cfc48af9ed994c72424fd1bff6da8bc703bb931ca",
       "gif": {
         "streams": [
           {
-            "width": 620,
-            "height": 340,
-            "nb_read_frames": "200"
+            "width": 540,
+            "height": 306,
+            "nb_read_frames": "120"
           }
         ],
         "format": {
           "duration": "4.000000"
         }
       },
-      "effective_fps": 50.0
+      "effective_fps": 30.0
     },
     {
       "file": "music-expanded.mp4",
-      "bytes": 199540,
-      "sha256": "16037995b2840342f353521dda72e9977b43d24d6651256402533c717cc9e5a3",
+      "bytes": 136695,
+      "sha256": "f26d4f0943cc43fdc57815476ea930bb2fe519c64798c8304e34c6b8363d12e0",
       "video": {
         "streams": [
           {
             "codec_name": "h264",
-            "width": 620,
+            "width": 600,
             "height": 340,
             "pix_fmt": "yuv420p",
-            "avg_frame_rate": "60/1",
-            "nb_frames": "379"
+            "avg_frame_rate": "30/1",
+            "nb_frames": "122"
           }
         ],
         "format": {
-          "duration": "6.316667"
+          "duration": "4.066667"
         }
       }
     },
     {
       "file": "music-expanded.webp",
-      "bytes": 39494,
-      "sha256": "16fddf83b355668adcf5d0118ddd4dcbb9159463990c9b49a96ed561574e061e"
+      "bytes": 12750,
+      "sha256": "44660188485562af38573cc0743dc28dabeead6d6a7b78df311fa64a014ce2ab"
     },
     {
       "file": "notes.mp4",
-      "bytes": 99962,
-      "sha256": "52109e38160bafaff39b633745a9377c08576aeefdd11ed99eb49574e806fd42",
+      "bytes": 55501,
+      "sha256": "5313fc4efc7f64dfd627b3b23244b425a051c5e89601f5698a06e7b4ad117a23",
       "video": {
         "streams": [
           {
             "codec_name": "h264",
-            "width": 520,
-            "height": 360,
+            "width": 540,
+            "height": 336,
             "pix_fmt": "yuv420p",
-            "avg_frame_rate": "60/1",
-            "nb_frames": "363"
+            "avg_frame_rate": "30/1",
+            "nb_frames": "121"
           }
         ],
         "format": {
-          "duration": "6.050000"
+          "duration": "4.033333"
         }
       }
     },
     {
       "file": "notes.webp",
-      "bytes": 27740,
-      "sha256": "5888d1d8c5805e6b2b96cf80ffe83e88e93782ee51856f499e17c532671ecabd"
+      "bytes": 8866,
+      "sha256": "7363fc4f3c5614e983750a3dec4a54033813b194db2c3f8a6f9a74424d4e15c1"
     },
     {
       "file": "notification-center.webp",
-      "bytes": 317356,
-      "sha256": "fcc64e39e4cdbc122f2ec1949e9d875f89eb9594cffefdb5dc9ba2e90eb851e7"
+      "bytes": 14024,
+      "sha256": "246dfe9f75dbf826b657d68541da275f1aa666185d3b8e85d54e1f9dec1dd966"
     },
     {
       "file": "notifications.mp4",
-      "bytes": 160199,
-      "sha256": "56635081b7f0b08f8b88ea28dfe038b80ed3ebb296e6af1bc08379fd08f3f9eb",
+      "bytes": 39211,
+      "sha256": "2c6622eaa19337313969a51696ebcc0ecb2ceb5fa198da49fb38dc0bdd6335dd",
       "video": {
         "streams": [
           {
             "codec_name": "h264",
             "width": 700,
-            "height": 250,
+            "height": 230,
             "pix_fmt": "yuv420p",
-            "avg_frame_rate": "60/1",
-            "nb_frames": "375"
+            "avg_frame_rate": "30/1",
+            "nb_frames": "121"
           }
         ],
         "format": {
-          "duration": "6.250000"
+          "duration": "4.033333"
         }
       }
     },
     {
       "file": "notifications.webp",
-      "bytes": 16318,
-      "sha256": "b35e7cff48162cdc08570b204b872736e9ab1e45347637b01bc409f73774e95a"
+      "bytes": 5166,
+      "sha256": "0ca75d9541da54c338b927316cff8a8d3b2e54c93620ecca06ce3d46c4e09815"
     },
     {
       "file": "preferences.gif",
-      "bytes": 2660031,
-      "sha256": "4b4b54d632ff24811b316dc5ebf5b47d5631f16cacadf3896a68baf106a4b8c4",
+      "bytes": 4117691,
+      "sha256": "5d8108fe50c5dce0f92dd9e41e79267c699befb62bb9c0371bbda4fd0dc8b4d6",
       "gif": {
         "streams": [
           {
-            "width": 1040,
-            "height": 780,
-            "nb_read_frames": "200"
+            "width": 594,
+            "height": 612,
+            "nb_read_frames": "327"
           }
         ],
         "format": {
-          "duration": "4.000000"
+          "duration": "10.900000"
         }
       },
-      "effective_fps": 50.0
+      "effective_fps": 30.0
     },
     {
       "file": "preferences.mp4",
-      "bytes": 2762941,
-      "sha256": "56660755fd134189f4a5743eef9e49445fac622989a8bc7b036e81eaec590fbb",
+      "bytes": 1130971,
+      "sha256": "5d73ec810e329557f04d73f00ae0a1206cb85da77e43c89559eec0ea696c8410",
       "video": {
         "streams": [
           {
             "codec_name": "h264",
-            "width": 1280,
-            "height": 880,
+            "width": 836,
+            "height": 860,
             "pix_fmt": "yuv420p",
-            "avg_frame_rate": "60/1",
-            "nb_frames": "907"
+            "avg_frame_rate": "30/1",
+            "nb_frames": "360"
           }
         ],
         "format": {
-          "duration": "15.116667"
+          "duration": "12.000000"
         }
       }
     },
     {
       "file": "preferences.webp",
-      "bytes": 173116,
-      "sha256": "e4e52000fd60fe91ca58932e04c475d98a5babb24aba4baa7a4490c14aaf667f"
+      "bytes": 65284,
+      "sha256": "6e89bbf83159673b4ad0f40073109a281c32dd2c966412327ef97997bdc562a5"
     },
     {
       "file": "quick-look-demo.mp4",
-      "bytes": 3813308,
-      "sha256": "e986a1210211e489876f32465ee9dd848af6149a735db7edbea0e8d48739e7a8",
+      "bytes": 609275,
+      "sha256": "cd23bf742683298113828990c23d9dc887d64992ea3a1a1f24cf0b584485cf19",
       "video": {
         "streams": [
           {
             "codec_name": "h264",
-            "width": 1920,
-            "height": 1080,
+            "width": 1032,
+            "height": 760,
             "pix_fmt": "yuv420p",
-            "avg_frame_rate": "60/1",
-            "nb_frames": "414"
+            "avg_frame_rate": "30/1",
+            "nb_frames": "147"
           }
         ],
         "format": {
-          "duration": "6.900000"
+          "duration": "4.900000"
         }
       }
     },
     {
       "file": "quick-look.webp",
-      "bytes": 672056,
-      "sha256": "fde084694117427aa895454533c9c69f10536b8e1931da0074b6bbd0730472d2"
+      "bytes": 29218,
+      "sha256": "82067df78cf8f706bee41fec0eb7205b82fe6eb0677e7a5a124a8dfd4e0f9d8d"
     },
     {
       "file": "quickintosh-social-v1.png",
-      "bytes": 414280,
-      "sha256": "d64082a505a93c51642c836d564017e51a5ad1284eab2d565de07da4ddbfdb1c"
+      "bytes": 396457,
+      "sha256": "36e7ac71717b117c8ac3d2191fb2b77f52b80bca049990d4596d5b06ced91454"
     },
     {
       "file": "quickintosh-social-v2.png",
@@ -538,469 +818,579 @@
     },
     {
       "file": "settings-controls.webp",
-      "bytes": 149032,
-      "sha256": "be504838edfc709c5cbb1a50c8bb0cadf7d473b00de0bc743c758e57064f4463"
+      "bytes": 58584,
+      "sha256": "0cd9b9892222ae123173d34be5836f61577b2837adc1dcbe6225d5e4e73ef2ae"
     },
     {
       "file": "settings-dock.webp",
-      "bytes": 136390,
-      "sha256": "6731c6943f2c5bf746549b59c26d20be7d38c4918ea4775104e76a88dda3ddeb"
+      "bytes": 56378,
+      "sha256": "9a22fc2b6cc3f75ae12f7451c0d75f99b0c67ac3bb0013937cc2baefd44f318f"
     },
     {
       "file": "settings-island.webp",
-      "bytes": 151452,
-      "sha256": "187931fe764181cf9af9e4023fd9a2a3ff061ac6f975a0055175be9a7214b55f"
+      "bytes": 60374,
+      "sha256": "c5f802b9132a0842948464f5b874268d9c00bf69e847e0e70d83b56e677b6f58"
     },
     {
       "file": "settings-wallpaper.webp",
-      "bytes": 196652,
-      "sha256": "f22093e016abd924255a8233069f3382d7e40a595c653fd5925dd21da2f1c332"
+      "bytes": 55010,
+      "sha256": "d4b8b462c4a361a03a0905d1a96151f35508a11d552fd634351aae0d5fc55e1e"
     },
     {
       "file": "settings.webp",
-      "bytes": 149314,
-      "sha256": "c98d68f7914ae00836a973d321b5c6d4990150b2a81b7e185a3691c38a447287"
+      "bytes": 65284,
+      "sha256": "6e89bbf83159673b4ad0f40073109a281c32dd2c966412327ef97997bdc562a5"
     },
     {
       "file": "spotify-queue.mp4",
-      "bytes": 725045,
-      "sha256": "4270e479f37cfab321722aff03eac57aeb3362af9aa2399f5c526f5d29c23b86",
+      "bytes": 261274,
+      "sha256": "5e70373d19f74bbe6fb24ecae67adfc5a490edcc738fcf8cb1900d8ff3c6e6d0",
       "video": {
         "streams": [
           {
             "codec_name": "h264",
-            "width": 620,
-            "height": 660,
+            "width": 524,
+            "height": 678,
             "pix_fmt": "yuv420p",
-            "avg_frame_rate": "60/1",
-            "nb_frames": "606"
+            "avg_frame_rate": "30/1",
+            "nb_frames": "121"
           }
         ],
         "format": {
-          "duration": "10.100000"
+          "duration": "4.033333"
         }
       }
     },
     {
       "file": "spotify-queue.webp",
-      "bytes": 77264,
-      "sha256": "8491707593a075dafc070365035e4f69d7e205ac054fb357baa87adf4314db48"
+      "bytes": 26378,
+      "sha256": "9eadfcdec053dd0c83047c964bcc9798373138a5b7cf37d2f3af436a4145164d"
     },
     {
       "file": "spotlight.webp",
-      "bytes": 247116,
-      "sha256": "ce590a59342794328a8509891ab1dcc8dc87607214ae9f5679f66936a2e0fb7c"
+      "bytes": 11166,
+      "sha256": "a26710208bb14d38ac87afbbcef533a16f50de29912ae927c9529ac907b7a761"
+    },
+    {
+      "file": "stage-manager.mp4",
+      "bytes": 2029176,
+      "sha256": "33be93c169b19bb8261614785c005ba2b63d805a9aa76a62b100dbf95b25e90f",
+      "video": {
+        "streams": [
+          {
+            "codec_name": "h264",
+            "width": 1920,
+            "height": 1080,
+            "pix_fmt": "yuv420p",
+            "avg_frame_rate": "30/1",
+            "nb_frames": "244"
+          }
+        ],
+        "format": {
+          "duration": "8.133333"
+        }
+      }
+    },
+    {
+      "file": "stage-manager.webp",
+      "bytes": 84542,
+      "sha256": "6eb766a05892d276e0f7225ff35415c5975879d62f23add29966e4121eb44a97"
     },
     {
       "file": "state-bt.mp4",
-      "bytes": 78642,
-      "sha256": "a919ed1d42fea6885a3a0a5f64aff7fbd328e6eb7532d2cf52359c2e9f648914",
+      "bytes": 153501,
+      "sha256": "7416a82eb1bed1aaefe404e077963d0e9c754c407783fb94c156be3317920dfa",
       "video": {
         "streams": [
           {
             "codec_name": "h264",
             "width": 700,
-            "height": 250,
+            "height": 230,
             "pix_fmt": "yuv420p",
-            "avg_frame_rate": "60/1",
-            "nb_frames": "366"
+            "avg_frame_rate": "30/1",
+            "nb_frames": "131"
           }
         ],
         "format": {
-          "duration": "6.100000"
+          "duration": "4.366667"
         }
       }
     },
     {
       "file": "state-bt.webp",
-      "bytes": 11066,
-      "sha256": "b01194cefe45b77310dc1fa6c0fd1b7f9cac656e7efdd7bf5d6c2b1db13af051"
+      "bytes": 8422,
+      "sha256": "a81a8abd2316145dabd17a6692c5e7a147e6b178a3f9c1f391eb76e3a39dd3ee"
     },
     {
-      "file": "state-download-done.mp4",
-      "bytes": 100395,
-      "sha256": "533f1d8c45f886e11a83156cc17e7df26dcd88416476e3586ffba32e492de85d",
+      "file": "state-controller.mp4",
+      "bytes": 49880,
+      "sha256": "a9926c61470ea03bc51751be5ed308eee753dada287f972b95c98512b0544bdb",
       "video": {
         "streams": [
           {
             "codec_name": "h264",
             "width": 700,
-            "height": 250,
+            "height": 200,
             "pix_fmt": "yuv420p",
-            "avg_frame_rate": "60/1",
-            "nb_frames": "380"
+            "avg_frame_rate": "30/1",
+            "nb_frames": "177"
           }
         ],
         "format": {
-          "duration": "6.333333"
+          "duration": "5.900000"
+        }
+      }
+    },
+    {
+      "file": "state-controller.webp",
+      "bytes": 7244,
+      "sha256": "7c35aacb450b95c76c2a5c99835fce4a369c17d6081261119ff4691e19028bea"
+    },
+    {
+      "file": "state-download-done.mp4",
+      "bytes": 29158,
+      "sha256": "a23ac9a27a00b5964aec20a881c266dc0dee2b40791f314839f75abe234267c3",
+      "video": {
+        "streams": [
+          {
+            "codec_name": "h264",
+            "width": 540,
+            "height": 200,
+            "pix_fmt": "yuv420p",
+            "avg_frame_rate": "30/1",
+            "nb_frames": "114"
+          }
+        ],
+        "format": {
+          "duration": "3.800000"
         }
       }
     },
     {
       "file": "state-download-done.webp",
-      "bytes": 9138,
-      "sha256": "fa0e303395bdc99bbeb403d1fcbbcf7aa4134393bf6644abeb0246df62944946"
+      "bytes": 2968,
+      "sha256": "debb876203d091fc58de1fb822f1ff4a3b5d1850f44038bec30b8b49a746e9bb"
     },
     {
       "file": "state-download.mp4",
-      "bytes": 266374,
-      "sha256": "e0c152b36d60efed962824ca8efb579bef6c91ece4e7970bd82c8219e0b22efa",
+      "bytes": 52851,
+      "sha256": "17a8de59b9c0c8e89412c876271c6317dd9dbf1400814135e652e79e179a5062",
       "video": {
         "streams": [
           {
             "codec_name": "h264",
-            "width": 700,
-            "height": 250,
+            "width": 540,
+            "height": 200,
             "pix_fmt": "yuv420p",
-            "avg_frame_rate": "60/1",
-            "nb_frames": "538"
+            "avg_frame_rate": "30/1",
+            "nb_frames": "98"
           }
         ],
         "format": {
-          "duration": "8.966667"
+          "duration": "3.266667"
         }
       }
     },
     {
       "file": "state-download.webp",
-      "bytes": 23266,
-      "sha256": "00a7f7decab41e024e9a2d2f4711a96d1f8a2a41c557fe316805efa0dbd56cb6"
+      "bytes": 3544,
+      "sha256": "fdded41f1c494e804a9b62427984f48153bfc00382fcdc47444ce03524592eaa"
     },
     {
       "file": "state-focus.mp4",
-      "bytes": 206900,
-      "sha256": "e9a9f8a9bb4820ab09d0a2f3730e4bb6b83ed7e0b2529f6dab8ab46278e11eb2",
+      "bytes": 51845,
+      "sha256": "fd1eef672948cb44163cf961f3e6445f65856e5949ab48957ad8e8a7149f60d6",
       "video": {
         "streams": [
           {
             "codec_name": "h264",
             "width": 700,
-            "height": 250,
+            "height": 230,
             "pix_fmt": "yuv420p",
-            "avg_frame_rate": "60/1",
-            "nb_frames": "362"
+            "avg_frame_rate": "30/1",
+            "nb_frames": "131"
           }
         ],
         "format": {
-          "duration": "6.033333"
+          "duration": "4.366667"
         }
       }
     },
     {
       "file": "state-focus.webp",
-      "bytes": 18624,
-      "sha256": "ec032f421531d3b642f241d0aab785d75f9753173a5b0cdbc3d8b74088db371e"
+      "bytes": 2946,
+      "sha256": "81690498eada4e6b995379f593067ec77b3f846d9ec33fe02307505ee3251af8"
     },
     {
       "file": "state-music.mp4",
-      "bytes": 208289,
-      "sha256": "dc696361536bc434e4a388a6d319f7e5dd012d109186f70ca520a6e89958c98a",
+      "bytes": 56616,
+      "sha256": "85727dd1488f9154c83f7d041abbf49f07c23ad5dc8dd6e41c3a4dcb0064d8f6",
       "video": {
         "streams": [
           {
             "codec_name": "h264",
             "width": 700,
-            "height": 250,
+            "height": 230,
             "pix_fmt": "yuv420p",
-            "avg_frame_rate": "60/1",
-            "nb_frames": "364"
+            "avg_frame_rate": "30/1",
+            "nb_frames": "130"
           }
         ],
         "format": {
-          "duration": "6.066667"
+          "duration": "4.333333"
         }
       }
     },
     {
       "file": "state-music.webp",
-      "bytes": 22220,
-      "sha256": "402b8b2fd7710eb21aef52e507132c7fe1ab9b12fac530abc6d2c8e6ff8e69d6"
+      "bytes": 6854,
+      "sha256": "1678763239a7419c1bc3aeef02d072a2d51d2d9a9f7064f12d6cab2b7c3a3ea7"
     },
     {
       "file": "state-notif.mp4",
-      "bytes": 160199,
-      "sha256": "56635081b7f0b08f8b88ea28dfe038b80ed3ebb296e6af1bc08379fd08f3f9eb",
+      "bytes": 56650,
+      "sha256": "5b2d705e762220938b2de114675bc5c2b9612a2e90cb0ec22b4b50d919b7cae7",
       "video": {
         "streams": [
           {
             "codec_name": "h264",
             "width": 700,
-            "height": 250,
+            "height": 230,
             "pix_fmt": "yuv420p",
-            "avg_frame_rate": "60/1",
-            "nb_frames": "375"
+            "avg_frame_rate": "30/1",
+            "nb_frames": "131"
           }
         ],
         "format": {
-          "duration": "6.250000"
+          "duration": "4.366667"
         }
       }
     },
     {
       "file": "state-notif.webp",
-      "bytes": 16318,
-      "sha256": "b35e7cff48162cdc08570b204b872736e9ab1e45347637b01bc409f73774e95a"
+      "bytes": 7276,
+      "sha256": "eac3a38b42e2d52854aefab5b9cba46ea8e8b797bb09a19f6ac0be08ed8d4ba3"
     },
     {
       "file": "state-power.mp4",
-      "bytes": 66809,
-      "sha256": "d516803ec69cf39120b5f1ee5a4b0a7d900500e5147b4e28b136085e2dfc72a0",
+      "bytes": 33971,
+      "sha256": "743510161e3a9625e0971a21ae573d5b481c2ca10f4ba77ef75ad677d81ef289",
       "video": {
         "streams": [
           {
             "codec_name": "h264",
             "width": 700,
-            "height": 250,
+            "height": 230,
             "pix_fmt": "yuv420p",
-            "avg_frame_rate": "60/1",
-            "nb_frames": "367"
+            "avg_frame_rate": "30/1",
+            "nb_frames": "131"
           }
         ],
         "format": {
-          "duration": "6.116667"
+          "duration": "4.366667"
         }
       }
     },
     {
       "file": "state-power.webp",
-      "bytes": 6514,
-      "sha256": "b5df5558196671a5e7513a346f9ddfe6875e1cb2c04f4643b917962645d55642"
+      "bytes": 3104,
+      "sha256": "21413f1ba8f95a3300f4f0a7982897bd511fdca132902775643db7661f938c0f"
     },
     {
       "file": "state-timer.mp4",
-      "bytes": 124930,
-      "sha256": "ef56547aee3537ed3f72828f9b28a24d99defb028b3b99d02d2ca33e42e6bac1",
+      "bytes": 46093,
+      "sha256": "9c687917faad8923be99b9f92a6f19a6783a6b86679d2016182b86e56b2d7067",
       "video": {
         "streams": [
           {
             "codec_name": "h264",
             "width": 700,
-            "height": 250,
+            "height": 230,
             "pix_fmt": "yuv420p",
-            "avg_frame_rate": "60/1",
-            "nb_frames": "367"
+            "avg_frame_rate": "30/1",
+            "nb_frames": "131"
           }
         ],
         "format": {
-          "duration": "6.116667"
+          "duration": "4.366667"
         }
       }
     },
     {
       "file": "state-timer.webp",
-      "bytes": 10576,
-      "sha256": "977ba75404c83dea3c5de24aacce7c12115a44f8356daf1f49a1fd4d363a7fe6"
+      "bytes": 4950,
+      "sha256": "f6cf309c2e4c7ee4b2312dcdb8f921423b9210f7669d92e9839cd1da8fb8d8a6"
     },
     {
       "file": "state-volume.mp4",
-      "bytes": 85642,
-      "sha256": "c7e1f3a0d799e250b19421af152e35644d91a3cae9dc61461362a71c928e45c3",
+      "bytes": 72794,
+      "sha256": "e97e804afe218481e5f7d07210e6a046c185d3b6b5e5ab7b21d2f82dcb32afc4",
       "video": {
         "streams": [
           {
             "codec_name": "h264",
-            "width": 700,
-            "height": 250,
+            "width": 540,
+            "height": 200,
             "pix_fmt": "yuv420p",
-            "avg_frame_rate": "60/1",
-            "nb_frames": "435"
+            "avg_frame_rate": "30/1",
+            "nb_frames": "101"
           }
         ],
         "format": {
-          "duration": "7.250000"
+          "duration": "3.366667"
         }
       }
     },
     {
       "file": "state-volume.webp",
-      "bytes": 5766,
-      "sha256": "f9e2ac22147d7d8ad45b176650d3fe1f1f15bb4bd4fb7fe403da0e1759714361"
+      "bytes": 4238,
+      "sha256": "bf4f6cfb8b571fe7975e4b34f1d33ab291b7c69fe00afc652d121bd4d94e3b82"
     },
     {
       "file": "state-vpn.mp4",
-      "bytes": 72356,
-      "sha256": "8e315b5bdadc89154e1ada3d9488a3898d4e90efb9e8779a3dc4f0426320ae1a",
+      "bytes": 116547,
+      "sha256": "8eb80a9a15d4a7d660f4fa7a26727891cfc1cb7a68fcd322afa9b34487248710",
       "video": {
         "streams": [
           {
             "codec_name": "h264",
             "width": 700,
-            "height": 250,
+            "height": 230,
             "pix_fmt": "yuv420p",
-            "avg_frame_rate": "60/1",
-            "nb_frames": "367"
+            "avg_frame_rate": "30/1",
+            "nb_frames": "131"
           }
         ],
         "format": {
-          "duration": "6.116667"
+          "duration": "4.366667"
         }
       }
     },
     {
       "file": "state-vpn.webp",
-      "bytes": 9304,
-      "sha256": "32d5f85d1a9e44fb157a0f868ab6dc0b31e0d306696ebf01f10d470492991489"
+      "bytes": 7612,
+      "sha256": "f475fe2ecd1aed4e41e85131c66d0183f76fb2481d0381c028a108f2ad642bd0"
     },
     {
-      "file": "transform.mp4",
-      "bytes": 283110,
-      "sha256": "101a3105cff026bc868f4992d9a2f1484ec36cab8c27fc01faf36d1e18b38dec",
+      "file": "title-bars.mp4",
+      "bytes": 629927,
+      "sha256": "133664b305ac8ec0909eea0d107384f9d216ce1dbe1f8bd104aac38c2882bbd5",
       "video": {
         "streams": [
           {
             "codec_name": "h264",
-            "width": 470,
-            "height": 760,
+            "width": 1240,
+            "height": 740,
             "pix_fmt": "yuv420p",
-            "avg_frame_rate": "60/1",
-            "nb_frames": "403"
+            "avg_frame_rate": "30/1",
+            "nb_frames": "240"
           }
         ],
         "format": {
-          "duration": "6.716667"
+          "duration": "8.000000"
+        }
+      }
+    },
+    {
+      "file": "title-bars.webp",
+      "bytes": 22104,
+      "sha256": "7b1f181e2fe5bf8387d408632a4dd3bd337ee30125b3ca2fbbdaf4129d639231"
+    },
+    {
+      "file": "transform.mp4",
+      "bytes": 438893,
+      "sha256": "769a39ee8bfba311e8e8cfeda7909c0e2b9b6fb19409bff6560b4dc18f04ad18",
+      "video": {
+        "streams": [
+          {
+            "codec_name": "h264",
+            "width": 584,
+            "height": 804,
+            "pix_fmt": "yuv420p",
+            "avg_frame_rate": "30/1",
+            "nb_frames": "121"
+          }
+        ],
+        "format": {
+          "duration": "4.033333"
         }
       }
     },
     {
       "file": "transform.webp",
-      "bytes": 62296,
-      "sha256": "921489d20d5eb5bbf5d83da286bec70b1bbab45965f2e74c7b1145035ca8ece1"
+      "bytes": 28130,
+      "sha256": "e0bdd6b768e8c38abda5207d21cda525f3c2035038398367c28df982c80b0114"
     },
     {
       "file": "usage.gif",
-      "bytes": 5905873,
-      "sha256": "50056a8c30f2ac5b7e8c45ae9d79454e7716d4ba040e9cedc8e1e21a957d79c6",
+      "bytes": 1759827,
+      "sha256": "d65b82b8cd8cb95b4e5eac654571698365cf382ade50f99bde8d777d02881a03",
       "gif": {
         "streams": [
           {
-            "width": 1280,
-            "height": 880,
-            "nb_read_frames": "200"
+            "width": 600,
+            "height": 618,
+            "nb_read_frames": "150"
           }
         ],
         "format": {
-          "duration": "4.000000"
+          "duration": "5.000000"
         }
       },
-      "effective_fps": 50.0
+      "effective_fps": 30.0
     },
     {
       "file": "usage.mp4",
-      "bytes": 801174,
-      "sha256": "4901bf9386d7ac4351a80d74bb819065f17fb240bfcc7277ebd650628c7441b4",
+      "bytes": 265139,
+      "sha256": "9cfb1988e7199d2b51a2c24daf2c0a0ab2614cbcef332318c22ec6200e77f582",
       "video": {
         "streams": [
           {
             "codec_name": "h264",
-            "width": 1280,
-            "height": 880,
+            "width": 836,
+            "height": 860,
             "pix_fmt": "yuv420p",
-            "avg_frame_rate": "60/1",
-            "nb_frames": "424"
+            "avg_frame_rate": "30/1",
+            "nb_frames": "161"
           }
         ],
         "format": {
-          "duration": "7.066667"
+          "duration": "5.366667"
         }
       }
     },
     {
       "file": "usage.webp",
-      "bytes": 166666,
-      "sha256": "a1416905fa53b9d99e3a7d7919cc175c3049637d5ea46ad6e9efd4ed725a1e0c"
+      "bytes": 47678,
+      "sha256": "99b95c12808143cdddecb46ac31210fea44aacdceb8e0a3556964dd5fd2d33ba"
     },
     {
       "file": "weather.mp4",
-      "bytes": 428501,
-      "sha256": "7316ee124a9d8f6a523aa22d2098a7f8aebba3f582645ebe2eeb6688e5df94db",
+      "bytes": 160342,
+      "sha256": "ec6ba94e58c7d30a2220350f0c10b2a875bd1748366091129a2db912a83c27a1",
       "video": {
         "streams": [
           {
             "codec_name": "h264",
-            "width": 720,
-            "height": 460,
+            "width": 680,
+            "height": 448,
             "pix_fmt": "yuv420p",
-            "avg_frame_rate": "60/1",
-            "nb_frames": "378"
+            "avg_frame_rate": "30/1",
+            "nb_frames": "122"
           }
         ],
         "format": {
-          "duration": "6.300000"
+          "duration": "4.066667"
         }
       }
     },
     {
       "file": "weather.webp",
-      "bytes": 75776,
-      "sha256": "5d22c6c94ffb916dcf90c9250a7bc3bf055be72899bd173610bc34dcb965210d"
+      "bytes": 22216,
+      "sha256": "7a4478717e8cab18b83efe85879d9a291bd04229d2652efd7cc04be5899a72a2"
     },
     {
       "file": "widget-catalog.mp4",
-      "bytes": 851137,
-      "sha256": "fbeac662edc7c8d32ffe8cf2e0d70b0bc655ed2fe70b1ac7d567f7a32ef557e9",
+      "bytes": 427976,
+      "sha256": "8dd93c81d9b144d4f73e94c314b99744acac687fc1790a6a838bc6be24bd2f76",
       "video": {
         "streams": [
           {
             "codec_name": "h264",
-            "width": 1200,
-            "height": 620,
+            "width": 1232,
+            "height": 444,
             "pix_fmt": "yuv420p",
-            "avg_frame_rate": "60/1",
-            "nb_frames": "377"
+            "avg_frame_rate": "30/1",
+            "nb_frames": "121"
           }
         ],
         "format": {
-          "duration": "6.283333"
+          "duration": "4.033333"
         }
       }
     },
     {
       "file": "widget-catalog.webp",
-      "bytes": 117814,
-      "sha256": "4c292de7cb157b8253861a2434bf453fcf32e6d27e76cddc31ce8d6fc586e822"
+      "bytes": 32446,
+      "sha256": "45fcbb9525fb27370a77e2dc78a3c9c05c9cc8cc5c04e236a00df81415d4b79c"
     },
     {
       "file": "widget-editor.gif",
-      "bytes": 2428203,
-      "sha256": "6495039caffd92f15125ecaca388ab91c64b821412c0ab4aed7fa0fa7caf9d10",
+      "bytes": 2676159,
+      "sha256": "0973bad26a0a99cfed6a74bc5b6f4eb5bf20b39c34bf791ebfb0e7e7b0995d57",
       "gif": {
         "streams": [
           {
-            "width": 1180,
-            "height": 430,
-            "nb_read_frames": "200"
+            "width": 880,
+            "height": 322,
+            "nb_read_frames": "120"
           }
         ],
         "format": {
           "duration": "4.000000"
         }
       },
-      "effective_fps": 50.0
+      "effective_fps": 30.0
     },
     {
       "file": "widget-editor.mp4",
-      "bytes": 722873,
-      "sha256": "195dd601bb41ea427847f26dc5fdabcd7cbb318f99036ebe6299c551856e9b64",
+      "bytes": 508006,
+      "sha256": "83ca57406e863b6d5c4955e7185c70790bfdd92be5f4e77b0ca51fbb84582ca4",
       "video": {
         "streams": [
           {
             "codec_name": "h264",
-            "width": 1180,
-            "height": 430,
+            "width": 1260,
+            "height": 462,
             "pix_fmt": "yuv420p",
-            "avg_frame_rate": "60/1",
-            "nb_frames": "715"
+            "avg_frame_rate": "30/1",
+            "nb_frames": "121"
           }
         ],
         "format": {
-          "duration": "11.916667"
+          "duration": "4.033333"
         }
       }
     },
     {
       "file": "widget-editor.webp",
-      "bytes": 108234,
-      "sha256": "e1b558e964985b58b0f2b29a7880da0bf89ed904c5d14a585a7c00ce75b2214d"
+      "bytes": 44118,
+      "sha256": "9c100cf7d8c07db9ed822ca45f7b499517fc55c3ca8092afb2c3841e82a39e9e"
+    },
+    {
+      "file": "with-title.webp",
+      "bytes": 24272,
+      "sha256": "d7f0294cb54a6976cd0a0881c2e8d953f1f52434212c3b8dc0edbfae56cb4a18"
+    },
+    {
+      "file": "without-title.webp",
+      "bytes": 22376,
+      "sha256": "ce6835641ae1a974e0f73fcc169036e59b78a6de6b64b67f80e27e87b3990d2a"
+    },
+    {
+      "file": "workspaces.mp4",
+      "bytes": 3159467,
+      "sha256": "64b277c2686c29402ceb56f2006889974601d2e90551c9629a1632c2af5eecad",
+      "video": {
+        "streams": [
+          {
+            "codec_name": "h264",
+            "width": 1920,
+            "height": 1080,
+            "pix_fmt": "yuv420p",
+            "avg_frame_rate": "30/1",
+            "nb_frames": "281"
+          }
+        ],
+        "format": {
+          "duration": "9.366667"
+        }
+      }
+    },
+    {
+      "file": "workspaces.webp",
+      "bytes": 83698,
+      "sha256": "fef84eccd0acfe2442c87f6027c852542d374d76ba06fb3d711106ba2d645066"
     }
   ]
 }
