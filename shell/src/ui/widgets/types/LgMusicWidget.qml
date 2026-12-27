@@ -184,13 +184,14 @@ WidgetBase {
             fillMode: Image.PreserveAspectCrop
             asynchronous: true
             smooth: true
-            layer.enabled: true
+            sourceSize: Qt.size(Math.max(16, Math.ceil(Math.max(width, height) * 2)), Math.max(16, Math.ceil(Math.max(width, height) * 2)))
+            layer.enabled: host.artUrl !== ""
             layer.effect: MultiEffect {
                 maskEnabled: true
                 maskSource: artMask
             }
         }
-        Rectangle { id: artMask; anchors.fill: parent; radius: parent.cr; visible: false; layer.enabled: true }
+        Rectangle { id: artMask; anchors.fill: parent; radius: parent.cr; visible: false; layer.enabled: host.artUrl !== "" }
     }
 
     // Matches reference ControlButton.qml press/release scale bounce (100ms InQuad -> 300ms OutBack overshoot 2.5)
@@ -391,8 +392,11 @@ WidgetBase {
         // Full-bleed squircle-masked album art background with bottom dark scrim
         Item {
             id: sqBgSrc
-            anchors.fill: parent; visible: false; layer.enabled: true
-            Image { anchors.fill: parent; source: host.artUrl; fillMode: Image.PreserveAspectCrop; smooth: true; asynchronous: true }
+            anchors.fill: parent; visible: false; layer.enabled: host._layout === "square" && host.artUrl !== ""
+            Image {
+                anchors.fill: parent; source: host.artUrl; fillMode: Image.PreserveAspectCrop; smooth: true; asynchronous: true
+                sourceSize: Qt.size(Math.max(16, Math.ceil(Math.max(width, height) * 2)), Math.max(16, Math.ceil(Math.max(width, height) * 2)))
+            }
             Rectangle {
                 anchors.fill: parent
                 gradient: Gradient {

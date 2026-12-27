@@ -99,12 +99,15 @@ WidgetBase {
         solidColor: "#000000"
     }
 
+    readonly property real _dpr: Math.max(1, QsWindow.window?.screen?.devicePixelRatio ?? 1)
+    readonly property int _decodeMax: Math.max(16, Math.ceil(Math.max(host.width, host.height) * host._dpr * 2))
+
     // Cross-fading photo layer clipped to squircle radius matching LgLiquidGlass
     Item {
         id: photoSrc
         anchors.fill: parent
         visible: false
-        layer.enabled: true
+        layer.enabled: host.currentPhoto !== ""
         property bool frontIsA: true
 
         function show(path) {
@@ -116,6 +119,7 @@ WidgetBase {
         Image {
             id: imgA; anchors.fill: parent; fillMode: Image.PreserveAspectCrop
             asynchronous: true; autoTransform: true; smooth: true
+            sourceSize: Qt.size(host._decodeMax, host._decodeMax)
             opacity: photoSrc.frontIsA ? 1 : 0
             Behavior on opacity { NumberAnimation { duration: 600; easing.type: Easing.InOutQuad } }
             onStatusChanged: if (status === Image.Ready && !photoSrc.frontIsA) photoSrc.frontIsA = true
@@ -123,6 +127,7 @@ WidgetBase {
         Image {
             id: imgB; anchors.fill: parent; fillMode: Image.PreserveAspectCrop
             asynchronous: true; autoTransform: true; smooth: true
+            sourceSize: Qt.size(host._decodeMax, host._decodeMax)
             opacity: photoSrc.frontIsA ? 0 : 1
             Behavior on opacity { NumberAnimation { duration: 600; easing.type: Easing.InOutQuad } }
             onStatusChanged: if (status === Image.Ready && photoSrc.frontIsA) photoSrc.frontIsA = false
