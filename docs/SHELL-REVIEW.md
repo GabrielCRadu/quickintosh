@@ -726,3 +726,20 @@ A cena `CommandReview` usa o menu real para ajuda, modelos, provedores, conversa
 A instalação limpa, a atualização e a restauração passaram em diretórios pessoais temporários. Os 18 cenários de conversa com provedores simulados passaram com o novo arquivo sobre a shell de referência. A comparação dos diretórios da shell compilada confirmou que somente esse arquivo mudou. Não houve ativação na sessão do usuário nem consultas a provedores reais.
 
 Três falhas da suíte isolada foram reproduzidas também no pacote anterior. O ambiente de teste da rede passou a carregar o componente `Retry` e o tema simulado da galeria passou a definir `fillHover`. Os três casos passaram nos dois pacotes após esse ajuste. A nova execução dos 239 testes selecionados passou em 137,048 segundos no pacote atualizado.
+
+### Entrada de comandos na janela do assistente
+
+A referência `e11a9a0f` foi registrada antes da alteração. O SHA-256 de `AiWindow.qml` era `9a31c34d89f7b84fc01abeb1c67d4b4c5eb21ec439226926f5e63e28f98bd3df`.
+
+O menu agora mantém sua própria seleção. Ao completar um comando, a mudança de texto dispara a atualização das sugestões uma só vez. Quando o texto permanece igual, o editor atualiza a lista explicitamente. A navegação com setas, Tab, Escape e Enter diante de um comando inválido foi exercitada no compositor privado. A transcrição do cenário de comandos coincidiu nas duas versões. A triagem de `AiWindow.qml` contra `6e8f51b8` passou de 202 para 143 trios normalizados em comum, com trechos ainda em revisão.
+
+As cenas foram capturadas nos dois temas, em escalas de 100%, 125%, 150% e 200%, a 0%, 25%, 50%, 75% e 100% da animação. Os manifestos do pacote Arch coincidiram com os das referências protegidas contra escrita.
+
+| Cena | Quadros idênticos | SHA-256 do manifesto |
+| --- | ---: | --- |
+| `ChatReview` | 40 | `6c67345e897ae5a48ff1320cbba47eb0d5abdf30eb58d56eb0c0ec3adbb94bcb` |
+| `ActionReview` | 160 | `f30c79b8e78c3ff773b2cc943fa750890a39822604d600d70a01ff99e05b8b88` |
+
+O pacote passou por instalação limpa, atualização e restauração em diretórios temporários. A comparação das shells encontrou mudança apenas em `AiWindow.qml`. Os 44 shaders coincidiram em bytes. Passaram os dez testes selecionados de comandos, ferramentas, histórico, configuração e materiais de menu. Não foi medido o tempo de resposta do teclado em hardware real.
+
+Os 18 cenários com provedores simulados passaram com a janela revisada sobre o pacote de referência, incluindo cancelamento, erros de transporte e execução de comandos.

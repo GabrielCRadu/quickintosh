@@ -60,10 +60,6 @@ Scope {
                     function onOpenedChanged() { win.showProgress = root.opened ? 1 : 0 }
                 }
 
-                property bool   slashMenuOpen: false
-                property var    slashFiltered: []
-                property int    slashSelected: 0
-
                 AiConversation {
                     id: conversation
                     session: savedSession
@@ -444,10 +440,21 @@ Scope {
                         id: slashMenu
                         width: parent.width
                         anchors.horizontalCenter: parent.horizontalCenter
-                        items: win.slashFiltered
-                        selectedIndex: win.slashSelected
-                        active: win.slashMenuOpen
-                        onItemChosen: function(item) { win.applySlashChoice(item) }
+                        readonly property var choice: active ? items[selectedIndex] : null
+                        onItemChosen: item => win.complete(item)
+
+                        function move(delta) {
+                            if (active && items.length)
+                                selectedIndex = Math.max(0, Math.min(items.length - 1, selectedIndex + delta))
+                        }
+
+                        function refresh(line) {
+                            active = line === "/" || AiCommands.isSlashCommand(line)
+                            if (!active) return
+                            items = AiCommands.suggest(line)
+                            selectedIndex = 0
+                            Qt.callLater(win.scrollToInput)
+                        }
                     }
 
                     BoxGlass {
@@ -504,60 +511,17 @@ Scope {
                                     topPadding:          16
                                     bottomPadding:       16
 
-                                    onTextChanged: win.updateSlashMenu(text)
-
+                                    onTextChanged: slashMenu.refresh(text)
                                     Keys.onEscapePressed: {
-                                        if (win.slashMenuOpen) { win.slashMenuOpen = false; return }
-                                        root.closing()
+                                        if (slashMenu.active) slashMenu.active = false
+                                        else root.closing()
                                     }
-                                    Keys.onUpPressed: function(event) {
-                                        if (win.slashMenuOpen) {
-                                            win.slashSelected = Math.max(0, win.slashSelected - 1)
-                                            event.accepted = true
-                                        }
+                                    Keys.onUpPressed: slashMenu.move(-1)
+                                    Keys.onDownPressed: slashMenu.move(1)
+                                    Keys.onTabPressed: {
+                                        if (slashMenu.choice) win.complete(slashMenu.choice)
                                     }
-                                    Keys.onDownPressed: function(event) {
-                                        if (win.slashMenuOpen) {
-                                            win.slashSelected = Math.min(win.slashFiltered.length - 1, win.slashSelected + 1)
-                                            event.accepted = true
-                                        }
-                                    }
-                                    Keys.onTabPressed: function(event) {
-                                        if (win.slashMenuOpen && win.slashFiltered.length > 0) {
-                                            win.applySlashChoice(win.slashFiltered[win.slashSelected])
-                                            event.accepted = true
-                                        }
-                                    }
-                                    Keys.onReturnPressed: function(event) {
-                                        var txt0 = inputArea.text.trim()
-                                        if (win.slashMenuOpen && win.slashFiltered.length > 0) {
-                                            var sel = win.slashFiltered[win.slashSelected]
-                                            if (sel.nonInsertable) { event.accepted = true; return }
-                                            if (sel.freeform && AiCommands.isSlashCommand(txt0) && AiCommands.validate(txt0).ok) {
-                                                inputArea.text = ""
-                                                win.slashMenuOpen = false
-                                                conversation.send(txt0)
-                                                event.accepted = true
-                                                return
-                                            }
-                                            win.applySlashChoice(sel)
-                                            event.accepted = true
-                                            return
-                                        }
-                                        if (event.modifiers & Qt.ShiftModifier) {
-                                            inputArea.insert(inputArea.cursorPosition, "\n")
-                                            event.accepted = true
-                                        } else {
-                                            if (txt0 === "" || conversation.loading) { event.accepted = true; return }
-                                            if (AiCommands.isSlashCommand(txt0) && !AiCommands.validate(txt0).ok) {
-                                                event.accepted = true
-                                                return
-                                            }
-                                            inputArea.text = ""
-                                            conversation.send(txt0)
-                                            event.accepted = true
-                                        }
-                                    }
+                                    Keys.onReturnPressed: event => win.acceptInput(event.modifiers)
                                 }
                             }
 
@@ -618,47 +582,51 @@ Scope {
                     }
                 }
 
-                function updateSlashMenu(text) {
-                    win.slashMenuOpen = AiCommands.isSlashCommand(text) || text === "/"
-                    if (!win.slashMenuOpen) return
-                    win.slashFiltered = AiCommands.suggest(text)
-                    win.slashSelected = 0
-                    Qt.callLater(function() {
-                        panelScroll.ScrollBar.vertical.position = 1.0 - panelScroll.ScrollBar.vertical.size
-                    })
+                function scrollToInput() {
+                    const bar = panelScroll.ScrollBar.vertical
+                    bar.position = 1 - bar.size
                 }
 
-                function applySlashChoice(item) {
+                function submit(line) {
+                    inputArea.text = ""
+                    slashMenu.active = false
+                    conversation.send(line)
+                }
+
+                function editCommand(line) {
+                    // A changed value already refreshes the suggestions via onTextChanged.
+                    if (inputArea.text === line) slashMenu.refresh(line)
+                    else inputArea.text = line
+                    inputArea.cursorPosition = inputArea.length
+                }
+
+                function complete(item) {
                     if (item.nonInsertable) return
-                    if (item.submitNow) {
-                        var txt = inputArea.text.trim()
-                        inputArea.text = ""
-                        win.slashMenuOpen = false
-                        conversation.send(txt)
+                    const line = inputArea.text
+                    if (item.submitNow) return submit(line.trim())
+                    const prefix = /\s$/.test(line) ? line : line.slice(0, line.lastIndexOf(" ") + 1)
+                    const result = (prefix || "/") + item.value
+                    if (item.terminal) submit(result)
+                    else editCommand(result + (item.insertSuffix ?? " "))
+                }
+
+                function acceptInput(modifiers) {
+                    const choice = slashMenu.choice
+                    const line = inputArea.text.trim()
+                    if (choice) {
+                        if (choice.nonInsertable) return
+                        if (choice.freeform && AiCommands.isSlashCommand(line) && AiCommands.validate(line).ok)
+                            submit(line)
+                        else complete(choice)
                         return
                     }
-                    var text = inputArea.text
-                    var endsWithSpace = /\s$/.test(text)
-                    var lastSpace = text.lastIndexOf(" ")
-                    var base = endsWithSpace ? text : text.substring(0, lastSpace + 1)
-                    if (base === "") base = "/"
-
-                    if (item.terminal) {
-                        inputArea.text = ""
-                        win.slashMenuOpen = false
-                        conversation.send(base + item.value)
-                        return
-                    }
-
-                    inputArea.text = base + item.value + (item.insertSuffix !== undefined ? item.insertSuffix : " ")
-                    inputArea.cursorPosition = inputArea.text.length
-                    win.updateSlashMenu(inputArea.text)
+                    if (modifiers & Qt.ShiftModifier) return inputArea.insert(inputArea.cursorPosition, "\n")
+                    if (!line || conversation.loading) return
+                    if (!AiCommands.isSlashCommand(line) || AiCommands.validate(line).ok) submit(line)
                 }
 
                 function promptKeyFor(providerId) {
-                    inputArea.text = "/key set " + providerId + " "
-                    inputArea.cursorPosition = inputArea.text.length
-                    win.updateSlashMenu(inputArea.text)
+                    editCommand("/key set " + providerId + " ")
                     inputArea.forceActiveFocus()
                 }
 

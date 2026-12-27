@@ -389,6 +389,22 @@ def cancelling(desktop, provider):
 
 
 def commands(desktop, provider):
+    def press(key):
+        subprocess.run(["wtype", "-k", key], env=desktop.environment, check=True, timeout=5)
+
+    # Exercise the actual keyboard bindings without changing the saved conversation.
+    desktop.ipc("type", "/")
+    for key in ("Down", "Down", "Up", "Tab"):
+        press(key)
+    desktop.until(lambda: desktop.ipc("typed") == "/provider ")
+    press("Tab")
+    desktop.until(lambda: desktop.ipc("typed") == "/provider set ")
+    press("Escape")
+    assert desktop.ipc("typed") == "/provider set "
+    desktop.ipc("type", "/nonsense")
+    press("Down")
+    press("Return")
+    assert desktop.ipc("typed") == "/nonsense"
     desktop.say("/help")
     desktop.say("/nonsense")
     desktop.say("/clear")
