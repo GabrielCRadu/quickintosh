@@ -3,7 +3,7 @@
 // Original copyright: Jack Faith (https://github.com/jaxparrow07/liquidglass-kde-widgets).
 // Adapted for Quickshell / Quickintosh on 2026-12-27; KDE/Plasma dependencies replaced
 // with Quickintosh services + ported LgLiquidGlass shader pipeline. Apple SF Pro Rounded
-// replaced with bundled SIL OFL Rubik (wght=480).
+// replaced with bundled SIL OFL Rubik (wght=420).
 
 import QtQuick
 import qs.services
@@ -211,7 +211,7 @@ WidgetBase {
                 font.family: host.numeralFont
                 font.pixelSize: Math.max(8, face.r * 0.17)
                 font.weight: host.hasUserFont ? Font.Medium : Font.Normal
-                font.variableAxes: host.hasUserFont ? ({}) : ({ "wght": 480 })
+                font.variableAxes: host.hasUserFont ? ({}) : ({ "wght": 420 })
                 color: host.foregroundColor
                 opacity: host.isGlass ? 0.85 : 1.0
             }
