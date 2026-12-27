@@ -40,6 +40,8 @@ SCENES = {
     'RimReview': tuple(range(0, 101, 25)),
     'LockGlassReview': tuple(range(0, 101, 25)),
     'CueReview': tuple(f'{mode}-{t}' for mode in ('open', 'advance', 'side', 'plain') for t in range(0, 101, 25)),
+    'HistoryReview': tuple(f'{mode}-{t}' for mode in ('hover', 'press', 'release', 'forward', 'leave', 'glass', 'rest')
+                           for t in range(0, 101, 25)),
     'ListReview': tuple(f'{mode}-{t}' for mode in ('hover', 'note', 'save', 'task', 'cancel', 'row')
                         for t in range(0, 101, 25)),
     'MeterReview': tuple(f'{mode}-{t}' for mode in ('levels', 'press', 'mute', 'hover', 'drag', 'release', 'break', 'offline', 'reset')
@@ -93,7 +95,7 @@ def capture(source, output, scale, plugins, scene, steps):
         subprocess.run(['ffmpeg', '-nostdin', '-loglevel', 'error', '-f', 'lavfi', '-i',
                         'color=c=0x2080ee:s=320x180:r=24:d=2', '-an', '-c:v', 'mpeg4',
                         str(output / 'preview clip.mp4')], check=True, timeout=10)
-    for theme in (('light', 'dark') if scene in ('ListReview', 'MeterReview', 'OsdReview', 'CalendarAndDepsReview', 'ThemeReview', 'WifiDialogsReview', 'WifiReview', 'InstallerWindowReview', 'ForecastSymbolsReview', 'RimReview', 'DateWidgetsReview', 'PlayerWidgetReview', 'TrackHeaderReview', 'CachedCueReview', 'CueReview', 'LockGlassReview', 'MediaBackdropReview', 'PlacementReview', 'WeatherReview', 'MediaButtonsReview', 'WidgetSymbolsReview', 'PlaybackReview', 'AlbumReview', 'TransportReview', 'GlassReview', 'DashboardReview', 'ActionReview', 'ChatReview', 'InstallerReview', 'BackdropReview', 'MenuReview', 'EditorReview', 'TitleReview', 'GlowReview') else ('both',)):
+    for theme in (('light', 'dark') if scene in ('HistoryReview', 'ListReview', 'MeterReview', 'OsdReview', 'CalendarAndDepsReview', 'ThemeReview', 'WifiDialogsReview', 'WifiReview', 'InstallerWindowReview', 'ForecastSymbolsReview', 'RimReview', 'DateWidgetsReview', 'PlayerWidgetReview', 'TrackHeaderReview', 'CachedCueReview', 'CueReview', 'LockGlassReview', 'MediaBackdropReview', 'PlacementReview', 'WeatherReview', 'MediaButtonsReview', 'WidgetSymbolsReview', 'PlaybackReview', 'AlbumReview', 'TransportReview', 'GlassReview', 'DashboardReview', 'ActionReview', 'ChatReview', 'InstallerReview', 'BackdropReview', 'MenuReview', 'EditorReview', 'TitleReview', 'GlowReview') else ('both',)):
         render(source, output, scale, plugins, scene, theme)
     check_frames(output, scale, scene, steps)
 
@@ -321,6 +323,8 @@ def check_frames(output, scale, scene, steps):
                     if abs((red - background) / (ink - background) - expected) > .02:
                         raise ValueError(f'Incorrect edge opacity in {frame} at {y}: {red}')
             w, h = (800, 680) if scene in ('InstallerReview', 'CalendarAndDepsReview') else (480, 560)
+            if scene == "HistoryReview":
+                w, h = 280, 120
             if scene == "ListReview":
                 w, h = 704, 696
             if scene == "MeterReview":
@@ -344,7 +348,7 @@ def check_frames(output, scale, scene, steps):
                 w, h = 900, 620
             if image.size != (w * scale // 100, h * scale // 100):
                 raise ValueError(f'Wrong dimensions: {frame} {image.size}')
-    if scene in ('ListReview', 'MeterReview'):
+    if scene in ('HistoryReview', 'ListReview', 'MeterReview'):
         for theme in ('light', 'dark'):
             for step in steps[::5]:
                 mode = step.split('-')[0]

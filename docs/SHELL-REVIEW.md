@@ -686,3 +686,21 @@ A triagem contra os mesmos 309 fontes do Lickintosh e 128 do MacShell deixou de 
 Passaram os 238 testes no ambiente isolado. O teste de leitura de 6.400 ações por lote mediu uma mediana de 61 ms na referência e 24 ms no pacote final, após o aquecimento. Esse valor inclui a montagem e limpeza da fila e não inclui a execução dos comandos.
 
 Em `tests/test_ai_conversation_ui.py`, as 18 conversas com provedores locais simulados produziram as mesmas requisições e estados dos controles em ambos os pacotes. O arquivo esperado já divergia do pacote anterior na ordem das chaves de dois objetos de configuração, sem alteração de valores. A única mudança de conteúdo entre as duas execuções foi a quebra de linha final preservada em `note.txt` nas conversas com Anthropic, Google e OpenAI simulados. O arquivo esperado foi atualizado nesses cinco registros. O SHA-256 do resultado normalizado anterior é `9d80029d9989af48302db28be418b0237e03913d5c8481ddbf901877340ad510` e o do novo é `de0559a6c064bee25461a7cbfb487f13ff62315ad775e31bb3273083f1a4e28d`.
+
+## Histórico dos Ajustes
+
+O commit `29a6a81d` introduziu uma adaptação com uma cápsula de 66×36, dois botões de 30×32 e uma imagem recortada. A inspeção da revisão `a4144b3db29f9c075545524efc268e6f66e77ba5` do MacShell identificou uma cápsula de 66×36, glifos em texto, dois itens de 26×28 e duas pilhas de histórico. A referência visual aqui é a interface já modificada do Quickintosh em `c490d322d34e17b55455de69f421bfebc168dbe4`.
+
+| Referência | SHA-256 |
+| --- | --- |
+| `SettingsNavigation.qml` | `aa56b24360f17c855f6f8dd46ee241a2dfa413a10be48a443da7841b9a617a12` |
+| `history-chevron.png` | `0831b9fae8a02a6abcf69accc63eb0f0760ca0f9a33e65e09b3226696523fbe4` |
+| Manifesto de `HistoryReview` | `3c1b49541d252d501f2140724fd3bb742fe47ac97b873f8d52def98d02f40ada` |
+
+O controle usa duas instâncias fixas de um botão do histórico, cada uma com largura de 37 e altura de 36 na dimensão preferida. Cada botão recebe o sentido do movimento e abre a lista de destinos a partir da posição atual na sequência de páginas dos Ajustes. O desenho usa o PNG introduzido em `bf9ab641` e os shaders dos Ajustes. A triagem não apontou o componente frente aos dois projetos. A menção à navegação foi retirada da tabela de adaptações. O aviso MIT foi mantido no pacote e os créditos do instalador, do widget de música e da tela de bloqueio permanecem.
+
+As 280 capturas do pacote compilado coincidiram pixel a pixel com a referência. A cena cobre entrada e saída do ponteiro, pressão, soltura, mudança de direção e ativação e desativação do vidro durante a rolagem. Cada intervalo tem amostras em 0%, 25%, 50%, 75% e 100%, nos temas claro e escuro e nas escalas 100%, 125%, 150% e 200%. O teste de interação verificou o tamanho dos botões, os cliques, o estado desabilitado, a ordem de foco, Tab, Espaço e a escolha de uma página em cada um dos dois menus pelo teclado.
+
+Um teste local alternou a ordem dos dois componentes no mesmo processo em 12 pares de lotes após o aquecimento. Para 2.000 mudanças nas propriedades de navegação e rolagem, a mediana passou de 18 ms para 16,5 ms. A medição cobre as atualizações síncronas do controle, sem medir a apresentação na GPU. A compilação Arch, a instalação limpa, a atualização e a reversão isoladas passaram. Os 44 shaders mantiveram os mesmos bytes.
+
+Os 238 testes da suíte isolada passaram em 130,926 segundos.

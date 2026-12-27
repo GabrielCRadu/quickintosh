@@ -94,12 +94,14 @@ Search runs SANE discovery once. Open Scanner launches Document Scanner.
 Hardware support depends on the installed drivers and device permissions.
 No scanner daemon is required.
 
-## Navigation credits
+## History navigation
 
-The grouped back and forward buttons were adapted from Rickky's
-[System Settings navigation in MacShell/MacDock.qml](https://github.com/0-ss/MacShell/blob/a4144b3db29f9c075545524efc268e6f66e77ba5/MacShell/MacDock.qml#L1339-L1345)
-under the [MIT licence](../THIRD_PARTY_LICENSES/Rickky-MIT.txt).
-The original capsule measured 66×36. Quickintosh's
-[history control](../shell/src/settingsapp/SettingsNavigation.qml) uses a preferred
-size of 74×36. Quickintosh provides the routes, history, artwork, accessibility
-preferences and settings backends.
+The [history control](../shell/src/settingsapp/SettingsNavigation.qml) contains
+two 37×36 buttons. Click to move one page, or hold a button to choose a
+destination. Keyboard users can focus either button with Tab, press Space to
+navigate, or press Down to open its history menu. The nearest destination
+appears first in each direction.
+
+The control uses the existing history chevron PNG and samples the Settings
+page during scrolling. Reduced transparency and increased contrast disable
+this sampling. Reduced motion disables the hover and glass transitions.

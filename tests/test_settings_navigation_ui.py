@@ -19,7 +19,7 @@ import qs.services
 import "settingsapp" as Settings
 ShellRoot{
  PanelWindow{id:win;anchors{top:true;left:true}implicitWidth:280;implicitHeight:120;color:Theme.isLight ? '#fafafa':'#1c1c1e'
-  Settings.SettingsNavigation{id:nav;history:['general','about','sound'];position:1;anchors.centerIn:parent;canBack:true;canForward:true;property int backs:0;property int forwards:0;onBack:backs++;onForward:forwards++}
+  Settings.SettingsNavigation{id:nav;history:['general','about','sound'];position:1;anchors.centerIn:parent;canBack:true;canForward:true;property int jumped:-1;onJump:index=>jumped=index;property int backs:0;property int forwards:0;onBack:backs++;onForward:forwards++}
   TestCase{id:input;name:'HistoryControl';when:false}
  }
  function button(forward){for(const row of nav.children)for(const item of row.children)if(item.objectName===(forward?'settings-forward':'settings-back'))return item}
@@ -29,6 +29,9 @@ ShellRoot{
   function click(forward:bool):void{const b=button(forward);input.mouseClick(b,b.width/2,b.height/2,Qt.LeftButton)}
   function hover(forward:bool):void{const b=button(forward);input.mouseMove(b,b.width/2,b.height/2)}
   function keyboard():void{button(false).forceActiveFocus(Qt.TabFocusReason);input.keyClick(Qt.Key_Tab);input.keyClick(Qt.Key_Space)}
+  function showMenu(forward:bool):void{button(forward).forceActiveFocus(Qt.TabFocusReason);input.keyClick(Qt.Key_Down)}
+  function choose():void{input.keyClick(Qt.Key_Down);input.keyClick(Qt.Key_Return)}
+  function destination():int{return nav.jumped}
   function theme(light:bool):void{ShellConfig.options.appearance.mode=light ? 'light':'dark'}
   function capture(path:string):void{nav.grabToImage(image=>image.saveToFile(path))}
  }}''')
@@ -59,6 +62,9 @@ ShellRoot{
    ipc('enabled','false','false');time.sleep(.45);ipc('click','false');assert state()['backs']==1,state();capture('disabled')
    ipc('enabled','true','true');ipc('keyboard');s=state();assert s['forwards']==2 and s['focus']==[False,True],s;capture('keyboard-focus')
    ipc('hover','false');capture('hover')
+   for direction,expected in [('false',0),('true',2)]:
+    ipc('showMenu',direction);time.sleep(.3);ipc('choose');time.sleep(.3)
+    assert int(ipc('destination'))==expected,(direction,ipc('destination'))
    (out/'result.json').write_text(json.dumps(s,indent=2));log=(out/'qml.log').read_text()
    assert not any(error in log for error in ['TypeError','ReferenceError','Binding loop','Cannot assign']),log
    print('PASS compiled 74x36 history with two equal 37px buttons, click/disabled/Tab-Space and light/dark captures')
