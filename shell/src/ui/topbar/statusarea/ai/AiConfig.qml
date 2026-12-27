@@ -186,14 +186,10 @@ Singleton {
         }
     }
 
-    Timer {
-        running: true
-        repeat: true
-        interval: 500
-        onTriggered: {
-            if (!settings.keysLoaded) return
-            interval = 30000
-            settings.refreshOllamaModels()
-        }
-    }
+    // Who shows the list of models now.
+    property int viewers: 0
+    readonly property bool viewed: viewers > 0
+    onViewedChanged: if (viewed) settings.refreshOllamaModels()
+    onKeysLoadedChanged: if (keysLoaded) settings.refreshOllamaModels()
+    Timer { interval: 30000; running: settings.viewed && settings.keysLoaded; repeat: true; onTriggered: settings.refreshOllamaModels() }
 }

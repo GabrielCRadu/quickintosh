@@ -83,6 +83,7 @@ singleton NativeAppMenus NativeAppMenus.qml
 singleton WallpaperSettings WallpaperSettings.qml
 
 singleton RenderingState RenderingState.qml
+singleton HardwareTier HardwareTier.qml
 
 singleton NativeGlassState NativeGlassState.qml
 
@@ -138,3 +139,5 @@ singleton ControllerPower ControllerPower.qml
 singleton ControllerPhotos ControllerPhotos.qml
 CompositorQuery CompositorQuery.qml
 singleton MailState MailState.qml
+OnDemandWorker OnDemandWorker.qml
+Retry Retry.qml

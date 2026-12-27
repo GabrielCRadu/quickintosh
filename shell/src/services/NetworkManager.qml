@@ -42,11 +42,11 @@ Singleton {
                 } else if (line.includes(" is owned by ")) radioCheck.restart()
             }
         }
-        onExited: radioReconnect.restart()
+        onExited: radioReconnect.ended()
     }
-    Timer {
+    Retry {
         id: radioReconnect
-        interval: 3000
+        soon: 3000
         onTriggered: radioEvents.running = true
     }
     Timer {
@@ -259,8 +259,12 @@ Singleton {
         id: _monitor
         running: true
         command: ["@@utilLinux@@/bin/setpriv", "--pdeathsig", "TERM", "nmcli", "monitor"]
-        stdout: SplitParser { onRead: networkEventBatch.restart() }
-        onExited: reconnect.restart()
+        stdout: SplitParser {
+            onRead: {
+                networkEventBatch.restart()
+            }
+        }
+        onExited: _monitorRestartTimer.ended()
     }
 
     Timer {
@@ -276,10 +280,8 @@ Singleton {
         }
     }
 
-    Timer {
-        id: reconnect
-        interval: 2000
-        repeat: false
+    Retry {
+        id: _monitorRestartTimer
         onTriggered: _monitor.running = true
     }
 
