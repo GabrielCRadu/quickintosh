@@ -217,173 +217,127 @@ WidgetBase {
             }
         }
 
-        // Thin stem from pivot, then a wider pill with fully rounded ends.
-        function _drawHand(ctx, angleDeg, totalLen, stemEnd, stemW, pillW, color) {
-            ctx.save()
-            ctx.rotate(angleDeg * Math.PI / 180)
-            ctx.fillStyle = color
-
-            const sw2 = stemW / 2
-            ctx.beginPath()
-            ctx.rect(-sw2, -stemEnd, stemW, stemEnd)
-            ctx.fill()
-
-            const pw2 = pillW / 2
-            const pr  = pw2
-            const pillTop    = -totalLen + pr
-            const pillBottom = -stemEnd - pr
-
-            ctx.beginPath()
-            ctx.moveTo(pw2, pillBottom)
-            ctx.lineTo(pw2, pillTop)
-            ctx.arc(0, pillTop, pr, 0, Math.PI, true)
-            ctx.lineTo(-pw2, pillBottom)
-            ctx.arc(0, pillBottom, pr, Math.PI, 0, true)
-            ctx.closePath()
-            ctx.fill()
-
-            ctx.restore()
-        }
-
-        // --- Hour and minute hands ---
-        Canvas {
-            id: handsCanvas
+        // --- Hour and minute hands (GPU-rotated shapes; zero per-frame Canvas repaints) ---
+        Item {
+            id: handsLayer
             anchors.fill: parent
             z: 8
-            antialiasing: true
-            renderStrategy: Canvas.Immediate
+            opacity: host.isGlass ? 0.92 : 1.0
+            layer.enabled: host.isGlass
+            layer.smooth: true
+            readonly property real r: Math.min(width, height) / 2
+            readonly property real tickW: r * 0.020
+            readonly property real tickLen: r * 0.09
+            readonly property real outerR: r - tickW * 2
+            readonly property real innerR: outerR - tickLen
+            readonly property real minuteLen: (outerR + innerR) / 2
+            readonly property real hourLen: minuteLen * 0.65
+            readonly property real stemEnd: r * 0.15
+            readonly property real stemW: r * 0.0336
+            readonly property real pillW: r * 0.065
+            readonly property color handColor: host.foregroundColor
 
-            onPaint: {
-                const ctx = getContext("2d")
-                ctx.reset()
-                const cx = width / 2
-                const cy = height / 2
-                const r  = Math.min(width, height) / 2
-                if (r <= 0) return
-
-                ctx.save()
-                ctx.translate(cx, cy)
-
-                const handColor = Qt.rgba(
-                    host.foregroundColor.r,
-                    host.foregroundColor.g,
-                    host.foregroundColor.b,
-                    host.isGlass ? 0.92 : 1.0
-                )
-
-                const tickW   = r * 0.020
-                const tickLen = r * 0.09
-                const outerR  = r - tickW * 2
-                const innerR  = outerR - tickLen
-
-                const minuteLen = (outerR + innerR) / 2
-                const hourLen   = minuteLen * 0.65
-
-                face._drawHand(ctx, host._hourAngle,
-                    hourLen,
-                    r * 0.15,
-                    r * 0.0336,
-                    r * 0.065,
-                    handColor
-                )
-
-                face._drawHand(ctx, host._minuteAngle,
-                    minuteLen,
-                    r * 0.15,
-                    r * 0.0336,
-                    r * 0.065,
-                    handColor
-                )
-
-                ctx.beginPath()
-                ctx.arc(0, 0, r * 0.050, 0, 2 * Math.PI)
-                ctx.fillStyle = handColor
-                ctx.fill()
-
-                ctx.restore()
+            // Hour hand
+            Item {
+                anchors.fill: parent
+                transform: Rotation {
+                    origin.x: handsLayer.width / 2
+                    origin.y: handsLayer.height / 2
+                    angle: host._hourAngle
+                }
+                Rectangle {
+                    x: parent.width / 2 - handsLayer.stemW / 2
+                    y: parent.height / 2 - handsLayer.stemEnd
+                    width: handsLayer.stemW
+                    height: handsLayer.stemEnd
+                    color: handsLayer.handColor
+                    antialiasing: true
+                }
+                Rectangle {
+                    x: parent.width / 2 - handsLayer.pillW / 2
+                    y: parent.height / 2 - handsLayer.hourLen
+                    width: handsLayer.pillW
+                    height: Math.max(0, handsLayer.hourLen - handsLayer.stemEnd)
+                    radius: handsLayer.pillW / 2
+                    color: handsLayer.handColor
+                    antialiasing: true
+                }
             }
 
-            Connections {
-                target: host
-                function on_HourAngleChanged()      { handsCanvas.requestPaint() }
-                function on_MinuteAngleChanged()    { handsCanvas.requestPaint() }
-                function onForegroundColorChanged() { handsCanvas.requestPaint() }
-                function onIsGlassChanged()         { handsCanvas.requestPaint() }
+            // Minute hand
+            Item {
+                anchors.fill: parent
+                transform: Rotation {
+                    origin.x: handsLayer.width / 2
+                    origin.y: handsLayer.height / 2
+                    angle: host._minuteAngle
+                }
+                Rectangle {
+                    x: parent.width / 2 - handsLayer.stemW / 2
+                    y: parent.height / 2 - handsLayer.stemEnd
+                    width: handsLayer.stemW
+                    height: handsLayer.stemEnd
+                    color: handsLayer.handColor
+                    antialiasing: true
+                }
+                Rectangle {
+                    x: parent.width / 2 - handsLayer.pillW / 2
+                    y: parent.height / 2 - handsLayer.minuteLen
+                    width: handsLayer.pillW
+                    height: Math.max(0, handsLayer.minuteLen - handsLayer.stemEnd)
+                    radius: handsLayer.pillW / 2
+                    color: handsLayer.handColor
+                    antialiasing: true
+                }
             }
-            onWidthChanged:  requestPaint()
-            onHeightChanged: requestPaint()
+
+            // Center cap
+            Rectangle {
+                width: handsLayer.r * 0.100
+                height: width
+                radius: width / 2
+                anchors.centerIn: parent
+                color: handsLayer.handColor
+                antialiasing: true
+            }
         }
 
-        // --- Second hand ---
-        Canvas {
-            id: secondCanvas
+        // --- Second hand (GPU-rotated Rectangle; zero per-frame Canvas repaints) ---
+        Item {
+            id: secondLayer
             anchors.fill: parent
             z: 10
-            antialiasing: true
-            renderStrategy: Canvas.Immediate
+            readonly property real r: Math.min(width, height) / 2
+            readonly property real tickW: r * 0.020
+            readonly property real len: r - tickW * 2
+            readonly property real counterWeight: r * 0.15
+            readonly property real hw: r * 0.007 * 1.3
 
-            onPaint: {
-                const ctx = getContext("2d")
-                ctx.reset()
-                const cx = width / 2
-                const cy = height / 2
-                const r  = Math.min(width, height) / 2
-                if (r <= 0) return
-
-                const tickW         = r * 0.020
-                const len           = r - tickW * 2
-                const counterWeight = r * 0.15
-                const hw            = r * 0.007 * 1.3
-
-                ctx.save()
-                ctx.translate(cx, cy)
-                ctx.rotate(host._secondAngle * Math.PI / 180)
-
-                ctx.fillStyle = "#F6A029"
-                ctx.beginPath()
-                ctx.rect(-hw, -len, hw * 2, len + counterWeight)
-                ctx.fill()
-
-                ctx.restore()
+            Rectangle {
+                x: secondLayer.width / 2 - secondLayer.hw
+                y: secondLayer.height / 2 - secondLayer.len
+                width: secondLayer.hw * 2
+                height: secondLayer.len + secondLayer.counterWeight
+                color: "#F6A029"
+                antialiasing: true
+                transform: Rotation {
+                    origin.x: secondLayer.hw
+                    origin.y: secondLayer.len
+                    angle: host._secondAngle
+                }
             }
-
-            Connections {
-                target: host
-                function on_SecondAngleChanged() { secondCanvas.requestPaint() }
-            }
-            onWidthChanged:  requestPaint()
-            onHeightChanged: requestPaint()
         }
 
         // --- Center hinge dot (topmost) ---
-        Canvas {
-            id: hingeCanvas
-            anchors.fill: parent
+        Rectangle {
+            id: hingeDot
             z: 20
+            width: face.r * 0.070
+            height: width
+            radius: width / 2
+            anchors.centerIn: parent
+            color: "#F6A029"
             antialiasing: true
-            renderStrategy: Canvas.Immediate
-
-            onPaint: {
-                const ctx = getContext("2d")
-                ctx.reset()
-                const cx = width / 2
-                const cy = height / 2
-                const r  = Math.min(width, height) / 2
-                if (r <= 0) return
-
-                ctx.save()
-                ctx.translate(cx, cy)
-
-                ctx.beginPath()
-                ctx.arc(0, 0, r * 0.035, 0, 2 * Math.PI)
-                ctx.fillStyle = "#F6A029"
-                ctx.fill()
-
-                ctx.restore()
-            }
-
-            onWidthChanged:  requestPaint()
-            onHeightChanged: requestPaint()
         }
     }
 }
