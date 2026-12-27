@@ -15,7 +15,15 @@ def before(unit, marker, code):
 
 
 before('window', 'static void\nnautilus_window_init (NautilusWindow *window)',
-       '#include "sidebar-peek.h"\nvoid qi_toolbar_install (NautilusToolbar *, AdwToolbarView *);')
+       'void qi_toolbar_install (NautilusToolbar *, AdwToolbarView *);')
+before('window', 'static void\naction_toggle_sidebar (', '#include "sidebar-peek.h"')
+before('window', '    revealed = adw_overlay_split_view_get_show_sidebar (ADW_OVERLAY_SPLIT_VIEW (window->split_view));',
+       """    /* An explicit click pins a transient preview. */
+    QiSidebarPeek *peek = g_object_get_data (G_OBJECT (window->split_view), "qi-sidebar-peek");
+    if (peek && peek->preview) {
+        qi_peek_reset (peek);
+        return;
+    }""")
 marker = '    gtk_widget_init_template (GTK_WIDGET (window));'
 replace('window', marker, marker + '''
     qi_sidebar_peek (ADW_OVERLAY_SPLIT_VIEW (window->split_view));
@@ -214,8 +222,7 @@ qi_scroll_changed (GtkAdjustment *a, GtkWidget *base)
     if (!gtk_widget_get_mapped (base)) return;
     GtkWidget *window = GTK_WIDGET (gtk_widget_get_root (base));
     double distance = gtk_adjustment_get_value (a) - gtk_adjustment_get_lower (a);
-    gboolean underlay = gtk_widget_has_css_class (window, "qi-underlay");
-    if (distance > (underlay ? .5 : 57) &&
+    if (distance > .5 &&
         !gtk_widget_has_css_class (base, "qi-photos") &&
         !g_object_get_data (G_OBJECT (gtk_widget_get_display (base)), "qi-solid-gallery") &&
         !adw_style_manager_get_high_contrast (adw_style_manager_get_default ()))

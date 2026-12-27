@@ -211,8 +211,14 @@ qi_sync_toolbar (GtkRoot *root)
     }
     GtkWidget *bar = view ? g_object_get_data (G_OBJECT (view), "qi-bar") : NULL;
     gboolean gallery = bar && !g_strcmp0 (gtk_stack_get_visible_child_name (GTK_STACK (self->toolbar_switcher)), "pathbar");
-    if (gallery)
+    /* Photos already places its toolbar over the grid. Its native editors
+     * must occupy the same layer, even when the grid is at offset zero. */
+    if (bar)
         gtk_widget_remove_css_class (GTK_WIDGET (root), "qi-underlay");
+    if (bar && !gallery)
+        gtk_widget_add_css_class (GTK_WIDGET (root), "qi-gallery-editor");
+    else
+        gtk_widget_remove_css_class (GTK_WIDGET (root), "qi-gallery-editor");
     gtk_widget_set_visible (self->search_button_stack,
                             g_strcmp0 (gtk_stack_get_visible_child_name (GTK_STACK (self->toolbar_switcher)), "location") != 0);
     gtk_widget_set_visible (GTK_WIDGET (self), !gallery);
