@@ -86,14 +86,41 @@ WidgetBase {
         }
     }
 
-    // Group CalendarState.events (today..3d) into today / upcoming
+    // Opt-in extended lookahead ([7, 14, 30, 60] days) without changing existing widgets' 3d `CalendarState.events`.
+    readonly property var _lookaheadPresets: [7, 14, 30, 60]
+    readonly property int lookaheadDays: {
+        const idx = host.widgetData?.lgEventLookaheadDays ?? 2
+        return (idx >= 0 && idx < _lookaheadPresets.length) ? _lookaheadPresets[idx] : 30
+    }
+    function _requestExtended() {
+        if (typeof CalendarState !== "undefined" && CalendarState.fetchExtended)
+            CalendarState.fetchExtended(host.lookaheadDays)
+    }
+    onLookaheadDaysChanged: host._requestExtended()
+    Component.onCompleted: host._requestExtended()
+    Connections {
+        target: typeof CalendarState !== "undefined" ? CalendarState : null
+        function onAvailableChanged() { if (CalendarState.available) host._requestExtended() }
+    }
+
+    // Group CalendarState.extendedEvents (or fallback events) into today / this week / upcoming
     readonly property var eventRows: {
-        const list = (typeof CalendarState !== "undefined" && CalendarState.events) ? CalendarState.events : []
+        const ext = (typeof CalendarState !== "undefined" && CalendarState.extendedEvents) ? CalendarState.extendedEvents : []
+        const base = (typeof CalendarState !== "undefined" && CalendarState.events) ? CalendarState.events : []
+        const list = (ext && ext.length > 0) ? ext : base
         if (!list || list.length === 0) return []
-        const todayStr = Qt.formatDate(host.today, "yyyy-MM-dd")
-        const todayItems = [], laterItems = []
+        const todayStart = new Date(host.today.getFullYear(), host.today.getMonth(), host.today.getDate())
+        const dow = todayStart.getDay()
+        const daysToNextWeek = host.firstDow === 1 ? (dow === 0 ? 1 : (8 - dow)) : (dow === 0 ? 7 : (7 - dow))
+        const weekEnd = new Date(todayStart.getTime() + daysToNextWeek * 86400000)
+        const cutoff = new Date(todayStart.getTime() + host.lookaheadDays * 86400000)
+        const todayStr = Qt.formatDate(todayStart, "yyyy-MM-dd")
+        const todayItems = [], weekItems = [], laterItems = []
         for (let i = 0; i < list.length; i++) {
             const ev = list[i]
+            const parts = String(ev.day || "").split("-").map(Number)
+            const evDate = parts.length === 3 ? new Date(parts[0], parts[1] - 1, parts[2]) : null
+            if (evDate && (evDate < todayStart || evDate >= cutoff)) continue
             const row = {
                 isHeader: false,
                 title: ev.title || "",
@@ -101,12 +128,22 @@ WidgetBase {
                 pillColor: i % 3 === 0 ? "#4B9EFF" : (i % 3 === 1 ? "#FF9500" : "#34C759")
             }
             if (ev.day === todayStr) todayItems.push(row)
-            else { row.timeLabel = ev.day + (row.timeLabel ? " · " + row.timeLabel : ""); laterItems.push(row) }
+            else if (evDate && evDate < weekEnd) {
+                row.timeLabel = Qt.formatDate(evDate, "ddd d")
+                weekItems.push(row)
+            } else {
+                row.timeLabel = evDate ? Qt.formatDate(evDate, "MMM d") : ev.day
+                laterItems.push(row)
+            }
         }
         const out = []
         if (todayItems.length > 0) {
             out.push({ isHeader: true, title: I18n.tr("Events today") })
             for (const e of todayItems) out.push(e)
+        }
+        if (weekItems.length > 0) {
+            out.push({ isHeader: true, title: I18n.tr("This week") })
+            for (const e of weekItems) out.push(e)
         }
         if (laterItems.length > 0) {
             out.push({ isHeader: true, title: I18n.tr("Upcoming") })
@@ -116,10 +153,15 @@ WidgetBase {
     }
 
     readonly property bool isWide: host.width >= host.height * 1.65
-    readonly property real labelSize: Math.max(9, Math.round(host.height * 0.058))
-    readonly property real eventSize: Math.max(9, Math.round(host.height * 0.052))
+    readonly property bool autoFont: host.widgetData?.lgAutoFontSize !== false
+    readonly property real labelSize: autoFont
+        ? Math.max(9, Math.round(host.height * 0.058))
+        : (host.widgetData?.lgGridFontSize ?? 13)
+    readonly property real eventSize: autoFont
+        ? Math.max(9, Math.round(host.height * 0.052))
+        : (host.widgetData?.lgEventFontSize ?? 12)
     readonly property real eventHeaderSize: Math.round(host.eventSize * 1.12)
-    readonly property real wideGap: Math.round(host.height * 0.04)
+    readonly property real wideGap: autoFont ? Math.round(host.height * 0.04) : Math.round(host.labelSize * 0.69)
 
     LgLiquidGlass {
         id: glass
