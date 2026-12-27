@@ -126,9 +126,9 @@ EditorGroup{title:I18n.tr('Liquid Glass');visible:root.entry.type.startsWith('lg
  ConfigSlider{text:I18n.tr('Refraction thickness');from:0;to:80;decimals:0;valueSuffix:' px';value:root.entry.lgRefractThickness ?? 50;onMoved:v=>WidgetState.configure(WidgetState.editingZone,WidgetState.editingId,{lgRefractThickness:Math.round(v)})}
  ConfigSlider{text:I18n.tr('Index of refraction');from:1;to:2.5;decimals:2;value:root.entry.lgRefractIOR ?? 1.70;onMoved:v=>WidgetState.configure(WidgetState.editingZone,WidgetState.editingId,{lgRefractIOR:Math.round(v*100)/100})}
  ConfigSlider{text:I18n.tr('Refraction scale');from:0;to:150;decimals:0;value:root.entry.lgRefractScale ?? 90;onMoved:v=>WidgetState.configure(WidgetState.editingZone,WidgetState.editingId,{lgRefractScale:Math.round(v)})}
- ConfigSlider{text:I18n.tr('Tint opacity');from:0;to:100;decimals:0;valueSuffix:'%';value:root.entry.lgTintAlpha ?? 4;onMoved:v=>WidgetState.configure(WidgetState.editingZone,WidgetState.editingId,{lgTintAlpha:Math.round(v)})}
+ ConfigSlider{text:I18n.tr('Tint opacity');from:0;to:100;decimals:0;valueSuffix:'%';value:root.entry.lgTintAlpha ?? 5;onMoved:v=>WidgetState.configure(WidgetState.editingZone,WidgetState.editingId,{lgTintAlpha:Math.round(v)})}
  ConfigSlider{text:I18n.tr('Chromatic fringe');from:0;to:100;decimals:0;valueSuffix:'%';value:root.entry.lgChromaStrength ?? 30;onMoved:v=>WidgetState.configure(WidgetState.editingZone,WidgetState.editingId,{lgChromaStrength:Math.round(v)})}
- ConfigSlider{text:I18n.tr('Specular strength');from:0;to:100;decimals:0;valueSuffix:'%';value:root.entry.lgSpecStrength ?? 100;onMoved:v=>WidgetState.configure(WidgetState.editingZone,WidgetState.editingId,{lgSpecStrength:Math.round(v)})}
+ ConfigSlider{text:I18n.tr('Specular strength');from:0;to:100;decimals:0;valueSuffix:'%';value:root.entry.lgSpecStrength ?? 85;onMoved:v=>WidgetState.configure(WidgetState.editingZone,WidgetState.editingId,{lgSpecStrength:Math.round(v)})}
  ConfigSlider{text:I18n.tr('Blur radius');from:0;to:64;decimals:0;valueSuffix:' px';value:root.entry.lgBlurRadius ?? 2;onMoved:v=>WidgetState.configure(WidgetState.editingZone,WidgetState.editingId,{lgBlurRadius:Math.round(v)})}
  RowLayout{Layout.fillWidth:true;Layout.minimumHeight:40
   Text{text:I18n.tr('Blur algorithm');color:Theme.textPrimary;Layout.fillWidth:true}

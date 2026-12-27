@@ -102,9 +102,9 @@ WidgetBase {
         refractIOR: host.widgetData?.lgRefractIOR ?? 1.70
         refractScale: host.widgetData?.lgRefractScale ?? 90
         tint: host.glassTint
-        tintAlpha: (host.widgetData?.lgTintAlpha ?? 4) / 100
+        tintAlpha: (host.widgetData?.lgTintAlpha ?? 5) / 100
         chromaStrength: (host.widgetData?.lgChromaStrength ?? 30) / 100
-        specStrength: (host.widgetData?.lgSpecStrength ?? 100) / 100
+        specStrength: (host.widgetData?.lgSpecStrength ?? 85) / 100
         blurRadius: host.widgetData?.lgBlurRadius ?? 2
         blurAlgorithm: host.widgetData?.lgBlurAlgorithm ?? 0
         realtimeRefraction: !!host.widgetData?.lgRealtimeRefraction

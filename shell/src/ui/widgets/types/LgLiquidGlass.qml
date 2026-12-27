@@ -21,7 +21,7 @@ Item {
     property real refractIOR: 1.70
     property real refractScale: 90
     property color tint: "#000000"
-    property real tintAlpha: 0.04
+    property real tintAlpha: 0.05
     property real chromaStrength: 0.30
 
     // Blur spread in widget pixels; 0 = disabled.
@@ -31,7 +31,7 @@ Item {
 
     // Border specular (cursor-following primary + antipodal secondary).
     property bool specEnabled: true
-    property real specStrength: 1.00
+    property real specStrength: 0.85
 
     // Continuous wallpaper sampling (automatically enabled for animated wallpapers).
     property bool realtimeRefraction: false
