@@ -92,7 +92,12 @@ def main():
      assert all(len(group)==1 for group in buttons),buttons
      lens=bounds(text,'Gtk(?:Toggle)?Button','action=slot.search-visible mapped=1')
      assert len(lens)==1 and lens[0][2:]==[36,36],lens
-     return bounds(text,'NautilusHistoryControls','.quickintosh-glass-navigation mapped=1'),buttons,lens
+     # GTK's fallback decoration layout adds a close button at the right
+     # of the native search header. Check the lens against its usable edge.
+     end=bounds(text,'GtkWindowControls','.end mapped=1')
+     edge=end[0][0] if end else bounds(text,'NautilusWindow')[0][2]
+     assert edge-sum(lens[0][::2])==(14 if end else 6),(edge,lens)
+     return bounds(text,'NautilusHistoryControls','.quickintosh-glass-navigation mapped=1'),buttons
     assert history_layout(empty)==history_layout(search),(history_layout(empty),history_layout(search))
     nav=bounds(search,'NautilusHistoryControls','.quickintosh-glass-navigation mapped=1')
     assert len(nav)==1 and nav[0][2:]==[74,36],nav
