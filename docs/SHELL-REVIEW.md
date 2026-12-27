@@ -804,3 +804,38 @@ A auditoria recalculou o SHA-256 de cada PNG das referências protegidas e dos r
 O gerador das páginas em inglês, português e espanhol passou a preservar os créditos de código do README principal. A regeneração não gerou diferenças adicionais. Os 15 testes de documentação, imagens e avisos passaram, inclusive a conferência dos arquivos de licença no pacote. A verificação dos caminhos locais não encontrou arquivos ausentes nas quatro páginas.
 
 No mesmo pacote, passaram 309 testes integrados em ambiente isolado e 18 cenários de conversa com provedores simulados. O SHA-256 das transcrições coincide com o de `tests/fixtures/ai-conversation.json` (`de0559a6c064bee25461a7cbfb487f13ff62315ad775e31bb3273083f1a4e28d`).
+
+### Leitura de atalhos da área de trabalho
+
+A referência é o commit `1bf3f30c`. Antes da alteração, arquivamos o serviço
+`DesktopFiles.qml` (SHA-256 `c062eef5b6e6f398e6458f8423f3a5d1e3f6028d1fd720c025e7c9bd8f3e6010`)
+e as capturas de `LauncherReview` (SHA-256 do manifesto
+`3b00c7020ea9f4388502d1e87adb943b5c122411798e966c03020d0f6dcf5e46`).
+
+A leitura agora para no primeiro campo `Icon=` e dispensa a execução de
+`sed` e `head` para cada arquivo. Pares separados por NUL preservam nomes com
+tabulações ou quebras de linha. Se outra atualização for solicitada durante
+a leitura, o temporizador tenta novamente.
+
+Medições locais com uma leitura de aquecimento e mediana de sete execuções
+de cada comando em diretório temporário, incluindo a inicialização do shell.
+Cada arquivo tinha quatro linhas, com `Icon=` na terceira. Os tempos cobrem
+apenas a coleta, sem o temporizador de 300 ms, o QML ou a renderização.
+
+| Atalhos | Antes | Depois |
+| ---: | ---: | ---: |
+| 0 | 2,31 ms | 2,45 ms |
+| 1 | 4,28 ms | 2,34 ms |
+| 100 | 239,39 ms | 8,68 ms |
+
+No pacote Arch, as 40 capturas do atalho selecionado em movimento coincidiram
+pixel a pixel com a referência. A cena usa o componente real `DesktopIcon`
+nos temas claro e escuro, escalas de 100%, 125%, 150% e 200% e instantes de
+0%, 25%, 50%, 75% e 100% da animação de 220 ms. A comparação começa após o
+carregamento da imagem e não mede a latência até sua primeira exibição.
+
+Passaram 17 testes da área de trabalho, incluindo 30 idas e voltas ao espaço
+especial no compositor privado. Os testes de arquivos usaram Python com Gio.
+A instalação limpa, a atualização e a desinstalação em diretórios temporários
+preservaram as preferências. Os 44 shaders permaneceram idênticos em bytes.
+Mantivemos os créditos pelas adaptações de Lickintosh e MacShell.

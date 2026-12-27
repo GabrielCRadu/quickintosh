@@ -52,6 +52,7 @@ SCENES = {
     'CalendarAndDepsReview': ('intro', 'busy', 'error', 'groups', 'unsupported', 'ready', 'current',
                               'cancelled', 'failed', 'remaining', 'done', *(f'run-{t}' for t in range(0, 101, 25))),
     'DateWidgetsReview': tuple(f'{mode}-{t}' for mode in ('tick', 'midnight', 'events') for t in range(0, 101, 25)),
+    'LauncherReview': tuple(str(t) for t in range(0, 101, 25)),
     'AlbumPaletteReview': tuple(f'{phase}-{t}' for phase in ('load', 'replace', 'clear') for t in range(0, 101, 25)),
     'PlayerWidgetReview': ('idle-0', *(f'{mode}-{t}' for mode in ('play', 'captions', 'return') for t in range(0, 101, 25)), 'seek-0'),
     'TrackHeaderReview': tuple(f'{mode}-{t}' for mode in ('title', 'expand', 'artist', 'collapse') for t in range(0, 101, 25)),
@@ -99,7 +100,7 @@ def capture(source, output, scale, plugins, scene, steps):
         subprocess.run(['ffmpeg', '-nostdin', '-loglevel', 'error', '-f', 'lavfi', '-i',
                         'color=c=0x2080ee:s=320x180:r=24:d=2', '-an', '-c:v', 'mpeg4',
                         str(output / 'preview clip.mp4')], check=True, timeout=10)
-    for theme in (('light', 'dark') if scene in ('HistoryReview', 'ListReview', 'MeterReview', 'OsdReview', 'CalendarAndDepsReview', 'ThemeReview', 'WifiDialogsReview', 'WifiReview', 'InstallerWindowReview', 'ForecastSymbolsReview', 'RimReview', 'DateWidgetsReview', 'AlbumPaletteReview', 'PlayerWidgetReview', 'TrackHeaderReview', 'CachedCueReview', 'CueReview', 'LockGlassReview', 'LockShadeReview', 'MediaBackdropReview', 'PlacementReview', 'WeatherReview', 'MediaButtonsReview', 'WidgetSymbolsReview', 'PlaybackReview', 'AlbumReview', 'TransportReview', 'GlassReview', 'DashboardReview', 'CommandReview', 'ActionReview', 'ChatReview', 'InstallerReview', 'BackdropReview', 'MenuReview', 'EditorReview', 'TitleReview', 'GlowReview') else ('both',)):
+    for theme in (('light', 'dark') if scene in ('LauncherReview', 'HistoryReview', 'ListReview', 'MeterReview', 'OsdReview', 'CalendarAndDepsReview', 'ThemeReview', 'WifiDialogsReview', 'WifiReview', 'InstallerWindowReview', 'ForecastSymbolsReview', 'RimReview', 'DateWidgetsReview', 'AlbumPaletteReview', 'PlayerWidgetReview', 'TrackHeaderReview', 'CachedCueReview', 'CueReview', 'LockGlassReview', 'LockShadeReview', 'MediaBackdropReview', 'PlacementReview', 'WeatherReview', 'MediaButtonsReview', 'WidgetSymbolsReview', 'PlaybackReview', 'AlbumReview', 'TransportReview', 'GlassReview', 'DashboardReview', 'CommandReview', 'ActionReview', 'ChatReview', 'InstallerReview', 'BackdropReview', 'MenuReview', 'EditorReview', 'TitleReview', 'GlowReview') else ('both',)):
         render(source, output, scale, plugins, scene, theme)
     check_frames(output, scale, scene, steps)
 
@@ -222,6 +223,11 @@ def render(source, output, scale, plugins, scene, theme):
     with tempfile.TemporaryDirectory(prefix='qi-clock-review-') as home:
         app = Path(home) / 'app'
         app.mkdir()
+        if scene == 'LauncherReview':
+            desktop = Path(home) / 'Desktop'
+            desktop.mkdir()
+            icon = source / 'assets/pngs/launchpad.png'
+            (desktop / 'QI Launch.desktop').write_text(f'[Desktop Entry]\nIcon={icon}\nIcon=ignored\n')
         if scene == 'CachedCueReview':
             cache = Path(home) / '.cache/quickintosh/lyrics'
             cache.mkdir(parents=True)

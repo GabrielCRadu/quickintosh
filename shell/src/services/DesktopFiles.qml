@@ -160,23 +160,23 @@ Singleton {
     Timer {
         id: launcherDebounce
         interval: 300
-        onTriggered: launcherScan.running = true
+        onTriggered: {
+            if (launcherScan.running) restart()
+            else launcherScan.running = true
+        }
     }
 
     Process {
         id: launcherScan
         running: true
-        command: ["sh", "-c",
-            'for f in "$1"/*.desktop "$1"/.[!.]*.desktop; do [ -f "$f" ] || continue; ' +
-            'printf "%s\\t%s\\n" "${f##*/}" "$(sed -n "s/^Icon=//p" "$f" | head -n 1)"; done',
-            "sh", root.dir]
+        command: ["sh", Quickshell.shellDir + "/desktop-files/launchers.sh", root.dir]
         stdout: StdioCollector {
             onStreamFinished: {
-                var icons = {}
-                var lines = text.split("\n")
-                for (var i = 0; i < lines.length; i++) {
-                    var parts = lines[i].split("\t")
-                    if (parts.length >= 2 && parts[1].trim() !== "") icons[parts[0]] = parts[1].trim()
+                const icons = {}
+                const fields = text.split("\u0000")
+                for (let i = 0; i + 1 < fields.length; i += 2) {
+                    const icon = fields[i + 1].trim()
+                    if (icon) icons[fields[i]] = icon
                 }
                 root.launcherIcons = icons
             }
