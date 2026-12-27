@@ -46,7 +46,9 @@ WidgetBase {
     readonly property int minute: now.getMinutes()
     readonly property string dayName: Qt.formatDate(now, "d  dddd")
 
-    onSimulatedDateChanged: host.now = host.simulatedDate !== null ? host.simulatedDate : new Date()
+    onSimulatedDateChanged: { host.now = host.simulatedDate !== null ? host.simulatedDate : new Date(); textGlass.refreshMask() }
+    onGlyphFontNameChanged: textGlass.refreshMask()
+    onNowChanged: textGlass.refreshMask()
 
     Timer {
         interval: 1000

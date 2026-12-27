@@ -109,10 +109,36 @@ Item {
     readonly property vector2d _texel: Qt.vector2d(1.0 / _widgetW, 1.0 / _widgetH)
     readonly property vector2d _sizePx: Qt.vector2d(_widgetW, _widgetH)
 
-    // --- Glyph mask -> Gaussian coverage ramp -> SDF + normal ---
+    // --- Glyph mask -> Gaussian coverage ramp -> SDF + normal (event-driven, NOT 60 FPS!) ---
+    function refreshMask() {
+        maskBurst.restart()
+    }
+    property bool _maskLive: true
+    Timer {
+        id: maskBurst
+        interval: 220
+        running: true
+        onTriggered: glass._maskLive = false
+    }
+    onWidthChanged: { glass._maskLive = true; maskBurst.restart() }
+    onHeightChanged: { glass._maskLive = true; maskBurst.restart() }
+    onRefractThicknessChanged: { glass._maskLive = true; maskBurst.restart() }
+    onMaskSourceChanged: { glass._maskLive = true; maskBurst.restart() }
+    // Refresh once per minute for clock glyph changes (or caller can call refreshMask())
+    Timer {
+        interval: 1000
+        repeat: true
+        running: glass.visible && !glass.solidMode
+        property int _lastMin: -1
+        onTriggered: {
+            const m = new Date().getMinutes()
+            if (m !== _lastMin) { _lastMin = m; glass._maskLive = true; maskBurst.restart() }
+        }
+    }
+
     ShaderEffectSource {
         id: maskSrc; anchors.fill: parent; opacity: 0
-        sourceItem: glass.maskSource; live: true; hideSource: false; smooth: true
+        sourceItem: glass.maskSource; live: glass._maskLive; hideSource: false; smooth: true
         textureSize: Qt.size(Math.round(glass._widgetW), Math.round(glass._widgetH))
     }
     ShaderEffect {
@@ -124,7 +150,7 @@ Item {
     }
     ShaderEffectSource {
         id: maskBlurHTex; anchors.fill: parent; opacity: 0
-        sourceItem: maskBlurH; live: true; hideSource: true; smooth: true
+        sourceItem: maskBlurH; live: glass._maskLive; hideSource: true; smooth: true
         textureSize: Qt.size(Math.round(glass._widgetW), Math.round(glass._widgetH))
     }
     ShaderEffect {
@@ -136,7 +162,7 @@ Item {
     }
     ShaderEffectSource {
         id: maskBlurTex; anchors.fill: parent; opacity: 0
-        sourceItem: maskBlurV; live: true; hideSource: true; smooth: true
+        sourceItem: maskBlurV; live: glass._maskLive; hideSource: true; smooth: true
         textureSize: Qt.size(Math.round(glass._widgetW), Math.round(glass._widgetH))
     }
     ShaderEffect {
@@ -152,11 +178,11 @@ Item {
     }
     ShaderEffectSource {
         id: sdfTexSrc; anchors.fill: parent; opacity: 0
-        sourceItem: sdfPass; live: true; hideSource: true; smooth: true
+        sourceItem: sdfPass; live: glass._maskLive; hideSource: true; smooth: true
         textureSize: Qt.size(Math.round(glass._widgetW), Math.round(glass._widgetH))
     }
 
-    // --- Wallpaper capture & optional Dual Kawase blur ---
+    // --- Wallpaper capture & optional Dual Kawase (0) / Gaussian (1) blur ---
     ShaderEffectSource {
         id: wallpaperTex; anchors.fill: parent; opacity: 0
         sourceItem: (glass.solidMode || glass._directSource) ? null : glass.wallpaperItem
@@ -194,7 +220,7 @@ Item {
     }
     ShaderEffectSource {
         id: down1Tex; anchors.fill: parent; opacity: 0
-        sourceItem: glass._blurActive ? down1 : null
+        sourceItem: glass._blurActive && glass.blurAlgorithm === 0 ? down1 : null
         live: glass._chainLive; hideSource: true; smooth: true
         textureSize: Qt.size(Math.max(1, Math.round(glass._widgetW / 2)), Math.max(1, Math.round(glass._widgetH / 2)))
     }
@@ -206,9 +232,52 @@ Item {
     }
     ShaderEffectSource {
         id: up1Tex; anchors.fill: parent; opacity: 0
-        sourceItem: glass._blurActive ? up1 : null
+        sourceItem: glass._blurActive && glass.blurAlgorithm === 0 ? up1 : null
         live: glass._chainLive; hideSource: true; smooth: true
         textureSize: Qt.size(Math.round(glass._widgetW), Math.round(glass._widgetH))
+    }
+
+    // Gaussian quality blur (blurAlgorithm === 1)
+    readonly property size _gaussHalfSize: Qt.size(
+        Math.max(1, Math.round(glass._widgetW / 2)),
+        Math.max(1, Math.round(glass._widgetH / 2)))
+    ShaderEffect {
+        id: gaussianDown; anchors.fill: parent; visible: false
+        fragmentShader: Qt.resolvedUrl(glass._resolvedShaderDir + "kawase_down.frag.qsb")
+        property variant source: cropTex
+        property vector2d halfpixel: Qt.vector2d(0.5 / glass._widgetW, 0.5 / glass._widgetH)
+    }
+    ShaderEffectSource {
+        id: gaussianDownTex; anchors.fill: parent; opacity: 0
+        sourceItem: glass._blurActive && glass.blurAlgorithm === 1 ? gaussianDown : null
+        live: glass._chainLive; hideSource: true; smooth: true
+        textureSize: glass._gaussHalfSize
+    }
+    ShaderEffect {
+        id: gaussianH; anchors.fill: parent; visible: false
+        fragmentShader: Qt.resolvedUrl(glass._resolvedShaderDir + "blur_h.frag.qsb")
+        property variant source: gaussianDownTex
+        property real radiusPx: glass.blurRadius * 0.5
+        property vector2d sourceSizePx: Qt.vector2d(glass._gaussHalfSize.width, glass._gaussHalfSize.height)
+    }
+    ShaderEffectSource {
+        id: gaussianHTex; anchors.fill: parent; opacity: 0
+        sourceItem: glass._blurActive && glass.blurAlgorithm === 1 ? gaussianH : null
+        live: glass._chainLive; hideSource: true; smooth: true
+        textureSize: glass._gaussHalfSize
+    }
+    ShaderEffect {
+        id: gaussianV; anchors.fill: parent; visible: false
+        fragmentShader: Qt.resolvedUrl(glass._resolvedShaderDir + "blur_v.frag.qsb")
+        property variant source: gaussianHTex
+        property real radiusPx: glass.blurRadius * 0.5
+        property vector2d sourceSizePx: Qt.vector2d(glass._gaussHalfSize.width, glass._gaussHalfSize.height)
+    }
+    ShaderEffectSource {
+        id: gaussianVTex; anchors.fill: parent; opacity: 0
+        sourceItem: glass._blurActive && glass.blurAlgorithm === 1 ? gaussianV : null
+        live: glass._chainLive; hideSource: true; smooth: true
+        textureSize: glass._gaussHalfSize
     }
 
     readonly property bool _fallback: !glass.solidMode && (!glass.active || glassShader.status === ShaderEffect.Error)
@@ -219,7 +288,9 @@ Item {
         visible: true
         fragmentShader: Qt.resolvedUrl(glass._resolvedShaderDir + "liquidglasstext.frag.qsb")
 
-        property variant backdrop: glass._blurActive ? up1Tex : glass._effectiveWallpaperTex
+        property variant backdrop: glass._blurActive
+            ? (glass.blurAlgorithm === 1 ? gaussianVTex : up1Tex)
+            : glass._effectiveWallpaperTex
         property variant sdfTex: sdfTexSrc
         property variant maskTex: maskSrc
         property size size: Qt.size(glass._widgetW, glass._widgetH)
