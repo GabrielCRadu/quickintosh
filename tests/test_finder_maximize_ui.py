@@ -87,6 +87,13 @@ def main():
             if args.contour:
                 assert ctl('plugin', 'load', str(args.contour.resolve())).strip() == 'ok'
                 wait(lambda: 'quickintosh-maximize-contour' in ctl('plugins', 'list'), 'windowed zoom plugin')
+                frames = args.contour.absolute().parents[2]/'window-frames/lib/quickintosh-terminal.so'
+                if os.environ.get('QUICKINTOSH_TEST_BUNDLE'):
+                    frames = Path(os.environ['QUICKINTOSH_TEST_BUNDLE'])/'window-frames/lib/quickintosh-terminal.so'
+                if frames.exists():
+                    assert ctl('plugin', 'load', str(frames.resolve())).strip() == 'ok'
+                    policy = json.dumps(str(ROOT/'modules/hyprland-lua/macos-windows.lua'))
+                    assert ctl('eval', f'dofile({policy}).install(hl,nil,nil,nil,true)').strip() == 'ok'
             panel = root/'panel.qml'
             panel.write_text('import Quickshell; import Quickshell.Wayland; ShellRoot {'
                              'PanelWindow { anchors {top:true;left:true;right:true} implicitHeight:32;'

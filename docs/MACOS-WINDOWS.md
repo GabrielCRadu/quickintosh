@@ -4,6 +4,12 @@ O Quickintosh usa **macOS** como política inicial em workspaces comuns sem uma 
 
 Em **Ajustes → Janelas e efeitos → Window Management**, escolha macOS, Dwindle, Canvas ou Scrolling. O atalho de alternar layout percorre esses quatro modos. A escolha é persistida por workspace. Outros shells mantêm os três modos anteriores.
 
+## Botão verde
+
+O botão verde e o duplo clique habilitado na barra usam o modo da área de trabalho da janela. No Dwindle, a única janela encaixada passa a flutuar. Outro clique devolve a janela ao encaixe se a área continuar sem outra janela encaixada. Quando há uma divisão, o botão amplia a janela e depois restaura a divisão. O Scrolling preserva a coluna. No macOS e no Canvas, a janela volta à posição flutuante anterior, inclusive fora da área visível do Canvas.
+
+O tamanho e a posição ficam na memória até fechar a janela. Na primeira vez, a janela flutuante fica centralizada com 76% da largura e 78% da altura úteis, até 1100 × 780 pixels lógicos. Ao trocar de monitor, a janela é ajustada à área útil de destino.
+
 ## Comportamento implementado
 
 - Janelas comuns abrem flutuantes, sem reorganizar automaticamente as outras janelas. O foco acompanha o clique; passar o ponteiro sobre outra janela não troca o foco no modo macOS.

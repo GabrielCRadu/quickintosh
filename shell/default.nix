@@ -7,6 +7,11 @@ pkgs.stdenvNoCC.mkDerivation {
   src = ./.;
   nativeBuildInputs = [ pkgs.qt6.qtshadertools pkgs.librsvg ];
   dontWrapQtApps = true;
+  # The checkout shares this Lua file with the Hyprland entry point.
+  postPatch = ''
+    rm src/minimize.lua
+    cp ${../modules/hyprland-lua/macos-windows.lua} src/minimize.lua
+  '';
   dontBuild = true;
   dontFixup = true; # QML and assets only; helper shebangs are patched explicitly.
   values = builtins.toJSON {

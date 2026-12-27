@@ -52,4 +52,11 @@ handlers['window.active'](nil)
 assert(saved.quickintosh['focus-size'].width==780 and saved.quickintosh['focus-size'].height==540)
 local path=os.tmpname();module.write(path,{['class.with.spaces']=true,['org.gnome.Nautilus']={width=900,height=620}})
 assert(module.read(path)['class.with.spaces']);assert(module.read(path)['org.gnome.Nautilus'].width==900);os.remove(path)
-print('Floating memory: learn, restore size, reset, dialog/canvas exclusion, profile isolation and disk roundtrip passed')
+local temporary=window('10','temporary',false)
+api._quickintoshWM={detached={['10']='1'}}
+local before=writes
+temporary.floating=true; controller.changed(temporary)
+controller.rememberSize(temporary)
+temporary.floating=false; controller.changed(temporary)
+assert(writes==before, 'Green button must not change floating defaults')
+print('PASS floating memory and temporary detach')

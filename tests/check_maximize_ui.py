@@ -110,12 +110,12 @@ class Window:
 
     def drag(self):
         """Pull a maximized window off the top by the right end of its header."""
-        self.pointer('at 1440 10', 'down', *(f'at {1440 - 20 * n} {10 + 40 * n}' for n in range(1, 11)), 'up')
+        self.pointer('at 1440 10', 'down', *(f'at {1440 - 20 * n} {10 + 28 * n}' for n in range(1, 11)), 'up')
         x, y, w, h = eventually(lambda: self.client()['fullscreen'] == 0 and self.box(), 'restored by the drag')
         time.sleep(.3)
         x, y, w, h = self.box()
         # The pointer still holds the header at the same share of its width.
-        assert abs((1240 - x) / w - .75) < .06 and 0 <= 410 - y < 90, (self.title, 'the window left the pointer', self.box())
+        assert abs((1240 - x) / w - .75) < .06 and 0 <= 290 - y < 90, (self.title, 'the window left the pointer', self.box())
         assert x >= 0 and y >= 0, (self.title, 'its button is outside the screen', self.box())
         return self.box()
 
@@ -200,6 +200,10 @@ def check(platform, pointer):
         lua("hl._quickintoshWM.select('tiled')")
         eventually(lambda: not window.client()['floating'], 'tiled')
         window.zoom()
+        eventually(lambda: window.client()['floating'] and window.client()['fullscreen'] == 0, 'detach single tile')
+        window.zoom()
+        eventually(lambda: not window.client()['floating'], 'return to layout')
+        lua('hl.dispatch(hl.dsp.window.fullscreen({mode="maximized",action="set",window="address:%s"}))' % window.client()['address'])
         eventually(lambda: window.client()['fullscreen'] == 1, 'maximized tile')
         lua("hl._quickintoshWM.select('macos')")
         window.expect(window.screen, 'still maximized in the macOS mode')

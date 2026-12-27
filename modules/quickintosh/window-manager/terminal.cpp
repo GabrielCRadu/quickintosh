@@ -17,6 +17,8 @@
 #include <hyprland/src/layout/LayoutManager.hpp>
 #include <hyprland/src/layout/supplementary/DragController.hpp>
 #include <hyprland/src/layout/space/Space.hpp>
+#include <hyprland/src/layout/algorithm/Algorithm.hpp>
+#include <hyprland/src/layout/supplementary/WorkspaceAlgoMatcher.hpp>
 #include <hyprland/src/layout/target/WindowTarget.hpp>
 #include <hyprland/src/managers/fullscreen/FullscreenController.hpp>
 #include <hyprland/src/managers/input/InputManager.hpp>
@@ -214,7 +216,7 @@ class Title final : public IHyprWindowDecoration {
     }
     void paint(PHLWINDOW w, int width, int height, double scale, double opacity) {
         const bool active = Desktop::focusState()->isWindowActive(w);
-        const bool zoomed = mode(w)==Fullscreen::FSMODE_MAXIMIZED;
+        const bool zoomed = mode(w)==Fullscreen::FSMODE_MAXIMIZED || (hover>=0 && singleTile(w));
         const auto& title = w->metadata().title();
         const std::string app(w->metadata().appID());
         const auto name=app=="kitty" ? "Kitty" : app.substr(app.rfind('.')+1);
@@ -386,7 +388,20 @@ class Title final : public IHyprWindowDecoration {
         }
         return true;
     }
-    static void zoom(PHLWINDOW w) {
+    static bool singleTile(PHLWINDOW w) {
+        if (w->isFloating() || !w->m_workspace || !w->m_workspace->space()) return false;
+        const auto& algo=w->m_workspace->space()->algorithm();
+        return algo && algo->tiledAlgo() &&
+            Layout::Supplementary::algoMatcher()->getNameForTiledAlgo(algo->tiledAlgo().get())=="dwindle" &&
+            w->m_workspace->getWindowCount(true)==1;
+    }
+    void zoom(PHLWINDOW w) {
+        if (!resizable(w)) return;
+        // Dispatch in-process to the same policy as native window controls.
+        // A standalone compositor can run this decoration without Quickintosh.
+        auto script=std::format("assert(hl._quickintoshWM and hl._quickintoshWM.zoom)('0x{:x}',false,{})",
+                                reinterpret_cast<uintptr_t>(w.get()),automatic ? config.height : APP_HEIGHT);
+        if (HyprlandAPI::invokeHyprctlCommand("eval",script)=="ok") return;
         const auto goal=mode(w)==Fullscreen::FSMODE_MAXIMIZED ? Fullscreen::FSMODE_NONE : Fullscreen::FSMODE_MAXIMIZED;
         Fullscreen::controller()->setFullscreenMode(w,goal,goal);
     }

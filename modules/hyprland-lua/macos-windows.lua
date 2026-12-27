@@ -1,8 +1,24 @@
 -- Floating desktop policy and reversible, compositor-owned minimize state.
 local M={}
 function M.install(hl, modeFor, applyMode, stateDirectory, managed)
-    local wm=hl._quickintoshWM or {minimized={}}
-    hl._quickintoshWM=wm
+    local upgrading=managed and hl._quickintoshWM
+    if managed then
+        modeFor=function(ws)
+            if ws.tiled_layout=='scrolling' then return 'scrolling' end
+            local key=ws.special and ws.name or tostring(ws.id)
+            if not key or key:find('/',1,true) then return 'tiled' end
+            local file=io.open(os.getenv('HOME')..'/.local/state/infinite-desktop/state-'..key,'r')
+            if not file then
+                if upgrading and upgrading.mode and ws==hl.get_active_workspace() then return upgrading.mode() end
+                return 'tiled'
+            end
+            local mode=file:read('*l');file:close()
+            return (mode=='canvas' or mode=='macos' or mode=='scrolling') and mode or 'tiled'
+        end
+    end
+    -- A running compositor keeps its original mode, minimize and focus callbacks.
+    local wm=upgrading and {} or hl._quickintoshWM or {minimized={}}
+    if not upgrading then hl._quickintoshWM=wm end
     local function selector(w)return 'address:'..w.address end
     local function window(address)for _,w in ipairs(hl.get_windows())do if w.address==address then return w end end end
     local function normal(w)return w and w.workspace and not w.workspace.special end
@@ -165,45 +181,94 @@ function M.install(hl, modeFor, applyMode, stateDirectory, managed)
         raise(w)
         return true
     end
+    -- Floating frames survive retiling, but never outlive their window.
     wm.zoomFrames=wm.zoomFrames or {}
-    local function restoreFloating(w)
-        local saved=wm.zoomFrames[w.address]
-        wm.zoomFrames[w.address]=nil
+    wm.detached=wm.detached or {}
+    wm.zoomPending=wm.zoomPending or {}
+    local function remember(w)
+        if not (w.floating and w.at and w.size and w.monitor) then return end
+        wm.zoomFrames[w.address]={x=w.at.x,y=w.at.y,width=w.size.x,height=w.size.y,monitor=w.monitor.name}
+    end
+    local function place(w,bar,canvas)
         local mon=w.monitor
-        local floating=w.floating
-        maximize(w,false)
-        -- Maximized by its own button or a drag: Hyprland knows the frame it had.
-        if floating and not saved then return end
-        local target=selector(w)
-        hl.dispatch(hl.dsp.window.float({action='enable',window=target}))
         if not mon then return end
+        local saved=wm.zoomFrames[w.address]
         local same=saved and saved.monitor==mon.name
         local r=mon.reserved or {}
-        local left,top=mon.x+(r.left or 0),mon.y+(r.top or 0)
-        local width=math.floor(mon.width/(mon.scale or 1))-(r.left or 0)-(r.right or 0)
-        local height=math.floor(mon.height/(mon.scale or 1))-(r.top or 0)-(r.bottom or 0)
-        local sx=same and saved.width or math.min(width,saved and saved.width or math.min(1100,math.floor(width*.76)))
-        local sy=same and saved.height or math.min(height,saved and saved.height or math.min(780,math.floor(height*.78)))
+        local left,top=mon.x+(r.left or 0),mon.y+(r.top or 0)+bar
+        local width,height=mon.width,mon.height
+        if (mon.transform or 0)%2==1 then width,height=height,width end
+        width=math.max(1,math.floor(width/(mon.scale or 1))-(r.left or 0)-(r.right or 0))
+        height=math.max(1,math.floor(height/(mon.scale or 1))-(r.top or 0)-(r.bottom or 0)-bar)
+        local sx=saved and saved.width or math.min(1100,math.floor(width*.76))
+        local sy=saved and saved.height or math.min(780,math.floor(height*.78))
+        if not (canvas and same) then sx,sy=math.min(width,sx),math.min(height,sy) end
+        local target=selector(w)
+        hl.dispatch(hl.dsp.window.resize({x=sx,y=sy,window=target}))
+        -- Use the actual constrained client dimensions, including application minima.
+        sx,sy=w.size.x,w.size.y
         local x=same and saved.x or left+(width-sx)/2
         local y=same and saved.y or top+(height-sy)/2
-        hl.dispatch(hl.dsp.window.resize({x=sx,y=sy,window=target}))
-        -- On another screen it has to fit; on its own it returns to where it was left.
-        if not same then
+        if not (canvas and same) then
             x,y=math.max(left,math.min(x,left+width-sx)),math.max(top,math.min(y,top+height-sy))
         end
         hl.dispatch(hl.dsp.window.move({x=math.floor(x),y=math.floor(y),window=target}))
     end
-    function wm.zoom(address,fullscreen)
-        local w=window(address);if not w then return end
+    local function otherTile(w)
+        for _,other in ipairs(hl.get_workspace_windows(w.workspace)) do
+            if other.address~=w.address and other.mapped~=false and not other.floating and not other.hidden then return true end
+        end
+        return false
+    end
+    function wm.zoom(address,fullscreen,bar)
+        local w=window(address)
+        if not w or not w.workspace or w.mapped==false or w.hidden then return end
         if fullscreen then
             hl.dispatch(hl.dsp.window.fullscreen({mode='full',action='toggle',window=selector(w)}))
-        else
-            if w.fullscreen~=0 then return restoreFloating(w) end
-            if w.floating and w.at and w.size and w.monitor then
-                wm.zoomFrames[address]={x=w.at.x,y=w.at.y,width=w.size.x,height=w.size.y,monitor=w.monitor.name}
-            end
-            maximize(w,true)
+            return
         end
+        if w.fullscreen==2 then return end
+        local mode=modeFor(w.workspace)
+        bar=bar or 0
+        if w.fullscreen~=0 then
+            -- Never detach a maximized tile. Hyprland owns its split or column.
+            local floating=w.floating
+            local saved=wm.zoomFrames[address]
+            local pending=wm.zoomPending[address] or (saved and w.monitor and saved.monitor~=w.monitor.name)
+            maximize(w,false)
+            wm.zoomPending[address]=nil
+            if floating and pending then place(w,bar,mode=='canvas')
+            elseif not floating and mode=='macos' then
+                hl.dispatch(hl.dsp.window.float({action='enable',window=selector(w)}))
+                place(w,bar,false)
+            end
+            return
+        end
+        if mode=='tiled' and not otherTile(w) then
+            if not w.floating then
+                wm.detached[address]=w.workspace.name
+                hl.dispatch(hl.dsp.window.float({action='enable',window=selector(w)}))
+                if w.floating then place(w,bar,false) end
+                return
+            elseif wm.detached[address]==w.workspace.name then
+                remember(w)
+                hl.dispatch(hl.dsp.window.float({action='disable',window=selector(w)}))
+                wm.detached[address]=nil
+                return
+            end
+        end
+        wm.detached[address]=nil
+        remember(w)
+        wm.zoomPending[address]=w.floating or nil
+        maximize(w,true)
+    end
+    wm.zoomVersion=2
+    if upgrading then
+        upgrading.zoom,upgrading.zoomVersion,upgrading.detached=wm.zoom,wm.zoomVersion,wm.detached
+        hl.on('window.close',function(w)
+            if w then wm.zoomFrames[w.address]=nil;wm.detached[w.address]=nil;wm.zoomPending[w.address]=nil end
+        end)
+        return upgrading
     end
     hl.on('window.minimize',function(w,on)
         if on and normal(w) then wm.request(w.address,false) end
@@ -226,7 +291,6 @@ function M.install(hl, modeFor, applyMode, stateDirectory, managed)
             if w.fullscreen==1 then wm.maximized[address]=true end
             return
         end
-        wm.zoomFrames[address]=nil -- However it was restored, the frame may change from here on.
         shrunk=wm.maximized[address] and {address=address,workspace=w.workspace.id} or nil
         wm.maximized[address]=nil
         -- A move between workspaces takes the state off and back on; by then it is back.
@@ -234,14 +298,15 @@ function M.install(hl, modeFor, applyMode, stateDirectory, managed)
             shrunk=nil
             local live=window(address)
             if not live or live.fullscreen~=0 then return end
+            wm.zoomPending[address]=nil
             if tagged(live) then tag(live,false) end
             -- One that was fullscreen when the mode was applied still has to follow it.
-            if normal(live) and not live.floating and modeFor(live.workspace)=='macos' then applyMode(live,live.workspace) end
+            if applyMode and normal(live) and not live.floating and modeFor(live.workspace)=='macos' then applyMode(live,live.workspace) end
         end,{timeout=1,type='oneshot'})
     end)
     hl.on('window.close',function(w)
         if not w then return end
-        wm.minimized[w.address]=nil;wm.covered[w.address]=nil;wm.maximized[w.address]=nil;wm.zoomFrames[w.address]=nil
+        wm.minimized[w.address]=nil;wm.covered[w.address]=nil;wm.maximized[w.address]=nil;wm.zoomFrames[w.address]=nil;wm.detached[w.address]=nil;wm.zoomPending[w.address]=nil
     end)
     -- An application can activate itself while minimized or hidden (a notification, a
     -- link opened elsewhere). Hyprland then opens its parking workspace as an overlay

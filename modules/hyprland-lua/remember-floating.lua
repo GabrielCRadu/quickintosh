@@ -31,6 +31,11 @@ function M.write(path, values)
 end
 function M.install(api, options)
     local previous, restoring, profiles = {}, {}, {}
+    -- A temporary green-button detach belongs only to this window.
+    local function detached(w)
+        local wm = api._quickintoshWM
+        return wm and wm.detached and wm.detached[w.address]
+    end
     local function classOf(w)
         local class = w.initial_class
         if not class or class == "" then class = w.class end
@@ -50,7 +55,7 @@ function M.install(api, options)
     local controller = {}
     local focused = api.get_active_window and api.get_active_window() or nil
     function controller.rememberSize(w)
-        if not w or not w.address or not w.floating or restoring[w.address] or not options.eligible(w) then return end
+        if not w or not w.address or not w.floating or detached(w) or restoring[w.address] or not options.eligible(w) then return end
         local values, profile = preferences()
         local old, class = previous[w.address], classOf(w)
         if not old or old.profile ~= profile or not class or not values[class] then return end
@@ -70,7 +75,7 @@ function M.install(api, options)
         for _, other in ipairs(api.get_windows()) do
             local sameProcess = w.pid and w.pid > 0 and other.pid == w.pid
             local sameClass = not generic and classOf(other) == class
-            if other.address ~= w.address and other.floating and other.fullscreen == 0
+            if other.address ~= w.address and other.floating and not detached(other) and other.fullscreen == 0
                 and options.inheritEligible(other) and (sameProcess or sameClass) then
                 restoring[w.address] = true
                 api.dispatch(api.dsp.window.float({action = "enable", window = "address:" .. w.address}))
@@ -101,6 +106,7 @@ function M.install(api, options)
         if not w or not w.address then return end
         local old = previous[w.address]
         snapshot(w)
+        if detached(w) then return end
         local values, profile = preferences()
         if not old or old.profile ~= profile or old.floating == w.floating or restoring[w.address] or not options.eligible(w) then return end
         local class = classOf(w)

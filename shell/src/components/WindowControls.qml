@@ -2,6 +2,7 @@ import QtQuick
 import QtQuick.Controls
 import Quickshell
 import Quickshell.Io
+import Quickshell.Hyprland
 import qs.services
 import qs.components.glass
 
@@ -35,6 +36,15 @@ Item {
         return candidates.length === 1 ? candidates[0] : null
     }
     readonly property bool maximized: _maxTarget !== null ? _maxTarget : nativeClient ? Number(nativeClient.fullscreen) > 0 : !hyprlandSession && !!window && window.maximized
+    readonly property bool restoreAction: {
+        if (maximized) return true
+        if (!nativeClient || nativeClient.floating) return false
+        const ws = Hyprland.workspaces.values.find(w => w.id === nativeClient.workspace?.id)
+        const layout = ws?.lastIpcObject?.tiledLayout
+        if (layout ? layout !== 'dwindle' : WindowManager.mode !== 'tiled') return false
+        return !GlassTracker.clientsSnapshot.some(c => c.address !== nativeClient.address
+            && c.mapped !== false && !c.hidden && !c.floating && c.workspace?.id === nativeClient.workspace?.id)
+    }
     readonly property bool compositorMinimized: String(nativeClient?.workspace?.name || '').startsWith('special:hidden_qimin_')
     readonly property bool minimized: _minimized || _minimizeRequested || compositorMinimized
     readonly property bool hovered: closeButton.hovered || minimizeButton.hovered || maximizeButton.hovered
@@ -192,7 +202,8 @@ Item {
         if (!window || dispatcher.running || minimized) return
         if (nativeClient) {
             if (!maximized) _normalGeometry = JSON.parse(JSON.stringify(nativeClient))
-            _maxTarget = !maximized
+            // A single tile can become floating without changing fullscreen.
+            _maxTarget = null
             _resizeRequest = null
             dispatcher.script = 'if hl._quickintoshWM then hl._quickintoshWM.zoom(' + JSON.stringify(nativeClient.address) + ',false) else hl.dispatch(hl.dsp.window.fullscreen({mode="maximized",action="toggle",window=' + JSON.stringify('address:' + nativeClient.address) + '})) end'
             dispatcher.running = true
@@ -239,12 +250,12 @@ Item {
                      kind + (!ShellConfig.options.terminalChrome.hoverSymbols ? '' : trafficButton.down ? '-active' : root.hovered ? '-hover' : '')) + '-dark@2.png'
             fillMode: Image.PreserveAspectFit; smooth: true; mipmap: true
         }
-        Accessible.name: I18n.tr(kind === 'close' ? 'Close Window' : kind === 'minimize' ? 'Minimize' : root.maximized ? 'Restore Window' : 'Maximize Window')
+        Accessible.name: I18n.tr(kind === 'close' ? 'Close Window' : kind === 'minimize' ? 'Minimize' : root.restoreAction ? 'Restore Window' : 'Maximize Window')
     }
     Row {
         anchors.left: parent.left; anchors.verticalCenter: parent.verticalCenter; spacing: root.spacing
         TrafficButton { id: closeButton; objectName: 'window-close'; kind: 'close'; onClicked: root.closeRequested() }
         TrafficButton { id: minimizeButton; objectName: 'window-minimize'; kind: 'minimize'; enabled: !!root.window; onClicked: root.minimize() }
-        TrafficButton { id: maximizeButton; objectName: 'window-maximize'; kind: root.maximized ? 'restore' : 'maximize'; visible: root.showMaximize; enabled: root.allowZoom && !!root.window; onClicked: root.toggleMaximize() }
+        TrafficButton { id: maximizeButton; objectName: 'window-maximize'; kind: root.restoreAction ? 'restore' : 'maximize'; visible: root.showMaximize; enabled: root.allowZoom && !!root.window; onClicked: root.toggleMaximize() }
     }
 }

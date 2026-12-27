@@ -70,7 +70,7 @@ Singleton {
     // Managed Rice sessions use a separate Lua entry point.
     Process {
         id: bootstrap
-        command: ['hyprctl','eval','if not hl._quickintoshWM then dofile('+JSON.stringify(Quickshell.shellPath('minimize.lua'))+').install(hl,function() return "tiled" end,nil,nil,true) end']
+        command: ['hyprctl','eval','if not hl._quickintoshWM or not hl._quickintoshWM.zoomVersion then dofile('+JSON.stringify(Quickshell.shellPath('minimize.lua'))+').install(hl,function() return "tiled" end,nil,nil,true) end']
         running: !!Quickshell.env('HYPRLAND_INSTANCE_SIGNATURE')
     }
     function rank(name) {

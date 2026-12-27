@@ -321,7 +321,7 @@ def exercise_controls(args, env, out, scale, state, ipc, client, run, reports, s
             expected=[]
             for name in ['close','minimize','maximize']:
                 kind='restore' if name=='maximize' and current['controlsMax'] else name
-                expected.append('titlebutton-'+kind+('-'+suffix if name==target and suffix else '')+'-dark@2.png')
+                expected.append('titlebutton-'+kind+('-active' if name==target and suffix=='active' else '-hover' if target else '')+'-dark@2.png')
             if any(b['hovered']!=(b['name']==target) or b['down']!=(b['name']==target and suffix=='active') for b in current['buttons']):return False
             return len(current['images'])==3 and all(i['status']==1 and i['source'].endswith('/'+name) for i,name in zip(current['images'],expected))
         try:eventually(matches,f'individual PNG states window {n} target {target} suffix {suffix}')
@@ -344,7 +344,7 @@ def exercise_controls(args, env, out, scale, state, ipc, client, run, reports, s
         # contaminate shared-controller requested-state initialization.
         assert all(s['visible'] for s in state()), state()
         for s in state():
-            assert len(s['buttons']) == 3 and all(b['width']==13 and b['height']==13 for b in s['buttons']), s
+            assert len(s['buttons']) == 3 and all(b['width']==12 and b['height']==12 for b in s['buttons']), s
             assert len(s['images']) == 3 and all(i['status']==1 and i['source'].endswith('.png') for i in s['images']), s
         # Cancel before the remember worker can complete. Count visibility
         # changes to detect even a transient hide between state samples.
