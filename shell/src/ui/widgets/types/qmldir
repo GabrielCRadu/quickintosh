@@ -52,3 +52,4 @@ singleton AlbumSamples AlbumSamples.qml
 MediaProgress MediaProgress.qml
 MeterBase MeterBase.qml
 MeterText MeterText.qml
+LgClockAnalogWidget LgClockAnalogWidget.qml

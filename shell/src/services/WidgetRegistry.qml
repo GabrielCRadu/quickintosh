@@ -48,7 +48,8 @@ Singleton {
         { type: "volume", title: I18n.tr("Volume"), file: "VolumeWidget", sizes: ["s", "m"], icon: "notch/volume-2.svg", tint: "#0a84ff" },
         { type: "bluetooth", title: I18n.tr("Bluetooth"), file: "BluetoothWidget", sizes: ["s", "m", "l"], icon: "notch/bluetooth.svg", tint: "#0a84ff" },
         { type: "worldclock", title: I18n.tr("World Clock"), file: "WorldClockWidget", sizes: ["s", "m", "l"], icon: "notch/clock.svg", tint: "#ff9f0a" },
-        { type: "image", title: I18n.tr("Media"), file: "ImageWidget", sizes: ["s", "m", "l", "portrait", "banner", "wide", "tall", "square"], icon: "notch/image.svg", tint: "#30d158" }
+        { type: "image", title: I18n.tr("Media"), file: "ImageWidget", sizes: ["s", "m", "l", "portrait", "banner", "wide", "tall", "square"], icon: "notch/image.svg", tint: "#30d158" },
+        { type: "lg_clock_analog", title: I18n.tr("Analog Clock I (Liquid)"), file: "LgClockAnalogWidget", sizes: ["s", "l", "square"], icon: "notch/clock.svg", tint: "#f6a029" }
     ]
 
     readonly property var galleryTypes: types.filter(t => !["personalclock", "microphone", "shortcuts"].includes(t.type))

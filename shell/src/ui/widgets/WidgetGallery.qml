@@ -94,7 +94,7 @@ PadUI.ControllerScope {
          required property var modelData;width:ListView.view.width-13;height:46;radius:9;color:root.category===modelData.type ? (Theme.isLight ? '#20000000':'#32ffffff'):categoryMouse.containsMouse ? (Theme.isLight ? '#10000000':'#16ffffff'):'transparent'
          RowLayout{anchors.fill:parent;anchors.leftMargin:9;anchors.rightMargin:8;spacing:9
           GalleryPngIcon{
-           readonly property var shared:({all:'all',musicsticker:'media',display:'display',clock:'utilities',focus:'focus'})
+           readonly property var shared:({all:'all',musicsticker:'media',display:'display',clock:'utilities',focus:'focus',lg_clock_analog:'utilities'})
            iconName:modelData.type==='gamepads'?'widget-battery':shared[modelData.type] ? 'category-'+shared[modelData.type] : 'widget-'+modelData.type
            size:26;colored:true
           }
