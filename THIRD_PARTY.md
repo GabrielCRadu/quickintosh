@@ -58,3 +58,23 @@ The monochrome toolbar PNGs in `shell/src/assets/organizer` are unmodified
 [Google Material Icons, outlined](https://github.com/google/material-design-icons/tree/master/png),
 distributed under the Apache License 2.0 included there. The calendar application
 tile is a reference to Quickintosh's existing undated calendar artwork.
+
+## LiquidGlass KDE Widgets (macOS Golden Gate port — 12 widgets)
+
+The 12 `lg_*` desktop widgets (`LgClockAnalogWidget`, `LgClockAnalog2Widget`,
+`LgClockAnalog3Widget`, `LgClockGlassTextWidget`, `LgCity1Widget`,
+`LgCity2Widget`, `LgCity3Widget`, `LgCalendarWidget`, `LgWeatherWidget`,
+`LgMusicWidget`, `LgTimerWidget`, `LgPhotosWidget`), their shared helpers
+(`LgLiquidGlass`, `LgTextGlass`, `LgHourDial`, `LgGlassClockText`, `LgCityDial`,
+`LgWorldClock`), and the GLSL shaders under `shell/src/assets/shaders/lg-glass/`
+(`crop.frag`, `kawase_down.frag`, `kawase_up.frag`, `blur_h.frag`, `blur_v.frag`,
+`liquidglass.frag`, `glyph_sdf.frag`, `liquidglasstext.frag`) are adapted from
+[jaxparrow07/liquidglass-kde-widgets](https://github.com/jaxparrow07/liquidglass-kde-widgets)
+(referenced by
+[macos-golden-gate-liquid-kde](https://github.com/lestercorderomurillo/macos-golden-gate-liquid-kde))
+under [GPL-3.0-only](THIRD_PARTY_LICENSES/LiquidGlassKDEWidgets-GPL-3.0.txt).
+
+No Apple fonts (`SF-Pro-*`, `sf_pro_rounded.otf`, `ios_*.otf`) or Apple-derived
+icons (`location.png`, `no_album.png`, weather PNGs, timer SVGs) were copied;
+all ported widgets use bundled SIL OFL fonts (`Rubik`, `DM Sans`, `Baloo 2`,
+`Poiret One`, `DM Serif Display`, `Bungee`) and Quickintosh's existing SVG icons.
