@@ -13,7 +13,7 @@ MouseArea {
     required property SystemTrayItem item
     property var hostWindow: null
     readonly property color foreground:TopBarStyle.colorFor(root.hostWindow?.screen || QsWindow.window?.screen,"right")
-    property int trayItemSize: 22
+    property int trayItemSize: 20
     property bool showLabel: false
     property bool hovered: false
     property bool contextMenuOpen: false
@@ -28,8 +28,8 @@ MouseArea {
     property int contextMenuX: 0
 
     acceptedButtons: Qt.LeftButton | Qt.RightButton
-    implicitWidth: showLabel ? rowLayout.implicitWidth : trayItemSize
-    implicitHeight: showLabel ? Math.max(trayItemSize, rowLayout.implicitHeight) : trayItemSize
+    implicitWidth: showLabel ? rowLayout.implicitWidth : MenuBarMetrics.controlButtonWidth
+    implicitHeight: showLabel ? Math.max(trayItemSize, rowLayout.implicitHeight) : MenuBarMetrics.controlHeight
     hoverEnabled: true
 
     readonly property string labelText: {
@@ -41,7 +41,7 @@ MouseArea {
 
     function openContextMenu(x) {
         if(root.contextMenuOpen){root.contextMenuOpen=false;return}
-        root.contextMenuX = root.mapToItem(null, root.trayItemSize/2, 0).x
+        root.contextMenuX = root.mapToItem(null, root.width/2, 0).x
         root.contextMenuOpen = true
     }
 
@@ -80,8 +80,8 @@ MouseArea {
 
     RowLayout {
         id: rowLayout
-        anchors.verticalCenter: parent.verticalCenter
-        x: 0
+        anchors.centerIn: root.showLabel ? undefined : parent
+        anchors.verticalCenter: root.showLabel ? parent.verticalCenter : undefined
         spacing: 8
 
         Item {
