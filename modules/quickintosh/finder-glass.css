@@ -487,15 +487,15 @@ window.nautilus-window .qi-gallery-row .quickintosh-glass-navigation {
   min-width: 74px; min-height: 36px; padding: 0; border: none; border-radius: 18px;
   background: mix(@window_bg_color, @window_fg_color, .065);
   opacity: 1;
-  backdrop-filter: blur(0px);
+  /* Keep one blur layer throughout the fade to avoid a compositing flash. */
+  backdrop-filter: blur(14px);
   box-shadow: 0 2px 8px alpha(black,.13), inset 0 0 0 1px alpha(@window_fg_color,.11);
-  transition: background-color 320ms ease-in-out, backdrop-filter 320ms ease-in-out;
+  transition: background-color 540ms ease-in-out;
 }
 window.nautilus-window.qi-scrolled .content-pane headerbar .quickintosh-glass-navigation,
 window.nautilus-window.qi-scrolled .qi-gallery-row .quickintosh-glass-navigation {
-  background-color: alpha(mix(@window_bg_color, @window_fg_color, .065),.78);
-  backdrop-filter: blur(14px);
-  transition-duration: 140ms;
+  background-color: alpha(mix(@window_bg_color, @window_fg_color, .065),.90);
+  transition-duration: 340ms;
 }
 window.nautilus-window .content-pane headerbar .quickintosh-glass-navigation > box > button,
 window.nautilus-window .content-pane .qi-gallery-row .quickintosh-glass-navigation > box > button {
