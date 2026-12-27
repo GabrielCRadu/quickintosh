@@ -158,10 +158,10 @@ class TitleGround final : public IPassElement {
         if (ground.empty()) return {};
         glClearColor(0,0,0,0);
         for (const auto& rect : ground.getRects()) {
-            g_pHyprOpenGL->scissor(ctx,&rect,ctx.m_data.transformDamage);
+            GL::g_pHyprOpenGL->scissor(ctx,&rect,ctx.m_data.transformDamage);
             glClear(GL_COLOR_BUFFER_BIT);
         }
-        g_pHyprOpenGL->scissor(ctx,nullptr);
+        GL::g_pHyprOpenGL->scissor(ctx,nullptr);
         return {};
     }
     bool needsLiveBlur(CRenderContext&) override { return false; }
