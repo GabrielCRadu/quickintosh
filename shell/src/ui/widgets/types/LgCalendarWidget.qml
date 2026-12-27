@@ -217,8 +217,8 @@ WidgetBase {
                 required property int index
                 width: ListView.view.width
                 height: modelData.isHeader
-                    ? Math.round(host.eventHeaderSize * 1.45) + (index === 0 ? 0 : leftPanel.cardSpacing)
-                    : Math.round(host.eventSize * 2.75)
+                    ? Math.round(host.eventHeaderSize * 1.4) + (index === 0 ? 0 : leftPanel.cardSpacing)
+                    : Math.round(host.eventSize * 2.8)
 
                 Text {
                     visible: modelData.isHeader
@@ -229,39 +229,59 @@ WidgetBase {
                     opacity: 0.55
                     font.family: host.fontName
                     font.pixelSize: host.eventHeaderSize
+                    font.weight: host.hasUserFont ? Font.Normal : Font.Normal
+                    font.variableAxes: host.hasUserFont ? ({}) : ({ "wght": 400 })
                     font.letterSpacing: 0.5
                 }
 
-                Rectangle {
+                Item {
                     visible: !modelData.isHeader
                     anchors.fill: parent
-                    radius: Math.max(4, host.eventSize * 0.45)
-                    color: host.cardBg
+                    readonly property real pad: Math.round(height * 0.22)
+
+                    Rectangle {
+                        anchors.fill: parent
+                        radius: Math.round(parent.height * 0.25)
+                        color: host.cardBg
+                    }
 
                     Rectangle {
                         id: pill
-                        width: Math.max(3, host.eventSize * 0.28)
-                        radius: width / 2
-                        anchors { left: parent.left; leftMargin: Math.max(5, host.eventSize * 0.5); top: parent.top; bottom: parent.bottom; topMargin: 5; bottomMargin: 5 }
+                        x: parent.pad
+                        y: parent.pad
+                        width: 3
+                        height: parent.height - 2 * parent.pad
+                        radius: 1.5
                         color: modelData.pillColor || "#4B9EFF"
                     }
-                    Column {
-                        anchors { left: pill.right; leftMargin: Math.max(6, host.eventSize * 0.55); right: parent.right; rightMargin: 6; verticalCenter: parent.verticalCenter }
-                        spacing: 1
-                        Text {
-                            width: parent.width; elide: Text.ElideRight
-                            text: modelData.title || ""
-                            color: host.fgColor
-                            font.family: host.fontName; font.pixelSize: host.eventSize
-                            font.weight: host.hasUserFont ? Font.Medium : Font.Normal
-                            font.variableAxes: host.hasUserFont ? ({}) : ({ "wght": 500 })
-                        }
-                        Text {
-                            width: parent.width; elide: Text.ElideRight
-                            text: modelData.timeLabel || ""
-                            color: host.fgColor; opacity: 0.65
-                            font.family: host.fontName; font.pixelSize: Math.max(8, host.eventSize * 0.86)
-                        }
+
+                    Text {
+                        anchors.left: pill.right
+                        anchors.leftMargin: 6
+                        anchors.right: evTimeText.left
+                        anchors.rightMargin: 4
+                        anchors.verticalCenter: parent.verticalCenter
+                        text: modelData.title || ""
+                        color: host.fgColor
+                        font.family: host.fontName
+                        font.pixelSize: host.eventSize
+                        font.weight: Font.Normal
+                        font.variableAxes: host.hasUserFont ? ({}) : ({ "wght": 400 })
+                        elide: Text.ElideRight
+                    }
+
+                    Text {
+                        id: evTimeText
+                        anchors.right: parent.right
+                        anchors.rightMargin: parent.pad
+                        anchors.verticalCenter: parent.verticalCenter
+                        text: modelData.timeLabel || ""
+                        color: host.fgColor
+                        opacity: 0.60
+                        font.family: host.fontName
+                        font.pixelSize: Math.round(host.eventSize * 0.85)
+                        font.weight: Font.Normal
+                        font.variableAxes: host.hasUserFont ? ({}) : ({ "wght": 400 })
                     }
                 }
             }
@@ -277,7 +297,7 @@ WidgetBase {
         ColumnLayout {
             anchors.fill: parent
             anchors.margins: Math.round(host.height * 0.09)
-            anchors.topMargin: Math.round(host.height * 0.13)
+            anchors.topMargin: Math.round(host.height * 0.14)
             spacing: Math.round(host.height * 0.02)
 
             Item {
@@ -296,8 +316,8 @@ WidgetBase {
                     color: host.todayAccent
                     font.family: host.fontName
                     font.pixelSize: host.labelSize
-                    font.weight: host.hasUserFont ? Font.DemiBold : Font.Normal
-                    font.variableAxes: host.hasUserFont ? ({}) : ({ "wght": 600 })
+                    font.weight: Font.Normal
+                    font.variableAxes: host.hasUserFont ? ({}) : ({ "wght": 400 })
                     font.letterSpacing: 1
                 }
             }
@@ -316,8 +336,8 @@ WidgetBase {
                             color: host.fgColor
                             opacity: host.isWeekendCol(index) ? 0.45 : 0.75
                             font.family: host.fontName; font.pixelSize: host.labelSize
-                            font.weight: host.hasUserFont ? Font.Medium : Font.Normal
-                            font.variableAxes: host.hasUserFont ? ({}) : ({ "wght": 500 })
+                            font.weight: Font.Normal
+                            font.variableAxes: host.hasUserFont ? ({}) : ({ "wght": 400 })
                         }
                     }
                 }
@@ -344,25 +364,67 @@ WidgetBase {
                             readonly property bool isCurrent: !empty && day === host.today.getDate() && host.viewMonth === host.today.getMonth() && host.viewYear === host.today.getFullYear()
                             readonly property bool isWeekend: host.isWeekendCol(index % 7)
 
-                            Rectangle {
+                            // Static Canvas badge: destination-out punch-out in glass mode
+                            // so blurred wallpaper shows through today's digit (repaints only on day/theme change).
+                            Canvas {
+                                id: todayBadge
                                 visible: isCurrent
                                 anchors.centerIn: parent
-                                width: gridWrap.badgeD; height: gridWrap.badgeD; radius: width / 2
-                                color: host.todayAccent
+                                width: parent.width + gridWrap.badgeD * 0.30
+                                height: parent.height + gridWrap.badgeD * 0.30
+                                readonly property int _day: day
+                                readonly property color _badgeCol: host.todayAccent
+                                readonly property bool _punchOut: host.isGlass
+                                readonly property real _px: host.labelSize
+                                readonly property string _font: host.fontName
+                                readonly property real _d: gridWrap.badgeD
+                                on_DayChanged: requestPaint()
+                                on_BadgeColChanged: requestPaint()
+                                on_PunchOutChanged: requestPaint()
+                                on_PxChanged: requestPaint()
+                                on_FontChanged: requestPaint()
+                                on_DChanged: requestPaint()
+                                onWidthChanged: requestPaint()
+                                onPaint: {
+                                    const ctx = getContext("2d")
+                                    ctx.reset()
+                                    const cx = width / 2
+                                    const cy = height / 2
+                                    ctx.fillStyle = _badgeCol
+                                    ctx.beginPath()
+                                    ctx.arc(cx + _px * 0.04, cy - _px * 0.05, _d / 2, 0, Math.PI * 2)
+                                    ctx.closePath()
+                                    ctx.fill()
+                                    const px = Math.round(_px)
+                                    ctx.font = "400 " + px + "px \"" + _font + "\""
+                                    ctx.textAlign = "center"
+                                    ctx.textBaseline = "alphabetic"
+                                    if (_punchOut) {
+                                        ctx.globalCompositeOperation = "destination-out"
+                                        ctx.fillStyle = "#ffffff"
+                                    } else {
+                                        ctx.globalCompositeOperation = "source-over"
+                                        ctx.fillStyle = "#ffffff"
+                                    }
+                                    const txt = String(_day)
+                                    const m = ctx.measureText(txt)
+                                    const asc = m.actualBoundingBoxAscent || px * 0.72
+                                    const desc = m.actualBoundingBoxDescent || px * 0.20
+                                    ctx.fillText(txt, cx, cy + (asc - desc) / 2)
+                                    ctx.globalCompositeOperation = "source-over"
+                                }
                             }
 
                             Text {
                                 anchors.centerIn: parent
-                                visible: !empty
+                                visible: !empty && !isCurrent
                                 text: day
-                                color: isCurrent
-                                    ? (host.isGlass && !host.isLight ? "#1A1B1E" : "#ffffff")
-                                    : host.fgColor
-                                opacity: isCurrent ? 1.0 : (isWeekend ? 0.45 : 1.0)
+                                color: host.fgColor
+                                opacity: isWeekend ? 0.45 : 1.0
                                 font.family: host.fontName
                                 font.pixelSize: host.labelSize
-                                font.weight: (isCurrent || host.hasUserFont) ? Font.DemiBold : Font.Normal
-                                font.variableAxes: host.hasUserFont ? ({}) : ({ "wght": isCurrent ? 650 : 450 })
+                                font.weight: Font.Normal
+                                font.variableAxes: host.hasUserFont ? ({}) : ({ "wght": 400 })
                             }
                         }
                     }
