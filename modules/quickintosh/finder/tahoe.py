@@ -15,9 +15,10 @@ def before(unit, marker, code):
 
 
 before('window', 'static void\nnautilus_window_init (NautilusWindow *window)',
-       'void qi_toolbar_install (NautilusToolbar *, AdwToolbarView *);')
+       '#include "sidebar-peek.h"\nvoid qi_toolbar_install (NautilusToolbar *, AdwToolbarView *);')
 marker = '    gtk_widget_init_template (GTK_WIDGET (window));'
 replace('window', marker, marker + '''
+    qi_sidebar_peek (ADW_OVERLAY_SPLIT_VIEW (window->split_view));
     qi_toolbar_install (NAUTILUS_TOOLBAR (window->toolbar),
         ADW_TOOLBAR_VIEW (adw_overlay_split_view_get_content (ADW_OVERLAY_SPLIT_VIEW (window->split_view))));''')
 replace('window', '''    action = g_action_map_lookup_action (G_ACTION_MAP (window), "toggle-sidebar");
@@ -146,6 +147,7 @@ before('toolbar', 'static void\ntoolbar_update_appearance (NautilusToolbar *self
 replace('toolbar', 'search_global ? self->history_controls_placeholder : self->history_controls);',
         '''search_global ? self->history_controls_placeholder : self->history_controls);
     qi_sync_toolbar (gtk_widget_get_root (GTK_WIDGET (self)));''')
+    qi_sidebar_peek (ADW_OVERLAY_SPLIT_VIEW (window->split_view));
 before('window','    qi_toolbar_install (NAUTILUS_TOOLBAR (window->toolbar),',
        '''    g_object_set_data (G_OBJECT (window), "qi-toolbar", window->toolbar);
     GtkWidget *places = GTK_WIDGET (window->places_sidebar);

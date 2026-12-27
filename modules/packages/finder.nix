@@ -10,6 +10,7 @@ rec {
       cp ${../quickintosh/finder/qi-picture.h} src/qi-picture.h
       cp ${../quickintosh/finder/qi-gallery.inc} src/qi-gallery.inc
       cp ${../quickintosh/finder/qi-toolbar.inc} src/qi-toolbar.inc
+      cp ${../quickintosh/sidebar-peek.h} src/sidebar-peek.h
       sed -i '1i#define QI_PNG "${finderImages}"' src/qi-picture.h
       sed -i "/^libnautilus = static_library/i nautilus_deps += [dependency('libexif')]" src/meson.build
       cp ${../quickintosh/finder/locale-native.c} src/locale-native.c

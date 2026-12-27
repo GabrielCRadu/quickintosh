@@ -1,3 +1,4 @@
+#include "sidebar-peek.h"
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Included in bz-window.c. Keep transactions, filters, details and the search
 // engine owned by Bazaar. Only the navigation and editorial layout live here.
@@ -792,6 +793,7 @@ static void
 qi_setup (BzWindow *self)
 {
   qi_focus_attach (GTK_WINDOW (self));
+  qi_sidebar_peek (self->qi_split);
   GtkEventController *nav = gtk_event_controller_legacy_new ();
   gtk_event_controller_set_propagation_phase (nav, GTK_PHASE_CAPTURE);
   g_signal_connect (nav, "event", G_CALLBACK (qi_nav_input), self);
