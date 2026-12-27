@@ -80,6 +80,9 @@ WidgetBase {
         availableWidth: host._avail
         fontWeight: (!host.hasUserFont && host._glyphIdx === 0) ? Font.Normal : Font.DemiBold
         fontVariableAxes: (!host.hasUserFont && host._glyphIdx === 0) ? ({ "wght": 600 }) : ({})
+        dayFontWeight: !host.hasUserFont ? Font.Normal : Font.DemiBold
+        dayFontVariableAxes: !host.hasUserFont ? ({ "wght": 600 }) : ({})
+        rowGapScale: !host.hasUserFont ? -0.05 : 0.04
         hour12: host.hour12
         minute: host.minute
         dayText: host.dayName
@@ -114,6 +117,9 @@ WidgetBase {
         availableWidth: host._avail
         fontWeight: (!host.hasUserFont && host._glyphIdx === 0) ? Font.Normal : Font.DemiBold
         fontVariableAxes: (!host.hasUserFont && host._glyphIdx === 0) ? ({ "wght": 600 }) : ({})
+        dayFontWeight: !host.hasUserFont ? Font.Normal : Font.DemiBold
+        dayFontVariableAxes: !host.hasUserFont ? ({ "wght": 600 }) : ({})
+        rowGapScale: !host.hasUserFont ? -0.05 : 0.04
         hour12: host.hour12
         minute: host.minute
         dayText: host.dayName

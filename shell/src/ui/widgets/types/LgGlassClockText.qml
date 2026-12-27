@@ -18,6 +18,9 @@ Item {
     property string dayFontFamily: ""
     property int fontWeight: Font.DemiBold
     property var fontVariableAxes: ({})
+    property int dayFontWeight: Font.DemiBold
+    property var dayFontVariableAxes: ({})
+    property real rowGapScale: 0.04
 
     readonly property string _dayFont: dayFontFamily.length > 0 ? dayFontFamily : fontFamily
     readonly property real _dayFontSize: _effectiveFontSize * 0.22
@@ -62,7 +65,7 @@ Item {
     Column {
         id: column
         anchors.centerIn: parent
-        spacing: root._effectiveFontSize * 0.04
+        spacing: root._effectiveFontSize * root.rowGapScale
 
         Text {
             anchors.horizontalCenter: parent.horizontalCenter
@@ -73,7 +76,8 @@ Item {
             font.family: root._dayFont
             font.pixelSize: Math.max(6, root._dayFontSize)
             font.letterSpacing: -root._dayFontSize * 0.01
-            font.weight: Font.Medium
+            font.weight: root.dayFontWeight
+            font.variableAxes: root.dayFontVariableAxes
             renderType: Text.NativeRendering
         }
 
