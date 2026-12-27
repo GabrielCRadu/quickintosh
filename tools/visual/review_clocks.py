@@ -52,6 +52,7 @@ SCENES = {
     'CalendarAndDepsReview': ('intro', 'busy', 'error', 'groups', 'unsupported', 'ready', 'current',
                               'cancelled', 'failed', 'remaining', 'done', *(f'run-{t}' for t in range(0, 101, 25))),
     'DateWidgetsReview': tuple(f'{mode}-{t}' for mode in ('tick', 'midnight', 'events') for t in range(0, 101, 25)),
+    'AlbumPaletteReview': tuple(f'{phase}-{t}' for phase in ('load', 'replace', 'clear') for t in range(0, 101, 25)),
     'PlayerWidgetReview': ('idle-0', *(f'{mode}-{t}' for mode in ('play', 'captions', 'return') for t in range(0, 101, 25)), 'seek-0'),
     'TrackHeaderReview': tuple(f'{mode}-{t}' for mode in ('title', 'expand', 'artist', 'collapse') for t in range(0, 101, 25)),
     'MediaBackdropReview': tuple(f'{mode}-{t}' for mode in ('open', 'close', 'video') for t in range(0, 101, 25)),
@@ -98,7 +99,7 @@ def capture(source, output, scale, plugins, scene, steps):
         subprocess.run(['ffmpeg', '-nostdin', '-loglevel', 'error', '-f', 'lavfi', '-i',
                         'color=c=0x2080ee:s=320x180:r=24:d=2', '-an', '-c:v', 'mpeg4',
                         str(output / 'preview clip.mp4')], check=True, timeout=10)
-    for theme in (('light', 'dark') if scene in ('HistoryReview', 'ListReview', 'MeterReview', 'OsdReview', 'CalendarAndDepsReview', 'ThemeReview', 'WifiDialogsReview', 'WifiReview', 'InstallerWindowReview', 'ForecastSymbolsReview', 'RimReview', 'DateWidgetsReview', 'PlayerWidgetReview', 'TrackHeaderReview', 'CachedCueReview', 'CueReview', 'LockGlassReview', 'LockShadeReview', 'MediaBackdropReview', 'PlacementReview', 'WeatherReview', 'MediaButtonsReview', 'WidgetSymbolsReview', 'PlaybackReview', 'AlbumReview', 'TransportReview', 'GlassReview', 'DashboardReview', 'CommandReview', 'ActionReview', 'ChatReview', 'InstallerReview', 'BackdropReview', 'MenuReview', 'EditorReview', 'TitleReview', 'GlowReview') else ('both',)):
+    for theme in (('light', 'dark') if scene in ('HistoryReview', 'ListReview', 'MeterReview', 'OsdReview', 'CalendarAndDepsReview', 'ThemeReview', 'WifiDialogsReview', 'WifiReview', 'InstallerWindowReview', 'ForecastSymbolsReview', 'RimReview', 'DateWidgetsReview', 'AlbumPaletteReview', 'PlayerWidgetReview', 'TrackHeaderReview', 'CachedCueReview', 'CueReview', 'LockGlassReview', 'LockShadeReview', 'MediaBackdropReview', 'PlacementReview', 'WeatherReview', 'MediaButtonsReview', 'WidgetSymbolsReview', 'PlaybackReview', 'AlbumReview', 'TransportReview', 'GlassReview', 'DashboardReview', 'CommandReview', 'ActionReview', 'ChatReview', 'InstallerReview', 'BackdropReview', 'MenuReview', 'EditorReview', 'TitleReview', 'GlowReview') else ('both',)):
         render(source, output, scale, plugins, scene, theme)
     check_frames(output, scale, scene, steps)
 
@@ -414,7 +415,7 @@ def check_frames(output, scale, scene, steps):
                 w, h = 1080, 720
             if scene == "DashboardReview":
                 w = 760
-            if scene == 'PlayerWidgetReview':
+            if scene in ('AlbumPaletteReview', 'PlayerWidgetReview'):
                 w, h = 700, 692
             if scene in ('CachedCueReview', 'CueReview'):
                 w = 840
@@ -424,6 +425,32 @@ def check_frames(output, scale, scene, steps):
                 w, h = 900, 620
             if image.size != (w * scale // 100, h * scale // 100):
                 raise ValueError(f'Wrong dimensions: {frame} {image.size}')
+    if scene == 'AlbumPaletteReview':
+        for theme in ('light', 'dark'):
+            phases = []
+            for phase in ('load', 'replace', 'clear'):
+                samples = []
+                for t in range(0, 101, 25):
+                    with Image.open(output / f'{theme}-{phase}-{t}.png') as image:
+                        # The same cover must tint each of the three sizes in sync.
+                        colors = []
+                        for x, y, height in ((113, 12, 202), (455, 12, 202), (235, 232, 446)):
+                            colors.append(tuple(image.getpixel((round(x * scale / 100),
+                                                               round((y + f * height) * scale / 100)))[:3]
+                                                for f in (.15, .55, .85)))
+                        for card in colors[1:]:
+                            if any(abs(a - b) > 2 for p, q in zip(colors[0], card) for a, b in zip(p, q)):
+                                raise ValueError(f'Palette disagreement at {theme} {phase} {t}')
+                        samples.append(colors[0])
+                if len(set(samples)) < 4:
+                    raise ValueError(f'Stalled album tint at {theme} {phase}')
+                phases.append(samples)
+            load, replace, clear = phases
+            if load[0] != clear[-1] or load[-1] != replace[0] or replace[-1] != clear[0]:
+                raise ValueError(f'Discontinuous album tint at {theme}')
+            if len({load[0], load[-1], replace[-1]}) != 3:
+                raise ValueError(f'Missing cover change at {theme}')
+        return
     if scene in ('CommandReview', 'HistoryReview', 'ListReview', 'MeterReview'):
         for theme in ('light', 'dark'):
             for step in steps[::5]:

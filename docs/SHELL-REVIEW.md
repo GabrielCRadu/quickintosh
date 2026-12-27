@@ -761,3 +761,18 @@ O SHA-256 original de `LockSurface.qml` era `c426828c79ab818c6d80ce860127a4b9d05
 O pacote Arch passou por instalação limpa, atualização e restauração temporárias. Os 44 shaders coincidiram em bytes e os 23 testes selecionados de bloqueio e assistente passaram. O ensaio não ativa o bloqueio real, autentica usuários nem mede a reprodução de vídeo em vários monitores físicos.
 
 Na comparação final do pacote, os 40 quadros da conversa e os 160 das ações coincidiram pixel a pixel com os respectivos manifestos da janela anterior.
+
+### Paleta das capas nos widgets
+
+Na referência `3b0d76f6`, o SHA-256 de `AlbumPalette.qml` era `6093192bdf516a0e9a45f9ada5d544d416f19002961a1c7f94239c3c1f06496b`. Antes da alteração, os dois conjuntos de imagens foram protegidos contra escrita.
+
+| Cena | Capturas | SHA-256 do manifesto original e do pacote final |
+| --- | ---: | --- |
+| `AlbumPaletteReview` | 120 | `fb245b211e291219835bd8a42ec799cd39823b002a1770a2ddaddf9149bf497c` |
+| `PlayerWidgetReview` | 136 | `3afecfeec7439b7cfb67421fc3f02d047e7a0c49fee56f5f2706297c5ed3f9a2` |
+
+As três dimensões de cartão compartilham um leitor por URL enquanto houver consumidores visíveis com fonte ativa. Ao terminar a amostragem, o leitor libera a imagem e mantém a cor. O último consumidor libera o leitor. O teste de ciclo de vida cobre duas fotos simultâneas, trocas rápidas, recriação, ocultação e URL vazia. A ponderação por croma e os tons da adaptação de MacShell foram mantidos.
+
+A cena de paleta mede carga, troca e remoção da foto em 0, 100, 200, 300 e 400 ms, nos dois temas e nas quatro escalas. A primeira execução da cena completa mostrou o fundo sem tinta em parte das capturas. O relógio sintético avançava enquanto a imagem ainda era decodificada. A cena agora aguarda os três cartões com o relógio parado antes de testar reprodução, letras, retorno e busca. Tanto o pacote anterior com essa espera quanto o novo reproduziram os 136 quadros originais sem tolerância. A medição não estabelece a latência de carregamento em tempo real.
+
+Passaram 22 testes selecionados, a compilação Arch, a instalação limpa, a atualização e a restauração isoladas. Os 44 shaders permaneceram idênticos em bytes.

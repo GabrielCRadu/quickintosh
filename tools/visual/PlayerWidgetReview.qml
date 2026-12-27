@@ -12,6 +12,11 @@ ShellRoot {
     readonly property var phases: ["idle", "play", "captions", "return", "seek"]
     property int phase: 0
     property int sample: 0
+    property int waits: 0
+    function paletteReady(item) {
+        if (item.tinted !== undefined && item.sample !== undefined) return item.tinted
+        return Array.from(item.children).some(child => paletteReady(child))
+    }
     property real pulse: 0
     NumberAnimation on pulse { from: 0; to: 1; duration: 5000; loops: Animation.Infinite }
     TestCase { id: pointer; name: "WidgetPointer"; when: false }
@@ -64,6 +69,11 @@ ShellRoot {
     ReviewTime {
         id: driver
         onReady: {
+            // Image decoding runs on wall time, independently of ReviewTime.
+            if (review.phase === -4 && ![small, medium, large].every(card => review.paletteReady(card))) {
+                if (++review.waits > 90) return Qt.exit(5)
+                return driver.step(0)
+            }
             if (review.phase < -1) {
                 ++review.phase
                 driver.step(500)
