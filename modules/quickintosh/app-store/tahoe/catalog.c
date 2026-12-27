@@ -685,9 +685,11 @@ qi_apply_size (gpointer data)
   g_object_set_data (G_OBJECT (self), "qi-resizing", NULL);
   if (!self->qi_catalog || !gtk_widget_get_mapped (GTK_WIDGET (self)))
     return G_SOURCE_REMOVE;
-  gtk_widget_set_margin_top (GTK_WIDGET (self->qi_catalog),
-    adw_toolbar_view_get_extend_content_to_top_edge (self->toolbar_view)
-      ? adw_toolbar_view_get_top_bar_height (self->toolbar_view) : 0);
+  int inset = adw_toolbar_view_get_extend_content_to_top_edge (self->toolbar_view)
+    ? adw_toolbar_view_get_top_bar_height (self->toolbar_view) : 0;
+  gtk_widget_set_margin_top (GTK_WIDGET (self->qi_catalog), inset);
+  // Reserve the floating controls' height in the native track and drag area.
+  gtk_widget_set_margin_top (gtk_scrolled_window_get_vscrollbar (self->qi_scroll), inset);
   guint columns = gtk_widget_get_width (GTK_WIDGET (self->qi_scroll)) < 740 ? 1 : 2;
   GtkWidget *first = gtk_widget_get_first_child (GTK_WIDGET (self->qi_catalog));
   GtkWidget *banner = first ? gtk_widget_get_next_sibling (first) : NULL;
