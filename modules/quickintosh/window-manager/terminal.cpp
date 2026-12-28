@@ -41,6 +41,7 @@
 #include <map>
 #include <wayland-server-core.h>
 #include <hyprland/src/protocols/XDGShell.hpp>
+#include <hyprland/src/protocols/core/Compositor.hpp>
 #include <unordered_set>
 
 namespace {
@@ -76,11 +77,18 @@ bool belowMenuBar = false;
 class Title;
 std::unordered_map<void*, WP<Title>> bars;
 
-// Only the decoration handshake is relevant. Track weak toplevels, never
-// titles or client messages.
+// Who draws the frame is what the client asks for. Hyprland answers "the server" to every
+// request, so its answer says nothing. GTK asks through KDE's older protocol, which names the
+// surface instead of the toplevel. Track them weakly, never titles or client messages.
 struct Negotiation {
     WP<CXDGToplevelResource> top;
-    bool server = false;
+    WP<CWLSurfaceResource> surface;
+    bool own = false; // The client draws its own frame.
+    bool of(PHLWINDOW w) const {
+        if (const auto t=top.lock()) return t->m_window.lock()==w;
+        const auto s=surface.lock();
+        return s && s==w->backend().surface();
+    }
 };
 std::map<std::pair<wl_client*,uint32_t>,Negotiation> negotiations;
 wl_protocol_logger* decorationListener = nullptr;
@@ -104,10 +112,19 @@ bool mainWindow(PHLWINDOW w) {
         app!="io.github.kolunmi.bazaar" && app!="bazaar";
 }
 bool compatible(PHLWINDOW w) {
-    for (const auto& [id,d]:negotiations)
-        if (auto top=d.top.lock();top && top->m_window.lock()==w) return d.server;
-    const auto t=w->backend().traits();
-    return !t.suggestsNoBorder && !t.suggestsFloat;
+    const Negotiation* asked=nullptr;
+    for (const auto& [id,n]:negotiations)
+        if (n.of(w) && (!asked || n.top)) asked=&n;
+    if (asked) return !asked->own;
+    if (w->backend().isX11()) {
+        const auto t=w->backend().traits();
+        return !t.suggestsNoBorder && !t.suggestsFloat;
+    }
+    // Without a request a Wayland client draws its own frame. Terminals that were open before
+    // the plugin was loaded are the exception: they always leave theirs to the compositor.
+    const auto app=appKey(w);
+    return app=="kitty" || app=="alacritty" || app=="foot" || app=="footclient" ||
+           app=="org.wezfurlong.wezterm" || app=="org.kde.konsole";
 }
 std::string iconPath(PHLWINDOW w) {
     const auto app=appKey(w);
@@ -459,29 +476,32 @@ void attach(PHLWINDOW w) {
     if (!HyprlandAPI::addWindowDecoration(owner,w,std::move(bar))) bars.erase(w.get());
 }
 void decorationMode(void*,wl_protocol_logger_type direction,const wl_protocol_logger_message* m) {
-    const std::string_view type=wl_resource_get_class(m->resource);
-    if (type!="zxdg_decoration_manager_v1" && type!="zxdg_toplevel_decoration_v1")return;
-    auto client=wl_resource_get_client(m->resource);
-    if(type=="zxdg_decoration_manager_v1" && direction==WL_PROTOCOL_LOGGER_REQUEST &&
-       m->arguments_count==2 && std::string_view(m->message->name)=="get_toplevel_decoration"){
-        auto resource=reinterpret_cast<wl_resource*>(m->arguments[1].o);
-        if(!resource || std::string_view(wl_resource_get_class(resource))!="xdg_toplevel")return;
-        auto top=CXDGToplevelResource::fromResource(resource);
-        std::erase_if(negotiations,[](const auto& item){return !item.second.top.lock();});
-        if(top)negotiations[{client,m->arguments[0].n}]={top,false};
+    if (direction!=WL_PROTOCOL_LOGGER_REQUEST) return;
+    const std::string_view type=wl_resource_get_class(m->resource), name=m->message->name;
+    const bool kde=type.starts_with("org_kde_kwin_server_decoration");
+    if (!kde && type!="zxdg_decoration_manager_v1" && type!="zxdg_toplevel_decoration_v1") return;
+    const auto client=wl_resource_get_client(m->resource);
+    if (name=="get_toplevel_decoration" || name=="create") {
+        if (m->arguments_count!=2) return;
+        const auto resource=reinterpret_cast<wl_resource*>(m->arguments[1].o);
+        if (!resource || std::string_view(wl_resource_get_class(resource))!=(kde ? "wl_surface" : "xdg_toplevel")) return;
+        std::erase_if(negotiations,[](const auto& item){return !item.second.top.lock() && !item.second.surface.lock();});
+        Negotiation made;
+        if (kde) made.surface=CWLSurfaceResource::fromResource(resource);
+        else made.top=CXDGToplevelResource::fromResource(resource);
+        negotiations[{client,m->arguments[0].n}]=made;
         return;
     }
-    if(type!="zxdg_toplevel_decoration_v1")return;
-    auto it=negotiations.find({client,wl_resource_get_id(m->resource)});
-    if(it==negotiations.end())return;
-    auto top=it->second.top.lock();
-    if(!top){negotiations.erase(it);return;}
-    if(direction==WL_PROTOCOL_LOGGER_EVENT && m->arguments_count==1)
-        it->second.server=m->arguments[0].u==2; // ZXDG_TOPLEVEL_DECORATION_V1_MODE_SERVER_SIDE
-    else if(direction==WL_PROTOCOL_LOGGER_REQUEST && std::string_view(m->message->name)=="destroy")
-        it->second.server=false;
+    const auto it=negotiations.find({client,wl_resource_get_id(m->resource)});
+    if (it==negotiations.end()) return;
+    constexpr uint32_t SERVER_SIDE=2; // The same number in both protocols.
+    if (name=="set_mode" || name=="request_mode") it->second.own=m->arguments[0].u!=SERVER_SIDE;
+    else if (name=="unset_mode") it->second.own=false;
+    else if (name=="destroy" || name=="release") it->second.own=true;
     else return;
-    if(auto w=top->m_window.lock();validMapped(w))attach(w);
+    const auto asked=it->second;
+    for (const auto& w:Desktop::windowState()->windows())
+        if (validMapped(w) && asked.of(w)) { attach(w); break; }
 }
 bool freelyPlaced(PHLWINDOW w) { return validMapped(w) && w->isFloating() && mode(w)==Fullscreen::FSMODE_NONE && w->layoutTarget(); }
 // The frame of a floating window stays where it is: the bar takes its height from
