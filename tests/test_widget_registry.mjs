@@ -25,7 +25,7 @@ test('every file belongs to a type', () => {
     const visit = name => {
         if (used.has(name) || !files.includes(name)) return
         used.add(name)
-        for (const [, other] of readFileSync(new URL(name + '.qml', folder), 'utf8').matchAll(/\b([A-Z]\w+)(?:\s*\{|\.qml)/g)) visit(other)
+        for (const [, other] of readFileSync(new URL(name + '.qml', folder), 'utf8').matchAll(/\b([A-Z]\w+)(?:\s*\{|\.\w)/g)) visit(other)
     }
     for (const {file} of types) visit(file)
     assert.deepEqual(files.filter(name => !used.has(name)), [])

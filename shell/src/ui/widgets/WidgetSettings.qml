@@ -120,6 +120,51 @@ RowLayout{Layout.fillWidth:true;Layout.minimumHeight:40
       TahoeCombo{model:['Follow Settings','Liquid Glass','Solid','Transparent'];currentIndex:Math.max(0,['auto','glass','solid','transparent'].indexOf(root.entry.material || 'auto'));onActivated:i=>WidgetState.configure(WidgetState.editingZone,WidgetState.editingId,{material:i===0 ? '':['auto','glass','solid','transparent'][i]})}
      }
 }
+EditorGroup{title:I18n.tr('Liquid Glass');visible:root.entry.type.startsWith('lg_') && win.editorPage==='appearance'
+ ConfigSlider{text:I18n.tr('Corner radius');from:0;to:160;decimals:0;valueSuffix:' px';value:root.entry.lgCornerRadius ?? 100;onMoved:v=>WidgetState.configure(WidgetState.editingZone,WidgetState.editingId,{lgCornerRadius:Math.round(v)})}
+ ConfigSlider{text:I18n.tr('Roundness');from:2;to:12;decimals:1;value:root.entry.lgRoundness ?? 7.5;onMoved:v=>WidgetState.configure(WidgetState.editingZone,WidgetState.editingId,{lgRoundness:Math.round(v*10)/10})}
+ ConfigSlider{text:I18n.tr('Refraction thickness');from:0;to:80;decimals:0;valueSuffix:' px';value:root.entry.lgRefractThickness ?? 50;onMoved:v=>WidgetState.configure(WidgetState.editingZone,WidgetState.editingId,{lgRefractThickness:Math.round(v)})}
+ ConfigSlider{text:I18n.tr('Index of refraction');from:1;to:2.5;decimals:2;value:root.entry.lgRefractIOR ?? 1.70;onMoved:v=>WidgetState.configure(WidgetState.editingZone,WidgetState.editingId,{lgRefractIOR:Math.round(v*100)/100})}
+ ConfigSlider{text:I18n.tr('Refraction scale');from:0;to:150;decimals:0;value:root.entry.lgRefractScale ?? 90;onMoved:v=>WidgetState.configure(WidgetState.editingZone,WidgetState.editingId,{lgRefractScale:Math.round(v)})}
+ ConfigSlider{text:I18n.tr('Tint opacity');from:0;to:100;decimals:0;valueSuffix:'%';value:root.entry.lgTintAlpha ?? 5;onMoved:v=>WidgetState.configure(WidgetState.editingZone,WidgetState.editingId,{lgTintAlpha:Math.round(v)})}
+ ConfigSlider{text:I18n.tr('Chromatic fringe');from:0;to:100;decimals:0;valueSuffix:'%';value:root.entry.lgChromaStrength ?? 30;onMoved:v=>WidgetState.configure(WidgetState.editingZone,WidgetState.editingId,{lgChromaStrength:Math.round(v)})}
+ ConfigSlider{text:I18n.tr('Specular strength');from:0;to:100;decimals:0;valueSuffix:'%';value:root.entry.lgSpecStrength ?? 85;onMoved:v=>WidgetState.configure(WidgetState.editingZone,WidgetState.editingId,{lgSpecStrength:Math.round(v)})}
+ ConfigSlider{text:I18n.tr('Blur radius');from:0;to:64;decimals:0;valueSuffix:' px';value:root.entry.lgBlurRadius ?? 2;onMoved:v=>WidgetState.configure(WidgetState.editingZone,WidgetState.editingId,{lgBlurRadius:Math.round(v)})}
+ RowLayout{Layout.fillWidth:true;Layout.minimumHeight:40
+  Text{text:I18n.tr('Blur algorithm');color:Theme.textPrimary;Layout.fillWidth:true}
+  TahoeCombo{model:[I18n.tr('Dual Kawase'),I18n.tr('Gaussian')];currentIndex:(root.entry.lgBlurAlgorithm ?? 0)===1 ? 1:0;onActivated:i=>WidgetState.configure(WidgetState.editingZone,WidgetState.editingId,{lgBlurAlgorithm:i})}
+ }
+ ConfigSwitch{text:I18n.tr('Realtime refraction');checked:!!root.entry.lgRealtimeRefraction;onToggled:v=>WidgetState.configure(WidgetState.editingZone,WidgetState.editingId,{lgRealtimeRefraction:v})}
+ ConfigSwitch{visible:root.entry.type.startsWith('lg_clock_') || root.entry.type.startsWith('lg_city_');text:I18n.tr('Smooth second hand');checked:!!root.entry.lgSmoothSeconds;onToggled:v=>WidgetState.configure(WidgetState.editingZone,WidgetState.editingId,{lgSmoothSeconds:v})}
+ ConfigSwitch{visible:['lg_clock_analog','lg_clock_analog_2','lg_city_1','lg_city_2','lg_city_3'].includes(root.entry.type);text:I18n.tr('Opaque solid background');checked:root.entry.lgOpaqueBackground!==false;onToggled:v=>WidgetState.configure(WidgetState.editingZone,WidgetState.editingId,{lgOpaqueBackground:v})}
+}
+EditorGroup{title:I18n.tr('Calendar options');visible:root.entry.type==='lg_calendar' && win.editorPage==='appearance'
+ RowLayout{Layout.fillWidth:true;Layout.minimumHeight:40
+  Text{text:I18n.tr('First day of week');color:Theme.textPrimary;Layout.fillWidth:true}
+  TahoeCombo{model:[I18n.tr('Sunday'),I18n.tr('Monday')];currentIndex:(root.entry.lgFirstDayOfWeek ?? 0)===1 ? 1:0;onActivated:i=>WidgetState.configure(WidgetState.editingZone,WidgetState.editingId,{lgFirstDayOfWeek:i})}
+ }
+ RowLayout{Layout.fillWidth:true;Layout.minimumHeight:40
+  Text{text:I18n.tr('Event lookahead');color:Theme.textPrimary;Layout.fillWidth:true}
+  TahoeCombo{model:[7,14,30,60].map(n=>I18n.tr('%1 days').arg(n));currentIndex:Math.max(0,Math.min(3,root.entry.lgEventLookaheadDays ?? 2));onActivated:i=>WidgetState.configure(WidgetState.editingZone,WidgetState.editingId,{lgEventLookaheadDays:i})}
+ }
+ ConfigSwitch{text:I18n.tr('Auto font size');checked:root.entry.lgAutoFontSize!==false;onToggled:v=>WidgetState.configure(WidgetState.editingZone,WidgetState.editingId,{lgAutoFontSize:v})}
+ ConfigSlider{visible:root.entry.lgAutoFontSize===false;text:I18n.tr('Calendar font size');from:9;to:24;decimals:0;valueSuffix:' px';value:root.entry.lgGridFontSize ?? 13;onMoved:v=>WidgetState.configure(WidgetState.editingZone,WidgetState.editingId,{lgGridFontSize:Math.round(v)})}
+ ConfigSlider{visible:root.entry.lgAutoFontSize===false;text:I18n.tr('Event font size');from:9;to:22;decimals:0;valueSuffix:' px';value:root.entry.lgEventFontSize ?? 12;onMoved:v=>WidgetState.configure(WidgetState.editingZone,WidgetState.editingId,{lgEventFontSize:Math.round(v)})}
+}
+EditorGroup{title:I18n.tr('Weather options');visible:root.entry.type==='lg_weather' && win.editorPage==='appearance'
+ ConfigSwitch{text:I18n.tr('Use Fahrenheit');checked:!!root.entry.weatherFahrenheit;onToggled:v=>WidgetState.configure(WidgetState.editingZone,WidgetState.editingId,{weatherFahrenheit:v})}
+ ConfigSwitch{text:I18n.tr('Show location name');checked:root.entry.weatherLocation!==false;onToggled:v=>WidgetState.configure(WidgetState.editingZone,WidgetState.editingId,{weatherLocation:v})}
+}
+EditorGroup{title:I18n.tr('World clock cities');visible:['lg_city_1','lg_city_2','lg_city_3'].includes(root.entry.type) && win.editorPage==='appearance'
+ Text{Layout.fillWidth:true;text:I18n.tr('One per line: Name | IANA timezone');color:Theme.textSecondary;font.pixelSize:11}
+ TextArea{Layout.fillWidth:true;wrapMode:TextEdit.Wrap;selectByMouse:true;color:Theme.textPrimary;text:(root.entry.worldCities || [{name:'Cupertino',tz:'America/Los_Angeles'},{name:'Tokyo',tz:'Asia/Tokyo'},{name:'Sydney',tz:'Australia/Sydney'},{name:'Paris',tz:'Europe/Paris'}]).map(c=>c.name+' | '+c.tz).join('\n');onActiveFocusChanged:if(!activeFocus){const cities=text.split('\n').map(line=>{const parts=line.split('|');return {name:(parts[0] || '').trim(),tz:(parts[1] || '').trim()}}).filter(c=>c.name && c.tz).slice(0,4);if(cities.length)WidgetState.configure(WidgetState.editingZone,WidgetState.editingId,{worldCities:cities})}}
+}
+EditorGroup{title:I18n.tr('Music lyrics options');visible:root.entry.type==='lg_music' && win.editorPage==='appearance'
+ ConfigSwitch{text:I18n.tr('Blur distant lyrics');checked:root.entry.lgLyricsBlur!==false;onToggled:v=>WidgetState.configure(WidgetState.editingZone,WidgetState.editingId,{lgLyricsBlur:v})}
+ ConfigSwitch{text:I18n.tr('Show track title in lyrics');checked:root.entry.lgLyricsShowTitle!==false;onToggled:v=>WidgetState.configure(WidgetState.editingZone,WidgetState.editingId,{lgLyricsShowTitle:v})}
+ ConfigSlider{text:I18n.tr('Active lyric opacity');from:20;to:100;decimals:0;valueSuffix:'%';value:root.entry.lgLyricsActiveOpacity ?? 100;onMoved:v=>WidgetState.configure(WidgetState.editingZone,WidgetState.editingId,{lgLyricsActiveOpacity:Math.round(v)})}
+ ConfigSlider{text:I18n.tr('Inactive lyric opacity');from:10;to:100;decimals:0;valueSuffix:'%';value:root.entry.lgLyricsInactiveOpacity ?? 40;onMoved:v=>WidgetState.configure(WidgetState.editingZone,WidgetState.editingId,{lgLyricsInactiveOpacity:Math.round(v)})}
+}
 EditorGroup{title:I18n.tr('Clock layout');visible:root.entry.type==='personalclock' && win.editorPage==='appearance'
 RowLayout{Layout.fillWidth:true;Layout.minimumHeight:40
        Text{text:I18n.tr('Design');color:Theme.textPrimary;Layout.fillWidth:true}

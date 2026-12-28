@@ -32,6 +32,7 @@ Os [créditos de controles e do QuickGaming](docs/controllers/LICENSES.md) detal
 | Símbolos de ações dos menus | Google Material Design Icons, variantes outlined em PNG | [Apache 2.0](shell/src/menu-actions-LICENSE) e [aviso](shell/src/menu-actions-NOTICE) |
 | Ícones Lucide do Quickshot | shell/src/capture/assets | Lucide-LICENSE incluída |
 | Cápsula da bateria e ícones da Central de Controle, assistente IA e brilho/tela na barra superior | [macos-tahoe-liquid-kde](https://github.com/lestercorderomurillo/macos-tahoe-liquid-kde) / [macos-golden-gate-liquid-kde](https://github.com/lestercorderomurillo/macos-golden-gate-liquid-kde) de Lester Cordero Murillo (`BatteryGlyph.qml`, `controlcenter.svg`, `ai-assistance.svg` e `display-sun.svg`, adaptados em 26/12/2026 sem dependências KDE) | GPL-3.0-or-later (`ai-assistance.svg` usa referência da Siri; `display-sun.svg` usa contorno da fonte SF Pro Display da Apple, fora da licença GPL) |
+| Widgets desktop adicionais Liquid Glass (`LgLiquidGlass.qml`, `LgClockAnalogWidget.qml` e shaders em `shell/src/assets/shaders/lg-glass/`) | [liquidglass-kde-widgets](https://github.com/jaxparrow07/liquidglass-kde-widgets) de Jack Faith (com base de shader Snell-on-a-dome adaptada de `iyinchao/liquid-glass-studio`, adaptado em 27/12/2026 para Quickshell/Quickintosh sem dependências KDE/Plasma e sem fontes/ícones da Apple; usa `Rubik` sob SIL OFL) | [GPL-3.0](THIRD_PARTY_LICENSES/LiquidGlassKDEWidgets-GPL-3.0.txt) |
 
 A aparência do Quickshot foi inspirada em https://github.com/simmzl/quickshot. Quick Look segue o fluxo visual do macOS; não contém binários do QuickLook da Apple. Os assets/fonts herdados do upstream conservam os direitos e condições dos respectivos titulares; a licença deste código não concede direitos adicionais sobre marcas, fontes ou artes de terceiros.
 
@@ -57,3 +58,23 @@ The monochrome toolbar PNGs in `shell/src/assets/organizer` are unmodified
 [Google Material Icons, outlined](https://github.com/google/material-design-icons/tree/master/png),
 distributed under the Apache License 2.0 included there. The calendar application
 tile is a reference to Quickintosh's existing undated calendar artwork.
+
+## LiquidGlass KDE Widgets (macOS Golden Gate port — 10 widgets)
+
+The 10 `lg_*` desktop widgets (`LgClockAnalogWidget`, `LgClockAnalog2Widget`,
+`LgClockAnalog3Widget`, `LgCity1Widget`, `LgCity2Widget`, `LgCity3Widget`,
+`LgCalendarWidget`, `LgWeatherWidget`, `LgMusicWidget`, `LgTimerWidget`),
+their shared helpers (`LgLiquidGlass`, `LgSharedBlur`, `LgHourDial`,
+`LgCityDial`, `LgWorldClock`, `LgSyncedLyricsView`, `LgCylinderPicker`),
+and the GLSL shaders under `shell/src/assets/shaders/lg-glass/` (`crop.frag`,
+`kawase_down.frag`, `kawase_up.frag`, `blur_h.frag`, `blur_v.frag`,
+`liquidglass.frag`) are adapted from
+[jaxparrow07/liquidglass-kde-widgets](https://github.com/jaxparrow07/liquidglass-kde-widgets)
+(referenced by
+[macos-golden-gate-liquid-kde](https://github.com/lestercorderomurillo/macos-golden-gate-liquid-kde))
+under [GPL-3.0-only](THIRD_PARTY_LICENSES/LiquidGlassKDEWidgets-GPL-3.0.txt).
+
+No Apple fonts (`SF-Pro-*`, `sf_pro_rounded.otf`, `ios_*.otf`) or Apple-derived
+icons (`location.png`, `no_album.png`, weather PNGs, timer SVGs) were copied;
+all ported widgets use bundled SIL OFL fonts (`Rubik`, `DM Sans`) and
+Quickintosh's existing SVG icons.

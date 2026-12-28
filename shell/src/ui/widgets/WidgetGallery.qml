@@ -94,8 +94,9 @@ PadUI.ControllerScope {
          required property var modelData;width:ListView.view.width-13;height:46;radius:9;color:root.category===modelData.type ? (Theme.isLight ? '#20000000':'#32ffffff'):categoryMouse.containsMouse ? (Theme.isLight ? '#10000000':'#16ffffff'):'transparent'
          RowLayout{anchors.fill:parent;anchors.leftMargin:9;anchors.rightMargin:8;spacing:9
           GalleryPngIcon{
-           readonly property var shared:({all:'all',musicsticker:'media',display:'display',clock:'utilities',focus:'focus'})
-           iconName:modelData.type==='gamepads'?'widget-battery':shared[modelData.type] ? 'category-'+shared[modelData.type] : 'widget-'+modelData.type
+           readonly property var shared:({all:'all',musicsticker:'media',display:'display',clock:'utilities',focus:'focus',lg_clock_analog:'utilities',lg_clock_analog_2:'utilities',lg_clock_analog_3:'utilities'})
+           readonly property var mapped:({lg_city_1:'worldclock',lg_city_2:'worldclock',lg_city_3:'worldclock',lg_calendar:'calendar',lg_weather:'weather',lg_music:'media',lg_timer:'timer'})
+           iconName:modelData.type==='gamepads'?'widget-battery':shared[modelData.type] ? 'category-'+shared[modelData.type] : 'widget-'+(mapped[modelData.type] || modelData.type)
            size:26;colored:true
           }
           Text{text:I18n.tr(modelData.title);Layout.fillWidth:true;color:Theme.textPrimary;font.family:'SF Pro Text';font.pixelSize:12;elide:Text.ElideRight}
