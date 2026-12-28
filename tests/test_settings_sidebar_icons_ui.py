@@ -29,6 +29,9 @@ def main():
     for row in catalog:
      artwork={'controllers':'games'}.get(row['id'],row['id'])
      assert row['icon']==f'../settings-png/{artwork}.png',row['id']
+    # The reorder list repeats the icon of every item it can move.
+    order_names=[name+'.png' for name in re.findall(r':\s*"([\w-]+)"',re.search(r'panelIcons:\s*\(\{(.*?)\}\)',menu,re.S)[1])]
+    assert len(order_names)==len(set(order_names))==11 and set(order_names)<=set(menu_names),order_names
     names=sorted(set(names+menu_names+['energy.png']))
    for scale in [1,1.25,1.5,2]:
     app=root/('app-'+str(scale));app.mkdir()
@@ -236,7 +239,7 @@ ShellRoot{
        assert ipc('route')=='menubar'
        if expanded:
         loaded=json.loads(ipc('menuImages'))
-        assert loaded==sorted(menu_names),(loaded,sorted(menu_names))
+        expected=sorted(menu_names+order_names);assert loaded==expected,(loaded,expected)
        for key in (['hide-bar','weather','battery-text','radius','appearance','logo-select'] if expanded else ['battery-text']):
         assert ipc('scrollToIcon',key).endswith('/'+key+'.png'),key
         snapshot('menu-'+key+('-expanded' if expanded else '-disabled'))

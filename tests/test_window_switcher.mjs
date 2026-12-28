@@ -95,10 +95,13 @@ test('Studio under Vinegar wins over the Wine host identity',()=>{
 test('window icons use the current material for Studio and absolute app paths',()=>{
     const env={root:{icons:{'MacTahoe-dark:roblox':'dark.png','MacTahoe-light:roblox':'light.png'}},
         AppearanceState:{iconDark:true},Quickshell:{shellDir:'/shell'},
-        AppRegistry:{lookup:()=>null},LayeredIcons:{resolve:(...args)=>args}}
+        AppRegistry:{lookup:()=>null},
+        LayeredIcons:{organizerIcon:id=>id==='org.quickintosh.calendar' ? 'calendar.png':'',resolve:(...args)=>args}}
     const resolve=vm.runInNewContext(windowIcons+';forWindow',env)
     assert.deepEqual(resolve('robloxstudiobeta.exe',{icon:'wine'}),['file:///shell/dark.png','roblox',true])
     env.AppearanceState.iconDark=false
     assert.deepEqual(resolve('RobloxStudioBeta.exe'),['file:///shell/light.png','roblox',true])
     assert.deepEqual(resolve('org.vinegarhq.Sober',{icon:'/apps/sober.png'}),['file:///apps/sober.png','/apps/sober.png',true])
+    assert.equal(resolve('org.quickintosh.calendar',{icon:'/apps/other.png'}),'calendar.png') // our own apps keep their own icon
+    assert.equal(resolve('kitty',{desktopId:'org.quickintosh.calendar'}),'calendar.png')
 })
