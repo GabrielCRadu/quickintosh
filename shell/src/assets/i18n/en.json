@@ -9459,5 +9459,8 @@
  "World clock cities": "World clock cities",
  "%1 days": "%1 days",
  "Invalid time zone": "Invalid time zone",
- "Smooth second hand": "Smooth second hand"
+ "Smooth second hand": "Smooth second hand",
+ "Stopping Docker will stop all running containers.": "Stopping Docker will stop all running containers.",
+ "Stop Docker": "Stop Docker",
+ "Could not stop Docker": "Could not stop Docker"
 }

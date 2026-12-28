@@ -4076,5 +4076,8 @@
  "min": "min",
  "sec": "s",
  "Invalid time zone": "Fuseau horaire non valide",
- "Smooth second hand": "Trotteuse continue"
+ "Smooth second hand": "Trotteuse continue",
+ "Stopping Docker will stop all running containers.": "Arrêter Docker arrêtera tous les conteneurs en cours.",
+ "Stop Docker": "Arrêter Docker",
+ "Could not stop Docker": "Impossible d’arrêter Docker"
 }

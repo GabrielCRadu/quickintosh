@@ -1,3 +1,5 @@
+BackgroundAppIcon BackgroundAppIcon.qml
+BackgroundAppMenu BackgroundAppMenu.qml
 BTDeviceTray BTDeviceTray.qml
 SysTrayItem SysTrayItem.qml
 SystemTray SystemTray.qml

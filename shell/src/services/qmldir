@@ -1,6 +1,7 @@
 singleton AlarmState AlarmState.qml
 ClockChime ClockChime.qml
 ClockCountdown ClockCountdown.qml
+singleton BackgroundApps BackgroundApps.qml
 singleton BatteryHealthState BatteryHealthState.qml
 singleton BatteryHistoryState BatteryHistoryState.qml
 singleton BluetoothState BluetoothState.qml

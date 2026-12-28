@@ -9597,5 +9597,8 @@
  "World clock cities": "Cidades do relógio mundial",
  "%1 days": "%1 dias",
  "Invalid time zone": "Fuso horário inválido",
- "Smooth second hand": "Ponteiro de segundos contínuo"
+ "Smooth second hand": "Ponteiro de segundos contínuo",
+ "Stopping Docker will stop all running containers.": "Parar o Docker encerrará todos os contêineres em execução.",
+ "Stop Docker": "Parar o Docker",
+ "Could not stop Docker": "Não foi possível parar o Docker"
 }

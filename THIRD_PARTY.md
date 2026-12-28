@@ -20,6 +20,7 @@ Os [créditos de controles e do QuickGaming](docs/controllers/LICENSES.md) detal
 | eqSh | https://github.com/eq-desktop/eqsh | Licença do input fixado |
 | Darling | https://github.com/darlinghq/darling/releases/tag/v0.1.20260608 | GPL-3.0-or-later e licenças de cada componente Darwin; avisos dos pacotes oficiais preservados na derivação |
 | App Store | [Bazaar 0.10.1](https://gitlab.gnome.org/World/bazaar), com [personalizações do Quickintosh](modules/quickintosh/app-store/) | GPL-3.0-or-later |
+| [Ícone monocromático do Docker](shell/src/ui/topbar/statusarea/systemtray/docker.svg) | Silhueta original, inspirada no ícone da bandeja do Docker Desktop | Marca e símbolo da baleia pertencem à Docker Inc. |
 | Ícone da App Store | Arte da Apple, do mesmo conjunto Tahoe dos demais ícones do sistema | Marca e arte da Apple, sem vínculo com este projeto |
 | Localizador do cursor | [hypr-dynamic-cursors de Virt](https://github.com/VirtCode/hypr-dynamic-cursors/tree/2a8d0b735328d874a78ca93b2f201649f712a74a) com ajuste local de resolução | [MIT](THIRD_PARTY_LICENSES/hypr-dynamic-cursors-LICENSE.md) |
 | Sons de notificação e chamadas | [Sons](shell/src/notification-sounds/assets/SOURCES.json) e [toques](shell/src/rosa/ringtones/SOURCES.json) com origem e hashes | Verificar os direitos de redistribuição das gravações separadamente |

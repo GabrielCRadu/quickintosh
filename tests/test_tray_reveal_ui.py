@@ -12,7 +12,8 @@ class TrayReveal(unittest.TestCase):
    def put(name,text):
     f=p/name;f.parent.mkdir(parents=True,exist_ok=True);f.write_text(text)
    put('SystemTray.qml',(src/'ui/topbar/statusarea/systemtray/SystemTray.qml').read_text())
-   put('SysTrayItem.qml','import QtQuick\nItem {property var item;property var hostWindow;implicitWidth:22;implicitHeight:16}')
+   put('SysTrayItem.qml','import QtQuick\nItem {property var item;property var hostWindow;implicitWidth:30;implicitHeight:26}')
+   put('BackgroundAppIcon.qml','import QtQuick\nItem {property var app;property var hostWindow;objectName:"background-"+app.id;implicitWidth:30;implicitHeight:26}')
    put('Quickshell/qmldir','module Quickshell\nDummy 1.0 Dummy.qml\nScriptModel 1.0 ScriptModel.qml')
    put('Quickshell/ScriptModel.qml','import QtQuick\nListModel{property var values:[];onValuesChanged:{clear();for(const value of values)append({modelData:value})}}')
    put('Quickshell/Dummy.qml','import QtQuick\nQtObject{}')
@@ -20,7 +21,9 @@ class TrayReveal(unittest.TestCase):
    put('Quickshell/Services/SystemTray/SystemTray.qml','pragma Singleton\nimport QtQuick\nQtObject{property var items:({values:[]})}')
    put('qs/components/qmldir','module qs.components\nCFVI 1.0 CFVI.qml')
    put('qs/components/CFVI.qml','import QtQuick\nItem{property string icon;property color color;property int size}')
-   put('qs/services/qmldir','module qs.services\nsingleton ShellConfig 1.0 ShellConfig.qml\nsingleton TopBarStyle 1.0 TopBarStyle.qml\nsingleton ShellMotion 1.0 ShellMotion.qml')
+   put('qs/services/qmldir','module qs.services\nsingleton ShellConfig 1.0 ShellConfig.qml\nsingleton TopBarStyle 1.0 TopBarStyle.qml\nsingleton ShellMotion 1.0 ShellMotion.qml\nsingleton MenuBarMetrics 1.0 MenuBarMetrics.qml\nsingleton BackgroundApps 1.0 BackgroundApps.qml')
+   put('qs/services/MenuBarMetrics.qml','pragma Singleton\nimport QtQuick\nQtObject{property int controlButtonWidth:30}')
+   put('qs/services/BackgroundApps.qml','pragma Singleton\nimport QtQuick\nQtObject{property var apps:[]}')
    put('qs/services/ShellConfig.qml','pragma Singleton\nimport QtQuick\nQtObject{property QtObject options:QtObject{property QtObject topbar:QtObject{property bool trayOnArrowOnly:false}}}')
    put('qs/services/ShellMotion.qml','pragma Singleton\nimport QtQuick\nQtObject{function duration(ms){return ms}}')
    put('qs/services/TopBarStyle.qml','pragma Singleton\nimport QtQuick\nQtObject{function colorFor(screen,side){return "white"}}')
@@ -40,7 +43,16 @@ class TrayReveal(unittest.TestCase):
    mouseClick(arrow);compare(tray.expanded,true);compare(findChild(tray,"system-tray-direction").rotation,180);wait(250);verify(tray.width>30)
    mouseClick(arrow);compare(tray.expanded,false);compare(findChild(tray,"system-tray-direction").rotation,0)
    ShellConfig.options.topbar.trayOnArrowOnly=false;compare(tray.visibleItems.length,2)
-   Service.SystemTray.items=({values:[{},{},{},{}]});compare(tray.hasOverflow,true)
+   // Every icon stays on the bar while it fits, also those of applications without a tray icon.
+   Service.SystemTray.items=({values:[{},{},{},{}]});compare(tray.hasOverflow,false);compare(tray.visibleItems.length,4)
+   BackgroundApps.apps=[{id:"docker"}];compare(tray.hasOverflow,false);verify(findChild(tray,"background-docker"))
+   // Then the arrow holds all of them, and those beyond the free space can be scrolled to.
+   Service.SystemTray.items=({values:[{},{},{},{},{},{},{},{}]});compare(tray.hasOverflow,true);compare(tray.overflowItems.length,8)
+   mouseClick(arrow);wait(250);verify(tray.width<=tray.maxWidth)
+   var strip=findChild(tray,"system-tray-overflow");compare(strip.contentWidth,9*34-4);verify(strip.interactive)
+   mouseWheel(strip,20,8,0,-4800);tryCompare(strip,"contentX",strip.contentWidth-strip.width)
+   var last=findChild(tray,"background-docker").mapToItem(tray,30,0);verify(last.x<=strip.width+1)
+   mouseClick(arrow);wait(250);BackgroundApps.apps=[]
    Service.SystemTray.items=({values:[]});compare(tray.hasOverflow,false)
    ShellConfig.options.topbar.trayOnArrowOnly=true;Service.SystemTray.items=({values:[{}]});compare(tray.hasOverflow,true)
    }
