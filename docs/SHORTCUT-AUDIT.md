@@ -49,13 +49,14 @@ Command runner | SUPER + SHIFT + Return | SUPER + SHIFT + Return | Contextual | 
 Clipboard history | SUPER + SHIFT + V | SUPER + SHIFT + V | Mantida | Sem conflito com o novo mapa
 Control center | CTRL + SUPER + C | CTRL + SUPER + C | Mantida | Sem conflito com o novo mapa
 Toggle bar | CTRL + SUPER + B | CTRL + SUPER + B | Mantida | Sem conflito com o novo mapa
-Toggle dock | ALT + SUPER + D | CTRL + SHIFT + SUPER + D | Remapeada | Reservar Alt+letra para mover e Ctrl+letra para alternar espaços
+Toggle dock | SUPER + SHIFT + B | CTRL + SHIFT + SUPER + D | Remapeada | Mesmo atalho nos dois perfis para liberar Super + Shift + B
 Open shell settings | CTRL + SUPER + comma | CTRL + SUPER + comma | Mantida | Sem conflito com o novo mapa
 Session menu | SUPER + Escape | SUPER + Escape | Mantida | Sem conflito com o novo mapa
 Lock screen | CTRL + SUPER + Q | CTRL + SUPER + Q | Mantida | Sem conflito com o novo mapa
 Show keys | CTRL + SUPER + slash | CTRL + SUPER + slash | Mantida | Sem conflito com o novo mapa
 Toggle active shell | SUPER + backslash | SUPER + backslash | Mantida | Sem conflito com o novo mapa
 Toggle active window transparency | SUPER + SHIFT + backslash | SUPER + SHIFT + backslash | Mantida | Sem conflito com o novo mapa
+Toggle app blur and transparency | — | SUPER + SHIFT + B | Adicionada | Mesmo controle persistente por aplicativo
 Reload active shell | SUPER + SHIFT + F5 | SUPER + SHIFT + F5 | Mantida | Sem conflito com o novo mapa
 Recognize music | CTRL + ALT + SUPER + F | CTRL + ALT + SUPER + F | Mantida | Sem conflito com o novo mapa
 Shell AI assistant | SUPER + ALT + I | SUPER + ALT + I | Mantida | Sem conflito com o novo mapa
