@@ -12,9 +12,9 @@ ListView {
     readonly property color secondaryInk: Qt.tint(Theme.textSecondary, Qt.rgba(0,0,0,.88*clarity))
     required property string route
     required property string query
-    signal chosen(var result)
+    signal chosen(var result, bool keyboard)
     function activateCurrent() {
-        if (currentIndex >= 0 && currentIndex < count) chosen(model[currentIndex])
+        if (currentIndex >= 0 && currentIndex < count) chosen(model[currentIndex], true)
     }
     clip: true
     spacing: 1
@@ -68,7 +68,7 @@ ListView {
         focusPolicy: Qt.NoFocus
         Accessible.name: caption.text
         hoverEnabled: true
-        onClicked: list.chosen(modelData)
+        onClicked: list.chosen(modelData, false)
         background: Rectangle {
             y: entry.topPadding
             height: entry.height - y

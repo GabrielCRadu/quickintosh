@@ -105,7 +105,6 @@ FloatingWindow {
  readonly property string kind:info.kind || ''
  readonly property bool raster:['image','pdf'].includes(kind)
  Shortcut{sequences:['Escape','Space'];enabled:QuickLookState.opened && !trimPopup.opened && !shareMenu.visible;context:Qt.ApplicationShortcut;onActivated:window.closePreview()}
- function actionIcon(label){return ({'✂':'scissors','×':'x','⛶':'maximize','‹':'chevron-left','›':'chevron-right','✎':'edit-3','↶':'rotate-ccw','▦':'grid','↗':'external-link','⋯':'more-horizontal','−':'minus','+':'plus','Ⅱ':'pause','▶':'play','󰖁':'volume-x','󰕾':'volume-2'})[label] || ''}
  readonly property bool fileReady:!!filePath && !QuickLookState.error && !QuickLookState.loading && !QuickLookState.opening
  readonly property bool canEdit:fileReady && !window.info.provisional && raster && !!previewUrl && !indexSheet && !QuickLookState.error
  readonly property bool canMarkup:canEdit && CaptureState.enabled && !CaptureState.busy
@@ -158,7 +157,7 @@ FloatingWindow {
   }
   Rectangle{
    // Cover the native glass surface. Hyprland clips its outer corners.
-   id:surface;anchors.fill:parent
+   id:surface;objectName:'quicklook-surface';anchors.fill:parent
    color:window.glassReady && !Theme.plainSurfaces ? (Theme.isLight ? '#dcf6f6f8' : '#dc202023') : (Theme.isLight ? '#f6f6f8' : '#202023')
    opacity:window.imageDragging ? .4 : 1
    Rectangle{
@@ -173,10 +172,10 @@ onDoubleClicked:window.fullscreen=!window.fullscreen}
     Capsule{group:leftActions}
     Capsule{group:rightActions}
     Row{id:leftActions;anchors.left:parent.left;anchors.leftMargin:17;anchors.verticalCenter:parent.verticalCenter;spacing:2
-     Action{label:I18n.tr('×');danger:true;tip:I18n.tr('Close');onTriggered:window.closePreview()}
-     Action{visible:window.width>=520;label:'⛶';tip:window.fullscreen ? I18n.tr('Exit Full Screen'):I18n.tr('Full Screen');selected:window.fullscreen;onTriggered:window.fullscreen=!window.fullscreen}
-     Action{visible:window.width>=620 && window.browseFiles;label:I18n.tr('‹');tip:I18n.tr('Previous file');enabled:QuickLookState.context==='finder' || QuickLookState.index>0;onTriggered:QuickLookState.navigate(4)}
-     Action{visible:window.width>=620 && window.browseFiles;label:I18n.tr('›');tip:I18n.tr('Next file');enabled:QuickLookState.context==='finder' || QuickLookState.index<QuickLookState.paths.length-1;onTriggered:QuickLookState.navigate(5)}
+     Action{symbol:'x';danger:true;tip:I18n.tr('Close');onTriggered:window.closePreview()}
+     Action{visible:window.width>=520;symbol:'maximize';tip:window.fullscreen ? I18n.tr('Exit Full Screen'):I18n.tr('Full Screen');selected:window.fullscreen;onTriggered:window.fullscreen=!window.fullscreen}
+     Action{visible:window.width>=620 && window.browseFiles;symbol:'chevron-left';tip:I18n.tr('Previous file');enabled:QuickLookState.context==='finder' || QuickLookState.index>0;onTriggered:QuickLookState.navigate(4)}
+     Action{visible:window.width>=620 && window.browseFiles;symbol:'chevron-right';tip:I18n.tr('Next file');enabled:QuickLookState.context==='finder' || QuickLookState.index<QuickLookState.paths.length-1;onTriggered:QuickLookState.navigate(5)}
     }
     Text{textFormat:Text.PlainText;id:fileTitle;anchors.verticalCenter:parent.verticalCenter;anchors.left:leftActions.right;anchors.right:rightActions.left;anchors.margins:16
      text:window.indexSheet ? I18n.tr('Index Sheet') : window.info.name || I18n.tr('Quick Look');elide:Text.ElideMiddle;horizontalAlignment:Text.AlignLeft;color:window.foreground;font.family:'SF Pro Display';font.pixelSize:14;font.weight:Font.DemiBold
@@ -187,12 +186,12 @@ onDoubleClicked:window.fullscreen=!window.fullscreen}
      MouseArea{id:titleMouse;anchors.fill:parent;drag.target:titleDrag;drag.threshold:8;cursorShape:Qt.OpenHandCursor}
     }
     Row{id:rightActions;anchors.right:openButton.left;anchors.rightMargin:12;anchors.verticalCenter:parent.verticalCenter;spacing:2
-     Action{label:'✎';tip:I18n.tr('Markup a copy');visible:window.raster && window.width>=720;enabled:window.canMarkup;onTriggered:window.markup()}
-     Action{label:'✂';tip:I18n.tr('Trim');visible:['audio','video'].includes(window.kind) && window.width>=660;enabled:window.canTrim;onTriggered:trimPopup.open()}
-     Action{label:I18n.tr('↶');tip:I18n.tr('Rotate preview');visible:window.raster && window.width>=760;enabled:window.canEdit;onTriggered:window.angle-=90}
-     Action{label:'▦';selected:window.indexSheet;tip:I18n.tr('Index Sheet');visible:QuickLookState.paths.length>1 && window.width>=820;onTriggered:window.indexSheet=!window.indexSheet}
-     Action{visible:window.width>=860;label:'↗';tip:I18n.tr('Show in Finder');enabled:window.fileReady;onTriggered:window.reveal()}
-     Action{id:more;label:'⋯';selected:shareMenu.visible;tip:I18n.tr('More actions')
+     Action{symbol:'edit-3';tip:I18n.tr('Markup a copy');visible:window.raster && window.width>=720;enabled:window.canMarkup;onTriggered:window.markup()}
+     Action{symbol:'scissors';tip:I18n.tr('Trim');visible:['audio','video'].includes(window.kind) && window.width>=660;enabled:window.canTrim;onTriggered:trimPopup.open()}
+     Action{symbol:'rotate-ccw';tip:I18n.tr('Rotate preview');visible:window.raster && window.width>=760;enabled:window.canEdit;onTriggered:window.angle-=90}
+     Action{symbol:'grid';selected:window.indexSheet;tip:I18n.tr('Index Sheet');visible:QuickLookState.paths.length>1 && window.width>=820;onTriggered:window.indexSheet=!window.indexSheet}
+     Action{visible:window.width>=860;symbol:'external-link';tip:I18n.tr('Show in Finder');enabled:window.fileReady;onTriggered:window.reveal()}
+     Action{id:more;symbol:'more-horizontal';selected:shareMenu.visible;tip:I18n.tr('More actions')
       onTriggered:{
        const point=more.mapToItem(keys,more.width,more.height)
        shareMenu.x=Math.max(8,Math.min(window.width-shareMenu.width-8,point.x-shareMenu.width))
@@ -244,12 +243,12 @@ anchors.margins:17;anchors.bottomMargin:10;spacing:10
      RowLayout{
       id:tools;spacing:4;anchors.centerIn:parent
      Action{label:I18n.tr('Save rotation');wide:true;visible:window.raster && window.angle%360!==0;tip:I18n.tr('Save a rotated copy');enabled:window.canEdit && !QuickLookState.saving;onTriggered:{QuickLookState.saving=true;QuickLookState.send({action:'rotate',path:window.kind==='pdf' ? window.info.preview:window.info.path,document:window.kind==='pdf' ? window.filePath:'',page:window.info.page || 1,degrees:window.angle})}}
-    Action{objectName:'quicklook-zoom-out';label:I18n.tr('−');visible:window.raster;tip:I18n.tr('Zoom out');enabled:window.canEdit && window.zoom>.25;onTriggered:window.zoom=Math.max(.25,window.zoom-.25)}
+    Action{objectName:'quicklook-zoom-out';symbol:'minus';visible:window.raster;tip:I18n.tr('Zoom out');enabled:window.canEdit && window.zoom>.25;onTriggered:window.zoom=Math.max(.25,window.zoom-.25)}
     Text{objectName:'quicklook-zoom-label';textFormat:Text.PlainText;visible:window.raster;text:Math.round(window.zoom*100)+'%';color:window.foreground;font.pixelSize:11}
-    Action{objectName:'quicklook-zoom-in';label:I18n.tr('+');visible:window.raster;tip:I18n.tr('Zoom in');enabled:window.canEdit && window.zoom<5;onTriggered:window.zoom=Math.min(5,window.zoom+.25)}
-    Action{label:I18n.tr('‹');visible:window.kind==='pdf';enabled:window.fileReady && (window.info.page || 1)>1;tip:I18n.tr('Previous page');onTriggered:QuickLookState.inspect(window.info.page-1)}
+    Action{objectName:'quicklook-zoom-in';symbol:'plus';visible:window.raster;tip:I18n.tr('Zoom in');enabled:window.canEdit && window.zoom<5;onTriggered:window.zoom=Math.min(5,window.zoom+.25)}
+    Action{symbol:'chevron-left';visible:window.kind==='pdf';enabled:window.fileReady && (window.info.page || 1)>1;tip:I18n.tr('Previous page');onTriggered:QuickLookState.inspect(window.info.page-1)}
     Text{textFormat:Text.PlainText;visible:window.kind==='pdf';text:(window.info.page || 1)+' / '+(window.info.pages || 1);color:window.foreground;font.pixelSize:11}
-    Action{label:I18n.tr('›');visible:window.kind==='pdf';enabled:window.fileReady && window.info.page<window.info.pages;tip:I18n.tr('Next page');onTriggered:QuickLookState.inspect(window.info.page+1)}
+    Action{symbol:'chevron-right';visible:window.kind==='pdf';enabled:window.fileReady && window.info.page<window.info.pages;tip:I18n.tr('Next page');onTriggered:QuickLookState.inspect(window.info.page+1)}
      }
     }
    }
@@ -351,11 +350,11 @@ videoOutput:video
    CFVI{visible:window.kind==='audio';anchors.centerIn:parent;size:88;icon:Quickshell.shellPath('quicklook/icons/music.svg');color:window.secondary}
    RowLayout{anchors{bottom:parent.bottom;left:parent.left;right:parent.right}
 height:42;spacing:10
-    Action{label:player.playbackState===MediaPlayer.PlayingState ? 'Ⅱ':'▶';tip:player.playbackState===MediaPlayer.PlayingState ? I18n.tr('Pause'):I18n.tr('Play');onTriggered:player.playbackState===MediaPlayer.PlayingState ? player.pause():player.play()}
+    Action{symbol:player.playbackState===MediaPlayer.PlayingState ? 'pause':'play';tip:player.playbackState===MediaPlayer.PlayingState ? I18n.tr('Pause'):I18n.tr('Play');onTriggered:player.playbackState===MediaPlayer.PlayingState ? player.pause():player.play()}
     Text{textFormat:Text.PlainText;text:window.timeText(player.position);color:window.foreground;font.pixelSize:11}
     MediaSlider{id:seek;enabled:player.seekable && player.duration>0;Layout.fillWidth:true;from:0;to:Math.max(1,player.duration);onMoved:player.position=value;Binding{target:seek;property:'value';value:player.position;when:!seek.pressed}}
     Text{textFormat:Text.PlainText;text:window.timeText(player.duration);color:window.foreground;font.pixelSize:11}
-    Action{label:audio.muted ? '󰖁':'󰕾';selected:audio.muted;tip:audio.muted ? I18n.tr('Unmute audio'):I18n.tr('Mute audio');onTriggered:audio.muted=!audio.muted}
+    Action{symbol:audio.muted ? 'volume-x':'volume-2';selected:audio.muted;tip:audio.muted ? I18n.tr('Unmute audio'):I18n.tr('Mute audio');onTriggered:audio.muted=!audio.muted}
     MediaSlider{Layout.preferredWidth:85;from:0;to:1;value:audio.volume;onMoved:{audio.volume=value;audio.muted=false}}
    }
   }
@@ -441,7 +440,7 @@ height:42;spacing:10
   Accessible.onPressAction:if(enabled)triggered()
   id:action
   property string label:'';property string tip:'';property bool wide:false
-  readonly property string symbol:window.actionIcon(label)
+  property string symbol:''
   signal triggered()
   width:wide ? Math.min(168,Math.max(82,actionLabel.implicitWidth+24)):30;height:wide ? 34:30;radius:height/2
   color:danger && hovered ? (down ? '#bd3128':'#e34339')
@@ -453,8 +452,14 @@ height:42;spacing:10
   border.width:activeFocus ? 2:wide ? 1:0
   border.color:activeFocus ? Theme.accent:window.hairline
   opacity:enabled ? 1:.35
-  Text{id:actionLabel;visible:action.wide || !action.symbol;textFormat:Text.PlainText;anchors.fill:parent;anchors.leftMargin:action.wide ? 10:0;anchors.rightMargin:anchors.leftMargin;text:action.label;color:window.foreground;font.family:'SF Pro Text';font.pixelSize:action.wide ? 12:18;font.weight:Font.DemiBold;elide:Text.ElideRight;horizontalAlignment:Text.AlignHCenter;verticalAlignment:Text.AlignVCenter}
-  CFVI{visible:!action.wide && !!action.symbol;anchors.centerIn:parent;size:17;icon:action.symbol ? Quickshell.shellPath('quicklook/icons/'+action.symbol+'.svg'):'';color:action.danger && action.hovered ? 'white':window.foreground}
+  Text{id:actionLabel;visible:action.wide;textFormat:Text.PlainText;anchors.fill:parent;anchors.leftMargin:action.wide ? 10:0;anchors.rightMargin:anchors.leftMargin;text:action.label;color:window.foreground;font.family:'SF Pro Text';font.pixelSize:action.wide ? 12:18;font.weight:Font.DemiBold;elide:Text.ElideRight;horizontalAlignment:Text.AlignHCenter;verticalAlignment:Text.AlignVCenter}
+  Image{
+   objectName:action.symbol ? 'quicklook-icon-'+action.symbol:''
+   anchors.centerIn:parent;width:17;height:17
+   mipmap:true
+   source:!action.symbol ? '' : action.danger && action.hovered ? 'icons/x-hover.png'
+         : 'icons/'+(Theme.isLight ? 'light/' : 'dark/')+action.symbol+'.png'
+  }
   MouseArea{id:mouse;anchors.fill:parent;hoverEnabled:true;cursorShape:Qt.PointingHandCursor;onClicked:action.triggered()}
   Timer{
    interval:520;running:action.hovered && !mouse.pressed && window.contentPresented

@@ -45,6 +45,57 @@ shellActions = {}
 assert(not wantsOpaque('discord'))
 ''', text=True)
 
+    def test_shortcuts(self):
+        source = (Path(__file__).resolve().parents[1] /
+                  'modules/hyprland-lua/hyprland.lua').read_text()
+        bindings = source[source.index('local function opacityToggle'):source.index('if shellActions["reload"] then', source.index('local function opacityToggle'))]
+        subprocess.run(['lua', '-'], check=True, text=True, input='''
+local m, keys, count = 'SUPER', {}, 0
+local hl = {bind=function(key, callback) keys[key]=callback end}
+INFINITE_OPACITY = {toggle=function() count=count+1 end}
+''' + bindings + '''
+keys["SUPER + SHIFT + B"]()
+keys["SUPER + SHIFT + backslash"]()
+assert(count == 2)
+''')
+
+    def test_managed_profile(self):
+        import runpy
+        install = runpy.run_path(str(Path(__file__).resolve().parents[1] /
+                                     'scripts/install-opacity-shortcut.py'))['install']
+        with tempfile.TemporaryDirectory() as directory:
+            home = Path(directory)
+            self.assertFalse(install(home))
+            common = home / '.config/rice-manager/common'
+            common.mkdir(parents=True)
+            config = common / 'hyprland.lua'
+            config.write_text('pcall(require, "config.noblur")')
+            (common / 'quickintosh-visuals.lua').write_text('INFINITE_OPACITY = {}')
+            binds = common / 'binds.lua'
+            binds.write_text('hl.bind("SUPER + SHIFT + B", hl.dsp.exec_cmd(os.getenv("HOME") .. "/.local/bin/hypr-toggle-blur"))')
+            previous = home / '.config/hypr/noblur-apps.txt'
+            previous.parent.mkdir()
+            previous.write_text('example.app\n')
+            install(home)
+            state = home / '.local/state/infinite-desktop/opaque-classes'
+            self.assertEqual(state.read_text(), previous.read_text())
+            state.write_text('')
+            install(home)
+            self.assertEqual(state.read_text(), '')
+            for profile in ('quickintosh', 'atual'):
+                subprocess.run(['lua', '-'], cwd=common, check=True, text=True, input=f'''
+RICE_MANAGER_PROFILE = "{profile}"
+local legacy, toggled = false, false
+require = function() legacy = true end
+INFINITE_OPACITY = {{toggle=function() toggled=true end}}
+hl = {{bind=function(key, callback) callback() end,
+      dsp={{exec_cmd=function() return function() assert(legacy) end end}}}}
+dofile("hyprland.lua")
+dofile("binds.lua")
+assert(legacy == (RICE_MANAGER_PROFILE == "atual"))
+assert(toggled == (RICE_MANAGER_PROFILE == "quickintosh"))
+''')
+
 
 if __name__ == '__main__':
     unittest.main()

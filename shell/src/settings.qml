@@ -189,10 +189,11 @@ property bool padSidebar:true
   historyIndex=index
   navigate(history[index],false)
  }
- function choose(result){
+ function choose(result,keyboard){
   const term=String(result.term || "")
   navigate(result.id)
   if(term){
+   destination.keyboard=keyboard
    destination.term=term
    destination.attempts=0
    destination.restart()
@@ -200,6 +201,7 @@ property bool padSidebar:true
  }
  Timer{
   id:destination
+  property bool keyboard:false
   interval:80
   property string term:''
   property int attempts:0
@@ -222,10 +224,16 @@ property bool padSidebar:true
      break
     }
    }
+   if(!keyboard)return
+   if(target.focusOutset && target.kind==="navigate"){
+    target.forceActiveFocus(Qt.TabFocusReason)
+    return
+   }
    const bounds=target.mapToItem(loader,Qt.rect(0,0,target.width,target.height))
-   highlight.x=bounds.x-3
+   const outset=(target.focusOutset || 3)*bounds.width/Math.max(1,target.width)
+   highlight.x=bounds.x-outset
    highlight.y=bounds.y-3
-   highlight.width=bounds.width+6
+   highlight.width=bounds.width+2*outset
    highlight.height=bounds.height+6
    highlight.visible=true
    fadeHighlight.restart()
@@ -291,6 +299,34 @@ property bool padSidebar:true
 
  Rectangle{
   width:window.width/scale;height:window.height/scale;scale:SettingsPreferences.accessibility.textScale;transformOrigin:Item.TopLeft;radius:18/scale;color:'transparent';clip:true
+  Connections{
+   target:window.contentItem.Window.window
+   function onActiveFocusItemChanged(){
+    if(target.activeFocusItem?.keyboardFocus)settingsPad.navigator.engaged=false
+   }
+  }
+  // Observe the pointer above child MouseAreas without grabbing their clicks.
+  Item{
+   anchors.fill:parent
+   z:10000
+   function pointerUsed(){
+    destination.keyboard=false
+    highlight.visible=false
+    settingsPad.navigator.engaged=false
+    const item=window.contentItem.Window.window?.activeFocusItem
+    if(item?.keyboardFocus || item===sidebar)item.focus=false
+   }
+   PointHandler{acceptedButtons:Qt.AllButtons;onActiveChanged:if(active)parent.pointerUsed()}
+   HoverHandler{
+    blocking:false
+    property point previous:Qt.point(-1,-1)
+    onPointChanged:{
+     const pos=point.scenePosition
+     if(previous.x>=0 && (pos.x!==previous.x || pos.y!==previous.y))parent.pointerUsed()
+     previous=pos
+    }
+   }
+  }
   readonly property color surface:Theme.isLight ? '#fafafa':'#1c1c1e'
   // Blend the sidebar and window once. Two independently antialiased
   // edges would let the desktop through even at fully opaque tint.
@@ -399,7 +435,7 @@ property bool padSidebar:true
       Layout.fillWidth:true;Layout.fillHeight:true
       route:window.route
       query:window.query
-      onChosen:result=>window.choose(result)
+      onChosen:(result,keyboard)=>window.choose(result,keyboard)
      }
     }
    }

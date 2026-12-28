@@ -41,6 +41,21 @@ ShellRoot {
   function step(by: int): void { qa.placeholders = 0; QuickLookState.navigate(by) }
   function end(): void { const view = qa.named(preview.contentItem, 'quicklook-text').parent.parent; view.contentY = view.contentHeight - view.height }
   function top(): real { return qa.named(preview.contentItem, 'quicklook-text').parent.parent.contentY }
+  function mode(light: bool): void { Theme.setMode(light ? 'light' : 'dark') }
+  function capture(path: string): string {
+   const icons = {}
+   function collect(item) {
+    if (!item.visible) return
+    if (item.objectName.startsWith('quicklook-icon-')) {
+     const point = item.mapToItem(preview.contentItem, 0, 0)
+     icons[item.objectName.slice(15)] = [point.x, point.y, item.status === Image.Ready]
+    }
+    for (const child of item.children || []) collect(child)
+   }
+   collect(preview.contentItem)
+   qa.named(preview.contentItem, 'quicklook-surface').grabToImage(result => result.saveToFile(path))
+   return JSON.stringify({icons, width: preview.width, light: Theme.isLight})
+  }
   function close(): void { QuickLookState.close() }
   function state(): string {
    const text = qa.named(preview.contentItem, 'quicklook-text')
@@ -113,10 +128,30 @@ def main():
 
         try:
             wait(lambda s: s['worker'])
-            show('drawn.png')
-            shown('drawn.png')
-            call('close')
-            wait(lambda s: not s['visible'])
+            for cycle in range(50):
+                light = cycle % 2 == 1
+                call('mode', str(light).lower())
+                show('drawn.png')
+                shown('drawn.png')
+                frame = files / f'buttons-{cycle}.png'
+                data = json.loads(call('capture', str(frame)))
+                assert data['light'] == light and {'x', 'more-horizontal'} <= data['icons'].keys(), data
+                for _ in range(100):
+                    try:
+                        with Image.open(frame) as image:
+                            pixels = image.convert('L')
+                        break
+                    except OSError:
+                        time.sleep(.02)
+                else:
+                    raise AssertionError(f'No frame for cycle {cycle}')
+                scale = pixels.width / data['width']
+                for name, (x, y, ready) in data['icons'].items():
+                    box = tuple(round(v * scale) for v in (x, y, x + 17, y + 17))
+                    low, high = pixels.crop(box).getextrema()
+                    assert ready and high - low > 35, (cycle, name, low, high, data)
+                call('close')
+                wait(lambda s: not s['visible'])
 
             show('slow.svg')
             early = wait(lambda s: s['visible'] and s['placeholder'])
