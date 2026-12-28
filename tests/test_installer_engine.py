@@ -1723,6 +1723,26 @@ class MimeDatabase(Root):
         left = sorted(str(p.relative_to(self.root/'usr/share/mime')) for p in (self.root/'usr/share/mime').rglob('*'))
         self.assertEqual(left, ['packages', 'packages/io.systemd.xml'])
 
+    def rebuilds(self, *files):
+        fake = FakeHost(installed={'base', 'shared-mime-info'})
+        fake.files = {'base': ['/usr/'], 'gtk4': list(files)}
+        self.put('usr/bin/update-mime-database', '')
+        self.put('usr/share/mime/mime.cache', 'generated')  # there before the install, as on Fedora KDE
+        engine = SystemEngine.engine(self, fake)
+        engine.packages.install = lambda names, upgrade=True, log=None, **kw: fake.db.add('gtk4')
+        engine.install_packages()
+        fake.calls.clear()
+        engine.uninstall()
+        self.assertNotIn('gtk4', fake.db)
+        return [c for c in fake.calls if c[0] == 'update-mime-database']
+
+    def test_a_database_that_was_there_before_is_rebuilt_once_a_removed_package_had_file_types(self):
+        self.assertEqual(self.rebuilds('/usr/lib64/libgtk-4.so.1', '/usr/share/mime/packages/gtk-mime.xml'),
+                         [['update-mime-database', '/usr/share/mime']])
+
+    def test_it_is_left_alone_when_no_removed_package_had_file_types(self):
+        self.assertEqual(self.rebuilds('/usr/lib64/libgtk-4.so.1'), [])
+
 
 class DistroOutput(unittest.TestCase):
     def test_dnf5_table_with_plain_byte_sizes(self):
