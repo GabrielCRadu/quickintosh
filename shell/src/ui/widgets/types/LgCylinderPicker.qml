@@ -23,6 +23,8 @@ Item {
 
     property real _scrollY: currentIndex * _itemHeight
     property bool _externalSet: false
+    // The unit stands outside the drum.
+    readonly property real labelRoom: unit.implicitWidth + unit.anchors.leftMargin
 
     implicitWidth: 80
     implicitHeight: 180
@@ -37,7 +39,7 @@ Item {
         _externalSet = false
     }
 
-    onHeightChanged: {
+    on_ItemHeightChanged: {
         snapAnim.stop()
         momentumAnim.stop()
         _scrollY = currentIndex * _itemHeight
@@ -203,6 +205,7 @@ Item {
     }
 
     Text {
+        id: unit
         anchors {
             left: drumArea.right
             leftMargin: 6

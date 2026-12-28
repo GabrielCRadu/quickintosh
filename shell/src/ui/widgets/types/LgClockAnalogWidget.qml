@@ -56,6 +56,8 @@ WidgetBase {
     property real _hourAngle: 0
 
     readonly property bool reducedMotion: SettingsPreferences.accessibility.reduceMotion
+    // Once a second, like the other clocks. The continuous sweep redraws the desktop on every frame.
+    readonly property bool stepped: host.reducedMotion || !host.widgetData?.lgSmoothSeconds
     readonly property bool pauseTicks: host.simulatedDate !== null
         || host.isSnapshot
         || !host.visible
@@ -64,7 +66,7 @@ WidgetBase {
 
     property int _lastHandSec: -1
     function _applyDate(d, exact) {
-        const sec = host.reducedMotion ? d.getSeconds() : (d.getSeconds() + d.getMilliseconds() / 1000)
+        const sec = host.stepped ? d.getSeconds() : (d.getSeconds() + d.getMilliseconds() / 1000)
         host._secondAngle = sec / 60 * 360
         // Only invalidate the cached handsLayer FBO once per second (minute/hour move < 0.2 px/s)
         if (exact || d.getSeconds() !== host._lastHandSec) {
@@ -77,22 +79,20 @@ WidgetBase {
     }
 
     onSimulatedDateChanged: host._applyDate(host.simulatedDate !== null ? host.simulatedDate : new Date(), true)
-    onReducedMotionChanged: if (host.simulatedDate === null) host._applyDate(new Date(), true)
+    onSteppedChanged: if (host.simulatedDate === null) host._applyDate(new Date(), true)
     onVisibleChanged: if (host.visible && host.simulatedDate === null) host._applyDate(new Date(), true)
     onPauseTicksChanged: if (!host.pauseTicks && host.simulatedDate === null) host._applyDate(new Date(), true)
 
     FrameAnimation {
-        running: !host.pauseTicks && !host.reducedMotion
+        running: !host.pauseTicks && !host.stepped
         onTriggered: host._applyDate(new Date(), false)
     }
-    Timer {
-        id: frameTimer
-        interval: 1000
-        repeat: true
-        running: !host.pauseTicks && host.reducedMotion
-        onTriggered: host._applyDate(new Date(), false)
-        Component.onCompleted: host._applyDate(host.simulatedDate !== null ? host.simulatedDate : new Date(), true)
+    SystemClock {
+        enabled: !host.pauseTicks && host.stepped
+        precision: SystemClock.Seconds
+        onDateChanged: host._applyDate(new Date(), false)
     }
+    Component.onCompleted: host._applyDate(host.simulatedDate !== null ? host.simulatedDate : new Date(), true)
 
     // Ported liquid-glass shader pipeline (superellipse squircle + Dual Kawase / Gaussian blur +
     // Snell-on-a-dome edge refraction + chromatic dispersion + cursor-following specular).

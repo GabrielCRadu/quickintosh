@@ -62,7 +62,7 @@ WidgetBase {
         if (host.visible && host.artUrl !== "") host._artProbe = AlbumSamples.acquire(host.artUrl, host)
     }
     onArtUrlChanged: host._syncArtProbe()
-    onVisibleChanged: host._syncArtProbe()
+    onVisibleChanged: { host._syncArtProbe(); host._syncWatchers() }
 
     FontLoader {
         id: dmSans

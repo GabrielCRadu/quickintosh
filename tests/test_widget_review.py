@@ -5,12 +5,16 @@ import test_qml_interface as qml
 ROOT=Path(__file__).resolve().parents[1];SHELL=ROOT/'shell/src';FONTS=SHELL/'assets/fonts/creative'
 class ReviewAssets(unittest.TestCase):
  def test_fonts_are_pinned_and_licensed(self):
-  manifest=json.loads((FONTS/'SOURCES.json').read_text());self.assertEqual(len(manifest['fonts']),10)
+  manifest=json.loads((FONTS/'SOURCES.json').read_text());self.assertEqual(len(manifest['fonts']),11)
   for entry in manifest['fonts']:
    folder=FONTS/entry['family'];self.assertEqual(hashlib.sha256((folder/entry['file']).read_bytes()).hexdigest(),entry['sha256']);self.assertIn('SIL OPEN FONT LICENSE',(folder/'OFL.txt').read_text());self.assertIn(manifest['commit'],entry['source'])
  def test_zones_validate_unknown_and_malicious_inputs(self):
   spec=importlib.util.spec_from_file_location('zones',SHELL/'tools/widget-zones.py');zones=importlib.util.module_from_spec(spec);spec.loader.exec_module(zones)
   data=zones.clocks([{'tz':'Etc/UTC'},{'tz':'America/Sao_Paulo'},{'tz':'invalid/zone'},{'tz':'$(touch /tmp/nope)'}]);self.assertTrue(data['Etc/UTC']['valid']);self.assertRegex(data['Etc/UTC']['time'],r'^\d{2}:\d{2}$');self.assertFalse(data['invalid/zone']['valid']);self.assertFalse(data['$(touch /tmp/nope)']['valid'])
+ def test_offsets_follow_daylight_saving(self):
+  spec=importlib.util.spec_from_file_location('zones',SHELL/'tools/widget-zones.py');zones=importlib.util.module_from_spec(spec);spec.loader.exec_module(zones)
+  january,july=[zones.offsets(['Europe/Paris','$(touch /tmp/nope)'],at*1000) for at in (1768478400,1784116800)]
+  self.assertEqual([january['Europe/Paris']['utcOffsetMin'],july['Europe/Paris']['utcOffsetMin']],[60,120]);self.assertFalse(july['$(touch /tmp/nope)']['valid'])
 @unittest.skipUnless(qml.QS,'Set QUICKINTOSH_TEST_QS for offscreen checks')
 class AudioPolicy(unittest.TestCase):
  def test_foreign_playback_blocks_widgets_without_feedback(self):

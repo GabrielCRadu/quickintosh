@@ -7,10 +7,13 @@ import subprocess as sp
 import tempfile
 import time
 
+from PIL import Image, ImageDraw
+
 QML = """import QtQuick
 import Quickshell
 import Quickshell.Io
 import Quickshell.Wayland
+import qs.components.glass
 import qs.services
 import qs.ui.widgets
 import qs.ui.widgets.types
@@ -22,6 +25,13 @@ ShellRoot {
         id: win
         anchors { top:true; bottom:true; left:true; right:true }
         color:"#347975"
+        Image { anchors.fill:parent; source:"file://" + Quickshell.env("LIQUID_WALLPAPER"); fillMode:Image.PreserveAspectCrop }
+        GlassBackdrop {
+            id: scene
+            element:"widgets"; wallpaperPath:Quickshell.env("LIQUID_WALLPAPER"); screenSize:Qt.size(win.width, win.height)
+            captureWindows:false; gateEnabled:false; showDesktopWidgets:false; wholeScreen:true
+            Component.onCompleted: WidgetState.desktopBackdrop=scene
+        }
         Repeater {
             model: root.items
             WidgetView {
@@ -44,9 +54,11 @@ ShellRoot {
         target:"qa"
         function init():void { WidgetState.areaWidth=1440; WidgetState.areaHeight=1000 }
         function catalog():string {
-            return JSON.stringify(WidgetRegistry.types.filter(t => t.type.startsWith("lg_")).flatMap(t => t.sizes.map(size => ({type:t.type,size}))))
+            const rows=[]
+            for (const t of WidgetRegistry.types) if (t.type.startsWith("lg_")) for (const size of t.sizes) rows.push({type:t.type,size})
+            return JSON.stringify(rows)
         }
-        function show(data:string):void { root.items=JSON.parse(data) }
+        function load(data:string):void { root.items=JSON.parse(data).items }
         function line(at:real):int { lyrics.currentPositionSec=at; return lyrics._currentIndex }
         function cities():string { return JSON.stringify(world.entries) }
         function change():void { world.cities=[{name:"Tokyo",tz:"Asia/Tokyo"}]; world.cities=[{name:"Lima",tz:"America/Lima"}] }
@@ -68,7 +80,13 @@ def main():
                 (app / entry.name).symlink_to(entry)
         (app / 'shell.qml').write_text(QML)
         cmd = [os.environ['QUICKINTOSH_TEST_QS'], '-p', str(app)]
-        shell = sp.Popen(cmd, stdout=log, stderr=log)
+        # Stripes show at a glance whether the glass bends what is behind it.
+        wallpaper = Image.new('RGB', (1920, 1080), '#1d4f91')
+        draw = ImageDraw.Draw(wallpaper)
+        for x in range(0, 1920, 48):
+            draw.rectangle((x, 0, x + 23, 1080), fill='#e08a3c')
+        wallpaper.save(app / 'wallpaper.png')
+        shell = sp.Popen(cmd, stdout=log, stderr=log, env=dict(os.environ, LIQUID_WALLPAPER=str(app / 'wallpaper.png')))
 
         def call(*args):
             return sp.check_output(cmd + ['ipc', 'call', 'qa', *map(str, args)], stderr=log, text=True, timeout=6).strip()
@@ -85,7 +103,7 @@ def main():
             raise AssertionError(label)
 
         def show(items):
-            call('show', json.dumps(items))
+            call('load', json.dumps({'items': items}))
 
         try:
             catalog = json.loads(eventually(lambda: call('catalog'), 'start'))

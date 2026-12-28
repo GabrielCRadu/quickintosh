@@ -11,7 +11,7 @@ Item {
 
     property var lines: []
     property bool synced: false
-    property string status: "idle" // idle | loading | ready | missing | error
+    property string status: "idle" // as in LyricsState
     property real currentPositionSec: 0
     property string fontFamily: ""
     property real baseFontSize: 16
@@ -28,9 +28,7 @@ Item {
         const adj = currentPositionSec + 0.2
         let idx = -1
         for (let i = 0; i < lines.length; i++) {
-            const t = lines[i].time ?? lines[i].timestamp ?? 0
-            const sec = t > 1000 ? t / 1000 : t
-            if (sec <= adj) idx = i
+            if (lines[i].t <= adj) idx = i
             else break
         }
         return idx
@@ -139,8 +137,7 @@ Item {
             MouseArea {
                 id: ma; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
                 onClicked: {
-                    const t = del.entry.time ?? del.entry.timestamp ?? 0
-                    lv.seekTo(t > 1000 ? t / 1000 : t)
+                    lv.seekTo(del.entry.t ?? 0)
                 }
             }
         }
@@ -179,7 +176,7 @@ Item {
     }
     Text {
         anchors.centerIn: parent
-        visible: (lv.status === "missing" || lv.status === "idle" || lv.status === "not-found" || lv.status === "ready") && (!lv.lines || lv.lines.length === 0)
+        visible: lv.status !== "loading" && lv.status !== "error" && (!lv.lines || lv.lines.length === 0)
         text: I18n.tr("No lyrics available")
         color: lv.textColor; opacity: 0.45
         font.family: lv.fontFamily; font.pixelSize: Math.max(11, Math.round(lv.baseFontSize * 0.8))
