@@ -73,6 +73,27 @@ Scope{
   self.assertEqual((editing,manual,details),(0,0,0))
   self.assertGreater(after,0)
 
+ def test_rows_stay_when_another_network_changes(self):
+  rows=re.findall(r'Repeater \{ model: .*? delegate: ListedNetwork \{\} \}',self.read(BAR+'controlcenter/panels/CCWifiPanel.qml'));self.assertEqual(len(rows),2)
+  with tempfile.TemporaryDirectory() as directory:
+   output=qml.Interface.run_qml(self,directory,'''import QtQuick
+import Quickshell
+Scope{
+ id:test
+ property int made:0
+ component Point:QtObject{}
+ component ListedNetwork:Item{required property var modelData;Component.onCompleted:++test.made}
+ Point{id:home} Point{id:cafe} Point{id:library} Point{id:station}
+ QtObject{id:wifi;property var saved:[home];property var nearby:[cafe,library]}
+ Item{'''+'\n'.join(rows)+'''}
+ Timer{interval:50;running:true;onTriggered:{const before=test.made;wifi.saved=[home];wifi.nearby=[cafe,station];console.log("ROWS",before,test.made-before);Qt.quit()}}
+}''')
+  self.assertIn('ROWS 3 1',output,'rows of unchanged networks were built again')
+
+ def test_lock_is_not_compiled_for_every_row(self):
+  # VectorImage compiles its SVG to QML each time, and that memory is not released.
+  text=self.read('components/WifiNetworkRow.qml');self.assertIn('lock.svg',text);self.assertNotRegex(text,r'(CFVI|VectorImage) \{[^}]*lock\.svg')
+
  def test_both_panels_say_when_they_are_open(self):
   self.assertRegex(self.read('shell.qml'),r'CCWifiPanel \{ opened: Panels\.wifiOpened \}')
   self.assertRegex(self.read(BAR+'controlcenter/ControlCenter.qml'),r'CCWifiPanel \{\s*opened: root\.wifiOpened\n')
