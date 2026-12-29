@@ -100,7 +100,7 @@ curl -fsSL https://quickintosh.github.io/install.sh | bash -s -- --uninstall
 
 ## <img id="contributors" src="shell/src/assets/icons/settings-png/users.png" width="36" align="absmiddle" alt=""> Contributors
 
-**7 participants** · Thank you to everyone who helps build Quickintosh. Join us by testing a fix, translating a menu or sharing an idea.
+**9 participants** · Thank you to everyone who helps build Quickintosh. Join us by testing a fix, translating a menu or sharing an idea.
 
 <p>
   <a href="CONTRIBUTING.md"><kbd>&ensp;<strong>Contribution&nbsp;guide</strong>&ensp;</kbd></a>
@@ -121,8 +121,10 @@ curl -fsSL https://quickintosh.github.io/install.sh | bash -s -- --uninstall
 ### Ideas & feedback
 
 <p>
+  <a href="https://github.com/GabrielCRadu"><kbd><img src="docs/presentation/avatars/100233959.png" width="48" height="48" align="absmiddle" alt="Avatar">&nbsp;<strong>@GabrielCRadu</strong>&ensp;</kbd></a>
   <a href="https://github.com/ohtrava"><kbd><img src="docs/presentation/avatars/49361875.png" width="48" height="48" align="absmiddle" alt="Avatar">&nbsp;<strong>@ohtrava</strong>&ensp;</kbd></a>
   <a href="https://github.com/qpanx"><kbd><img src="docs/presentation/avatars/98268557.png" width="48" height="48" align="absmiddle" alt="Avatar">&nbsp;<strong>@qpanx</strong>&ensp;</kbd></a>
+  <a href="https://github.com/Votreaux"><kbd><img src="docs/presentation/avatars/105022539.png" width="48" height="48" align="absmiddle" alt="Avatar">&nbsp;<strong>@Votreaux</strong>&ensp;</kbd></a>
 </p>
 
 <!-- CONTRIBUTORS:END -->
