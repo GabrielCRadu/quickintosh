@@ -6,6 +6,7 @@ from pathlib import Path
 HOME=Path.home()
 ROOT=HOME/'.local/share/quickintosh'
 STATE=HOME/'.local/state/quickintosh-arch'
+NIX_BIN='/nix/var/nix/profiles/default/bin'
 
 def ensure_session_target():
     """Older installs can receive this standalone launcher before a full activation."""
@@ -31,6 +32,9 @@ def ensure_session_target():
 def environment(bundle):
     env=dict(os.environ)
     env['PATH']=str(ROOT/'bin')+':'+str(bundle/'runtime/bin')+':'+env.get('PATH','/usr/bin:/bin')
+    # Only login shells read the profile script that adds Nix. A display manager may not.
+    if NIX_BIN not in env['PATH'].split(':'):
+        env['PATH']+=':'+NIX_BIN
     env['RICE_SHELL_MANIFEST']=str(ROOT/'shells.json')
     env['RICE_CATALOG']=str(ROOT/'rices.json')
     env['RICE_SHELL_STATE_DIR']=str(STATE/'rice')
