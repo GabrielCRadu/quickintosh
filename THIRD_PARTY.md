@@ -26,7 +26,6 @@ Os [créditos de controles e do QuickGaming](docs/controllers/LICENSES.md) detal
 | Sons de notificação e chamadas | [Sons](shell/src/notification-sounds/assets/SOURCES.json) e [toques](shell/src/rosa/ringtones/SOURCES.json) com origem e hashes | Verificar os direitos de redistribuição das gravações separadamente |
 | Emoji e ícones de aplicativos | [Apple Color Emoji](shell/src/emoji/SOURCES.md) e [origem da arte](modules/quickintosh/layered-icons/artwork/SOURCES.md) | A licença do conversor não cobre a arte da Apple |
 | GTK Tahoe | https://github.com/vinceliuice/MacTahoe-gtk-theme | GPL-3.0; baixado pela receita Nix |
-| Logotipos opcionais (Claude Code, ChatGPT, Gemini) | Desenhos em `artwork/logo`; o do ChatGPT vem do ícone `openai.svg` do MacTahoe-icon-theme | Marcas de Anthropic, OpenAI e Google, sem vínculo com este projeto |
 | Ícones das distribuições no README | [PNGs estilizados para o Quickintosh](docs/presentation/icons/) | As marcas pertencem aos respectivos projetos. |
 | Ícones adicionais | https://github.com/MiaowCham/macOS_Tahoe_Themes_for_MDF e https://github.com/Scrimas/MacOS-Like | Consulte licenças/avisos das fontes; assets não são re-licenciados pelo GPL do código |
 | Quickshell, Nautilus, Matugen, Equicord e demais dependências | Inputs/Nixpkgs fixados em flake.lock | Cada dependência conserva sua licença |
