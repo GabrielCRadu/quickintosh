@@ -60,6 +60,9 @@ PAGE_TEXTS = (
     "Required Component",
     "Install…",
     "Install dnsmasq",
+    "Firewall",
+    "Allow…",
+    "Let devices on the hotspot through. This adds rules for this Wi-Fi adapter only and asks for an administrator password.",
     "Install the package in the terminal that opens, then come back to this page.",
     "Sharing over Bluetooth isn't available.",
     "Other devices join with this name and password. Changes apply at once; connected devices need to reconnect.",
@@ -67,6 +70,13 @@ PAGE_TEXTS = (
     "If this connection drops, devices on the hotspot have no internet until it's back.",
     "Automatic follows this computer's internet connection. Sharing over Bluetooth isn't available.",
 )
+
+
+# The lines ufw 0.36.2 wrote for the rules in UFW_SCRIPT.
+UFW_ALLOWED = '''### tuple ### allow udp 67 0.0.0.0/0 any 0.0.0.0/0 in_wlan0 comment=517569636b696e746f7368
+### tuple ### allow any 53 0.0.0.0/0 any 10.42.0.0/16 in_wlan0 comment=517569636b696e746f7368
+### tuple ### route:allow any any 0.0.0.0/0 any 10.42.0.0/16 in_wlan0 comment=517569636b696e746f7368
+'''
 
 
 class World:
@@ -83,6 +93,7 @@ class World:
         self.stations, self.neigh, self.names, self.fail_up, self.dnsmasq = [], {}, {}, '', True
         self.station_reads = 0
         self.leave_after = None
+        self.prompt = lambda args: ''  # what pkexec does
 
     def rules(self):
         if not self.active:
@@ -100,6 +111,8 @@ class World:
     def run(self, args, timeout=12, check=True):
         self.calls.append(list(args))
         a = list(args)
+        if a[0].endswith('pkexec'):
+            return self.prompt(a)
         if a[:5] == ['nmcli', '-t', '-f', 'DEVICE,TYPE,STATE,CONNECTION', 'device']:
             return '\n'.join(self.line(d['device'], d['type'], d['state'], d['connection']) for d in self.devices)
         if a[:5] == ['nmcli', '-t', '-f', 'WIFI-PROPERTIES', 'device']:
@@ -179,9 +192,13 @@ class Hotspot(unittest.TestCase):
         self.env = unittest.mock.patch.dict(os.environ, XDG_CONFIG_HOME=str(base / 'config'),
                                             XDG_RUNTIME_DIR=str(base / 'run'), QUICKINTOSH_HOTSPOT_WATCHER='0')
         self.env.start()
-        self.saved = {name: getattr(hotspot, name) for name in ('run', 'dnsmasq_present', 'client_name', 'SYS_NET')}
+        self.saved = {name: getattr(hotspot, name) for name in ('run', 'dnsmasq_present', 'client_name', 'SYS_NET', 'UFW_DIR',
+                                                               'UFW_DEFAULTS', 'UFW', 'PKEXEC')}
         self.which = hotspot.shutil.which
         hotspot.SYS_NET = base / 'sys'
+        # Never this computer's own firewall.
+        hotspot.UFW_DIR, hotspot.UFW_DEFAULTS = base / 'ufw', base / 'default-ufw'
+        hotspot.UFW = hotspot.PKEXEC = ()
         self.use(World([ETHERNET, WIFI], route='enp3s0'))
 
     def tearDown(self):
@@ -498,6 +515,113 @@ class Hotspot(unittest.TestCase):
         self.assertEqual(raised.exception.code, 'no-source')
         self.assertFalse(any(c[:3] == ['nmcli', 'connection', 'add'] for c in self.world.calls))
 
+    # The firewall
+
+    def ufw(self, rules='', enabled='yes', incoming='DROP', forward='DROP'):
+        hotspot.UFW_DIR.mkdir(exist_ok=True)
+        (hotspot.UFW_DIR / 'ufw.conf').write_text(f'# comment\nENABLED={enabled}\nLOGLEVEL=low\n')
+        (hotspot.UFW_DIR / 'user.rules').write_text('*filter\n### RULES ###\n' + rules + '### END RULES ###\n')
+        hotspot.UFW_DEFAULTS.write_text(f'IPV6=yes\nDEFAULT_INPUT_POLICY="{incoming}"\n'
+                                        f'DEFAULT_FORWARD_POLICY="{forward}"\n')
+
+    def tools(self):
+        """Stand-ins for ufw and pkexec that only have to exist."""
+        for name in ('ufw-bin', 'pkexec'):
+            path = Path(self.tmp.name) / name
+            path.write_text('')
+            path.chmod(0o755)
+        hotspot.UFW, hotspot.PKEXEC = ((str(Path(self.tmp.name) / n),) for n in ('ufw-bin', 'pkexec'))
+
+    def test_a_firewall_that_drops_the_hotspot_is_reported_before_it_starts(self):
+        self.ufw()
+        state = hotspot.status()
+        self.assertEqual((state['available'], state['reason'], state['firewall']), (False, 'firewall', True))
+        with self.assertRaises(hotspot.HotspotError) as raised:
+            hotspot.start()
+        self.assertEqual(raised.exception.code, 'firewall')
+        self.assertIsNone(self.world.active)
+
+    def test_a_firewall_turned_on_later_is_reported_while_the_hotspot_runs(self):
+        hotspot.start()
+        self.assertFalse(hotspot.status()['firewall'])
+        self.ufw()
+        state = hotspot.status()
+        self.assertEqual((state['active'], state['reason'], state['firewall']), (True, '', True))
+
+    def test_which_ufw_setups_let_the_hotspot_through(self):
+        dhcp, dns, route = UFW_ALLOWED.splitlines(True)
+        by_hand = (dhcp + dns + route).replace('10.42.0.0/16', '10.42.0.0/24')
+        tuple_ = '### tuple ### {}\n'.format
+        cases = [
+            ('off', dict(enabled='no'), False),
+            ('our rules', dict(rules=UFW_ALLOWED), False),
+            ('typed by hand for the /24', dict(rules=by_hand), False),
+            ('no address', dict(rules=dns + route), True),
+            ('no names', dict(rules=dhcp + route), True),
+            ('no internet', dict(rules=dhcp + dns), True),
+            ('another adapter', dict(rules=UFW_ALLOWED.replace('wlan0', 'wlan1')), True),
+            ('open policies', dict(incoming='ACCEPT', forward='ACCEPT'), False),
+            ('open incoming only', dict(incoming='ACCEPT'), True),
+            ('denied first', dict(rules=tuple_('deny udp 67 0.0.0.0/0 any 0.0.0.0/0 in') + UFW_ALLOWED), True),
+            ('denied after', dict(rules=UFW_ALLOWED + tuple_('deny udp 67 0.0.0.0/0 any 0.0.0.0/0 in')), False),
+            ('an outgoing rule', dict(rules=dns + route + tuple_('allow udp 67 0.0.0.0/0 any 0.0.0.0/0 out_wlan0')), True),
+            ('one web port', dict(rules=dhcp + dns + tuple_('route:allow tcp 443 0.0.0.0/0 any 0.0.0.0/0 in_wlan0')), True),
+            ('out over the shared cable',
+             dict(rules=dhcp + dns + tuple_('route:allow any any 0.0.0.0/0 any 0.0.0.0/0 in_wlan0!out_enp3s0')), False),
+            ('out over another cable',
+             dict(rules=dhcp + dns + tuple_('route:allow any any 0.0.0.0/0 any 0.0.0.0/0 in_wlan0!out_eth9')), True),
+            ('ports and an application', dict(rules=route + tuple_('allow udp 53,60:70 0.0.0.0/0 any 0.0.0.0/0 My%20App - in')), False),
+            ('unknown lines', dict(rules=tuple_('nonsense') + tuple_('allow udp x y z w in') + UFW_ALLOWED), False),
+        ]
+        for name, setup, blocked in cases:
+            with self.subTest(name):
+                self.ufw(**setup)
+                self.assertEqual(hotspot.status()['firewall'], blocked)
+
+    def test_allowing_asks_once_and_then_the_hotspot_starts(self):
+        self.ufw()
+        self.tools()
+        self.world.prompt = lambda args: self.ufw(UFW_ALLOWED) or ''
+        state = hotspot.allow_firewall()
+        self.assertEqual((state['available'], state['firewall']), (True, False))
+        asked = [c for c in self.world.calls if c[0].endswith('pkexec')]
+        self.assertEqual(len(asked), 1, 'one password')
+        self.assertEqual(asked[0][-1], 'wlan0')
+        self.assertNotIn('wlan0', asked[0][3], 'the adapter is an argument, never part of the script')
+        self.assertTrue(hotspot.start()['active'])
+        hotspot.allow_firewall()
+        self.assertEqual(len([c for c in self.world.calls if c[0].endswith('pkexec')]), 1, 'nothing left to allow')
+
+    def test_a_refused_or_failed_change_is_explained(self):
+        self.ufw()
+        with self.assertRaises(hotspot.HotspotError) as raised:
+            hotspot.allow_firewall()
+        self.assertEqual(raised.exception.code, 'firewall-failed', 'no pkexec')
+        self.tools()
+        for detail, code in (('Error executing command as another user: Request dismissed', 'firewall-denied'),
+                             ('Error executing command as another user: Not authorized', 'firewall-denied'),
+                             ('ERROR: problem running', 'firewall-failed')):
+            def prompt(args):
+                raise hotspot.HotspotError('failed', detail)
+            self.world.prompt = prompt
+            with self.subTest(detail), self.assertRaises(hotspot.HotspotError) as raised:
+                hotspot.allow_firewall()
+            self.assertEqual(raised.exception.code, code)
+        self.world.prompt = lambda args: ''  # ufw kept an earlier rule that denies it
+        with self.assertRaises(hotspot.HotspotError) as raised:
+            hotspot.allow_firewall()
+        self.assertEqual(raised.exception.code, 'firewall-failed')
+
+    def test_rules_only_root_can_read(self):
+        """Some distributions hide user.rules; the last adapter allowed here is remembered."""
+        self.ufw()
+        self.tools()
+        (hotspot.UFW_DIR / 'user.rules').unlink()
+        self.assertTrue(hotspot.status()['firewall'])
+        self.assertFalse(hotspot.allow_firewall()['firewall'])
+        self.assertEqual(self.config()['firewall'], 'wlan0')
+        self.assertFalse(hotspot.status()['firewall'])
+
     # Connected devices and power saving
 
     def test_connected_devices(self):
@@ -607,7 +731,8 @@ class BuiltShell(unittest.TestCase):
         self.assertEqual(catalog[ids.index('hotspot')]['parent'], 'wifi')
         self.assertNotIn("'hotspot'", self.read('services/SettingsCatalog.qml'))
         content = self.read('settingsapp/SettingsContent.qml')
-        for action in ('hotspot', 'hotspot-source', 'hotspot-ssid', 'hotspot-password', 'hotspot-band', 'hotspot-auto-off', 'hotspot-install'):
+        for action in ('hotspot', 'hotspot-source', 'hotspot-ssid', 'hotspot-password', 'hotspot-band', 'hotspot-auto-off', 'hotspot-install',
+                       'hotspot-firewall'):
             self.assertIn(f"name==='{action}'", content)
         self.assertNotIn("nav('hotspot')", content)
         self.assertIn('root.navigate("hotspot")', self.read('ui/settings/pages/WifiPage.qml'))
