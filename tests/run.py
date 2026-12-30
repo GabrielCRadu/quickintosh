@@ -167,7 +167,7 @@ class Suite:
             **dict.fromkeys(("QI_MEMORY_OUTPUT", "QI_QUICKLOOK_OUTPUT", "QI_HEADLESS_OUTPUT", "QI_NOTIFICATION_OUTPUT",
                              "QUICKINTOSH_TEST_CALCULATOR_OUTPUT"), "/out/test"),
             "NIXPKGS_QT6_QML_IMPORT_PATH": modules, "QI_TEST_QS": qs, "QS_TEST_BINARY": qs, "QI_GLASS_PLUGIN": glass, "QI_GLASS_PLUGIN_BEFORE": glass, "QI_SCALE": "1",
-            "QI_PRIVATE_MEMORY_TEST": "1", "QI_PRIVATE_MENU_BUS": "1", "QI_PREVIOUS": "/bundle", "QI_CANDIDATE": "/bundle",
+            "QI_PRIVATE_MEMORY_TEST": "1", "QI_PRIVATE_MENU_BUS": "1",
             **tools, **desktop, "GI_TYPELIB_PATH": typelibs,
             "PATH": f"/helpers/bin:{programs}:/usr/bin", "HOME": "/tmp/home", "USER": "test", "LANG": "C.UTF-8",
             "XDG_RUNTIME_DIR": f"/run/user/{USER}", "DBUS_SYSTEM_BUS_ADDRESS": "unix:path=/nonexistent",
@@ -232,6 +232,14 @@ class Suite:
         desktop = "/check_" in test or bool(re.search(r"['\"-]environment['\"]|QUICKINTOSH_TEST_PRIVATE_", text))
         return desktop or bool(re.search(r"\bsway\b|\bweston\b|PrivateScreen", text)), desktop
 
+    @staticmethod
+    def runner(test):
+        text = (REPO / test).read_text(errors="replace")
+        if test.endswith(".py") and re.search(r"\bTestCase\b", text) and not re.search(r"^(?:if __name__|(?:unittest\.)?main\()", text, re.M):
+            # Such a file defines its tests but would pass without running them.
+            return ["env", f"PYTHONPATH=/repo/{Path(test).parent}", "python3", "-m", "unittest", test]
+        return [*RUNNERS[Path(test).suffix], test]
+
     def run(self, test, draws, desktop):
         deadline = time.monotonic() + MEMORY_PATIENCE
         while available_memory() < MINIMUM_MEMORY and not SHORT_ON_MEMORY.is_set():
@@ -248,7 +256,7 @@ class Suite:
         else:
             command = [*MEMORY_LIMIT, *self.sandbox(output, draws), "python3", "/repo/tests/private_desktop.py",
                        *(["--desktop"] if desktop else []), *(["--inside"] if "/check_" in test else []), "--",
-                       *RUNNERS[Path(test).suffix], test, *self.positional.get(test, [])]
+                       *self.runner(test), *self.positional.get(test, [])]
         started = time.monotonic()
         with (output / "log").open("w") as log:
             process = subprocess.Popen(command, stdin=subprocess.DEVNULL, stdout=log, stderr=log)

@@ -13,6 +13,7 @@ class BootScreenSession(unittest.TestCase):
         start = source.index('session="', source.index(' = boot-screen ]; then'))
         guard = source[start:source.index("splash=(", start)]
         guard = guard.replace("''${", "${").replace("${pkgs.coreutils}/bin/mkdir", "mkdir")
+        guard = guard.replace("${launcher.shellQt}", "")  # Only says where the Qt modules are.
         with tempfile.TemporaryDirectory() as runtime:
             def launch(signature):
                 result = subprocess.run(
