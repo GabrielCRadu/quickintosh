@@ -1,4 +1,4 @@
-"""Check the shared menu services against disposable files and a stub installer."""
+"""Check the shared menu services against disposable files."""
 import json
 import os
 from pathlib import Path
@@ -11,6 +11,13 @@ from unittest.mock import patch
 import test_qml_interface as qml
 
 SOURCE = Path(os.getenv("QUICKINTOSH_TEST_SOURCE", Path(__file__).resolve().parents[1] / "shell/src"))
+
+
+class MenuEntries(unittest.TestCase):
+    def test_no_menu_opens_the_old_setup_window(self):
+        # It drives setup.fish, which no longer exists, so it only shows errors (#35).
+        for path in (SOURCE / "ui/topbar").rglob("*.qml"):
+            self.assertNotRegex(path.read_text(), r"InstallerLauncher|installer\.qml", path)
 
 
 @unittest.skipUnless(qml.QS, "Quickshell required")
@@ -34,17 +41,14 @@ class MenuServices(unittest.TestCase):
                 services = home / "services"
                 services.mkdir()
                 manifest = []
-                for name in ("TasksState", "RecentFiles", "InstallerLauncher", "WorkspaceWatcher", "PowerState"):
+                for name in ("TasksState", "RecentFiles", "WorkspaceWatcher", "PowerState"):
                     item = SOURCE / "services" / (name + ".qml")
                     (services / item.name).write_text(item.read_text().replace("@@python@@/bin/python3", sys.executable))
                     manifest.append(f"singleton {name} {item.name}")
                 (services / "qmldir").write_text("\n".join(manifest) + "\n")
                 (home / "tools").mkdir()
                 shutil.copy(SOURCE / "tools/recent_files.py", home / "tools")
-                stub = home / "quickshell"
-                stub.write_text('#!/bin/sh\nprintf "%s\\n" "$@" "$QUICKINTOSH_INSTALLER_PAGE" > "$HOME/args"\n')
-                stub.chmod(0o700)
-                with patch.dict(os.environ, HOME=tmp, PATH=tmp + ":" + os.environ["PATH"],
+                with patch.dict(os.environ, HOME=tmp,
                                 XDG_CONFIG_HOME=tmp + "/.config", XDG_DATA_HOME=tmp + "/.local/share",
                                 XDG_CACHE_HOME=tmp + "/cache", XDG_STATE_HOME=tmp + "/.state",
                                 DBUS_SESSION_BUS_ADDRESS="unix:path=/nonexistent", HYPRLAND_INSTANCE_SIGNATURE=""):
@@ -52,7 +56,6 @@ class MenuServices(unittest.TestCase):
                 self.assertIn("MENU_OK", log)
                 self.assertNotIn("TypeError", log)
                 self.assertNotIn("ReferenceError", log)
-                self.assertEqual((home / "args").read_text().splitlines(), ["-p", tmp + "/installer.qml", "test page"])
                 saved = json.loads(cache.read_text())
                 self.assertEqual(len(saved), 1 + populated)
                 self.assertEqual(saved[0]["text"], "Two")
@@ -75,7 +78,6 @@ Scope {
     }
     Component.onCompleted: {
         RecentFiles.refresh()
-        InstallerLauncher.open("test page")
         for (const name of ["workspace", "activespecialv2", "workspacev2", "activespecial", "workspacev3", "openwindow"])
             WorkspaceWatcher.dispatch({name})
         expect(changes === 4, "workspace filter")
