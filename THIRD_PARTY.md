@@ -6,7 +6,7 @@ Os [créditos de controles e do QuickGaming](docs/controllers/LICENSES.md) detal
 
 | Componente | Origem | Licença / avisos |
 | --- | --- | --- |
-| Widget de música, [instalador](shell/src/installer.qml) e [efeitos da tela de bloqueio](shell/src/ui/lockscreen/mac/) | [MacShell, de Rickky](https://github.com/0-ss/MacShell/tree/a4144b3db29f9c075545524efc268e6f66e77ba5), incluindo a transição das capas | [MIT](THIRD_PARTY_LICENSES/Rickky-MIT.txt) |
+| Widget de música e [efeitos da tela de bloqueio](shell/src/ui/lockscreen/mac/) | [MacShell, de Rickky](https://github.com/0-ss/MacShell/tree/a4144b3db29f9c075545524efc268e6f66e77ba5), incluindo a transição das capas | [MIT](THIRD_PARTY_LICENSES/Rickky-MIT.txt) |
 | [LiquidGlass.qml](shell/src/components/glass/LiquidGlass.qml) e shaders de desfoque | [OverShifted/LiquidGlass](https://github.com/OverShifted/LiquidGlass) | [MIT](THIRD_PARTY_LICENSES/LiquidGlass-MIT.txt) |
 | Ícones do player para letras, repetição e ordem aleatória | [Google Material Design Icons](https://github.com/google/material-design-icons/tree/10ecc14790612ca8fd164e3f4ffe9c16fc50d5b7/png) · chat (outlined), repeat e shuffle (round), PNG 48dp a 2× | [Apache 2.0](THIRD_PARTY_LICENSES/Material-Icons-Apache-2.0.txt) |
 | [Ícones de relógio, citações e letras na tela de bloqueio](shell/src/assets/icons/widgets/) | [Google Material Design Icons](https://github.com/google/material-design-icons/tree/10ecc14790612ca8fd164e3f4ffe9c16fc50d5b7/png) · timer, av_timer, format_quote e chat_bubble_outline (round), PNG 48dp a 2× | [Apache 2.0](THIRD_PARTY_LICENSES/Material-Icons-Apache-2.0.txt) |

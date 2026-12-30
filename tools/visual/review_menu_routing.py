@@ -12,7 +12,7 @@ def cases(source):
     # the candidate has dropped an application or changed its storage format.
     legacy = source / 'ui/topbar/menubar/globalmenu/data/Categories.qml'
     ids = {'', 'unknown', '__proto__', 'constructor', 'toString', 'ardia', 'dev.ardia.Ardia',
-           'org.quickintosh.Installer', 'org.quickintosh.settings', 'io.github.kolunmi.Bazaar'}
+           'org.quickintosh.settings', 'io.github.kolunmi.Bazaar'}
     for alternatives in re.findall(r'pattern: "\^\((.*?)\)\$"', legacy.read_text()):
         for name in alternatives.split('|'):
             app = name.replace(r'\\.', '.').removesuffix('.*').removesuffix('?')

@@ -15,7 +15,7 @@ SOURCE = Path(os.getenv("QUICKINTOSH_TEST_SOURCE", Path(__file__).resolve().pare
 
 class MenuEntries(unittest.TestCase):
     def test_no_menu_opens_the_old_setup_window(self):
-        # It drives setup.fish, which no longer exists, so it only shows errors (#35).
+        # It drove setup.fish, which no longer exists, so it only showed errors (#35).
         for path in (SOURCE / "ui/topbar").rglob("*.qml"):
             self.assertNotRegex(path.read_text(), r"InstallerLauncher|installer\.qml", path)
 
