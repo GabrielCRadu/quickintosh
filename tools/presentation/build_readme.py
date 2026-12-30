@@ -180,7 +180,7 @@ def render(lang, main=False, existing=None, rebuild=False):
         'Dynamic Island': settings_icons + 'dark/island.png',
         usage: settings_icons + 'activity.png',
         files: apps + 'finder.png',
-        lock: settings_icons + 'lock.png',
+        lock: settings_icons + 'dark/lock.png',
         'App Store': apps + 'app-store.png',
         t['install']: settings_icons + 'updates.png',
         credits_title: settings_icons + 'about.png',

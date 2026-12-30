@@ -55,7 +55,7 @@ Keep files in the tray while you switch apps. Connect Google Drive, Dropbox or i
 
 [Cloud drives](docs/CLOUD-DRIVES.md) · [Quick Look](https://quickintosh.github.io/en.html#files) · [Liquid Glass](https://quickintosh.github.io/en.html#glass) · [Spotlight](https://quickintosh.github.io/en.html#desktop)
 
-## <img src="shell/src/assets/icons/settings-png/lock.png" width="36" align="absmiddle" alt=""> Even a pause deserves care.
+## <img src="shell/src/assets/icons/settings-png/dark/lock.png" width="36" align="absmiddle" alt=""> Even a pause deserves care.
 
 [![Even a pause deserves care.](website/assets/lock-screen.webp?v=895931606bcd)](https://quickintosh.github.io/en.html#lock)
 

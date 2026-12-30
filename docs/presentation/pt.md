@@ -53,7 +53,7 @@ Deixe arquivos na bandeja enquanto troca de app. Conecte o Google Drive, Dropbox
 
 [Cloud drives](../CLOUD-DRIVES.md) · [Quick Look](https://quickintosh.github.io/pt.html#files) · [Liquid Glass](https://quickintosh.github.io/pt.html#glass) · [Spotlight](https://quickintosh.github.io/pt.html#desktop)
 
-## <img src="../../shell/src/assets/icons/settings-png/lock.png" width="36" align="absmiddle" alt=""> Até a pausa merece cuidado.
+## <img src="../../shell/src/assets/icons/settings-png/dark/lock.png" width="36" align="absmiddle" alt=""> Até a pausa merece cuidado.
 
 [![Até a pausa merece cuidado.](../../website/assets/lock-screen.webp?v=895931606bcd)](https://quickintosh.github.io/pt.html#lock)
 

@@ -53,7 +53,7 @@ Deja archivos en la bandeja mientras cambias de app. Conecta Google Drive, Dropb
 
 [Cloud drives](../CLOUD-DRIVES.md) · [Quick Look](https://quickintosh.github.io/es.html#files) · [Liquid Glass](https://quickintosh.github.io/es.html#glass) · [Spotlight](https://quickintosh.github.io/es.html#desktop)
 
-## <img src="../../shell/src/assets/icons/settings-png/lock.png" width="36" align="absmiddle" alt=""> Hasta una pausa merece cuidado.
+## <img src="../../shell/src/assets/icons/settings-png/dark/lock.png" width="36" align="absmiddle" alt=""> Hasta una pausa merece cuidado.
 
 [![Hasta una pausa merece cuidado.](../../website/assets/lock-screen.webp?v=895931606bcd)](https://quickintosh.github.io/es.html#lock)
 
