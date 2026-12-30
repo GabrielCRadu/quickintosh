@@ -74,10 +74,10 @@ Item {
         Image {
             id: lock
             readonly property color ink: Theme.ink(lock, true)
-            readonly property int pixels: Math.ceil(39 * Math.max(1, Screen.devicePixelRatio))
+            readonly property int pixels: Math.ceil(48 * Math.max(1, Screen.devicePixelRatio))
             visible: !!row.point?.isSecure
-            Layout.preferredWidth: 13
-            Layout.preferredHeight: 13
+            Layout.preferredWidth: 16
+            Layout.preferredHeight: 16
             source: Qt.resolvedUrl("../assets/icons/lock.svg")
             sourceSize: Qt.size(pixels, pixels)
             fillMode: Image.PreserveAspectFit
