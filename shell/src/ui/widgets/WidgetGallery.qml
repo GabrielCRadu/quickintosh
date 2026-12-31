@@ -95,7 +95,7 @@ PadUI.ControllerScope {
          RowLayout{anchors.fill:parent;anchors.leftMargin:9;anchors.rightMargin:8;spacing:9
           GalleryPngIcon{
            readonly property var shared:({all:'all',musicsticker:'media',display:'display',clock:'utilities',focus:'focus',lg_clock_analog:'utilities',lg_clock_analog_2:'utilities',lg_clock_analog_3:'utilities'})
-           readonly property var mapped:({lg_city_1:'worldclock',lg_city_2:'worldclock',lg_city_3:'worldclock',lg_calendar:'calendar',lg_weather:'weather',lg_music:'media',lg_timer:'timer'})
+           readonly property var mapped:({lg_city_1:'worldclock',lg_city_2:'worldclock',lg_city_3:'worldclock',lg_calendar:'calendar',lg_weather:'weather',lg_music:'media',lg_timer:'timer',lg_bluetooth:'bluetooth'})
            iconName:modelData.type==='gamepads'?'widget-battery':shared[modelData.type] ? 'category-'+shared[modelData.type] : 'widget-'+(mapped[modelData.type] || modelData.type)
            size:26;colored:true
           }

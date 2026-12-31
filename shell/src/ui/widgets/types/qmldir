@@ -69,3 +69,4 @@ LgTimerWidget LgTimerWidget.qml
 LgCylinderPicker LgCylinderPicker.qml
 LgSyncedLyricsView LgSyncedLyricsView.qml
 LgSharedBlur LgSharedBlur.qml
+LgBluetoothWidget LgBluetoothWidget.qml
