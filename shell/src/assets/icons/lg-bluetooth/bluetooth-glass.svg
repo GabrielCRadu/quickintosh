@@ -1,108 +1,110 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="8 11 96 158" width="96" height="158">
-  <!-- Original Quickintosh 3D translucent ice-blue glass Bluetooth glyph (no Apple assets). -->
+  <!-- Original Quickintosh clear ice-blue 3D glass Bluetooth glyph (no Apple assets, no SVG blur filters). -->
   <defs>
-    <!-- Sleek vertical Bluetooth rune matching classic proportions with rounded caps/joins -->
+    <!-- Primary rune path with rounded caps/joins -->
     <path id="rune" d="M21 57 L91 122 L56 156 L56 24 L91 58 L21 123"
           fill="none" stroke-linecap="round" stroke-linejoin="round"/>
 
-    <!-- Full outer silhouette mask -->
-    <mask id="outerBody" maskUnits="userSpaceOnUse" x="0" y="0" width="112" height="180">
-      <rect width="112" height="180" fill="#000"/>
-      <use href="#rune" stroke="#fff" stroke-width="20"/>
-    </mask>
-
-    <!-- Hollow glass tube rim (crisp outer + inner wall) -->
-    <mask id="rimBand" maskUnits="userSpaceOnUse" x="0" y="0" width="112" height="180">
-      <rect width="112" height="180" fill="#000"/>
+    <!-- Hollow glass tube rim (clear outer + inner wall) -->
+    <mask id="rimBand" maskUnits="userSpaceOnUse" x="8" y="11" width="96" height="158">
+      <rect x="8" y="11" width="96" height="158" fill="#000"/>
       <use href="#rune" stroke="#fff" stroke-width="20.4"/>
-      <use href="#rune" stroke="#000" stroke-width="14.2"/>
+      <use href="#rune" stroke="#000" stroke-width="13.8"/>
     </mask>
 
-    <!-- Top-left directional bevel highlight (clipped to glyph, shifted -1,-1.2) -->
-    <mask id="specTL" maskUnits="userSpaceOnUse" x="0" y="0" width="112" height="180">
-      <rect width="112" height="180" fill="#000"/>
+    <!-- Darker sapphire inner depth (two soft concentric bevel bands, no hard line) -->
+    <mask id="innerDarkSoft" maskUnits="userSpaceOnUse" x="8" y="11" width="96" height="158">
+      <rect x="8" y="11" width="96" height="158" fill="#000"/>
+      <use href="#rune" stroke="#fff" stroke-width="16.6"/>
+      <g transform="translate(1.3, 1.5)">
+        <use href="#rune" stroke="#000" stroke-width="13.2"/>
+      </g>
+    </mask>
+    <mask id="innerDarkCore" maskUnits="userSpaceOnUse" x="8" y="11" width="96" height="158">
+      <rect x="8" y="11" width="96" height="158" fill="#000"/>
+      <use href="#rune" stroke="#fff" stroke-width="14.9"/>
+      <g transform="translate(1.0, 1.2)">
+        <use href="#rune" stroke="#000" stroke-width="13.2"/>
+      </g>
+    </mask>
+
+    <!-- Crisp top-left white outer edge highlight -->
+    <mask id="specTL" maskUnits="userSpaceOnUse" x="8" y="11" width="96" height="158">
+      <rect x="8" y="11" width="96" height="158" fill="#000"/>
       <use href="#rune" stroke="#fff" stroke-width="20.6"/>
-      <g transform="translate(1.8, 2.2)">
+      <g transform="translate(1.3, 1.6)">
         <use href="#rune" stroke="#000" stroke-width="20.2"/>
       </g>
     </mask>
 
-    <!-- Bottom-right refracted glass rim catchlight (clipped to glyph, shifted +1.5,+1.8) -->
-    <mask id="specBR" maskUnits="userSpaceOnUse" x="0" y="0" width="112" height="180">
-      <rect width="112" height="180" fill="#000"/>
+    <!-- Crisp bottom-right refracted ice-white outer catchlight -->
+    <mask id="specBR" maskUnits="userSpaceOnUse" x="8" y="11" width="96" height="158">
+      <rect x="8" y="11" width="96" height="158" fill="#000"/>
       <use href="#rune" stroke="#fff" stroke-width="20.4"/>
-      <g transform="translate(-1.5, -1.9)">
+      <g transform="translate(-1.3, -1.7)">
         <use href="#rune" stroke="#000" stroke-width="19.8"/>
       </g>
     </mask>
 
-    <!-- Inner cutout catchlight along left/bottom walls of both triangles -->
-    <mask id="innerCatch" maskUnits="userSpaceOnUse" x="0" y="0" width="112" height="180">
-      <rect width="112" height="180" fill="#000"/>
-      <use href="#rune" stroke="#fff" stroke-width="14.6"/>
-      <g transform="translate(-1.2, -1.3)">
-        <use href="#rune" stroke="#000" stroke-width="14.4"/>
-      </g>
-    </mask>
-
-    <!-- Milky translucent ice-blue glass interior -->
+    <!-- Clear translucent ice-blue glass interior (lets blue glow shine cleanly through) -->
     <linearGradient id="glassFill" x1="15%" y1="0%" x2="85%" y2="100%">
-      <stop offset="0%"   stop-color="#f4fcff" stop-opacity="0.62"/>
-      <stop offset="28%"  stop-color="#c2e8ff" stop-opacity="0.38"/>
-      <stop offset="60%"  stop-color="#7ac6ff" stop-opacity="0.26"/>
-      <stop offset="100%" stop-color="#dff4ff" stop-opacity="0.48"/>
+      <stop offset="0%"   stop-color="#d8f1ff" stop-opacity="0.40"/>
+      <stop offset="32%"  stop-color="#7ec8ff" stop-opacity="0.22"/>
+      <stop offset="68%"  stop-color="#4ea8f0" stop-opacity="0.16"/>
+      <stop offset="100%" stop-color="#c2e8ff" stop-opacity="0.32"/>
     </linearGradient>
 
-    <!-- Soft frosty glass wall shading -->
+    <!-- Translucent ice-blue glass wall -->
     <linearGradient id="wallGrad" x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%"   stop-color="#ffffff" stop-opacity="0.82"/>
-      <stop offset="32%"  stop-color="#cceaff" stop-opacity="0.50"/>
-      <stop offset="65%"  stop-color="#74befc" stop-opacity="0.38"/>
-      <stop offset="100%" stop-color="#e8f6ff" stop-opacity="0.72"/>
+      <stop offset="0%"   stop-color="#f2fbff" stop-opacity="0.72"/>
+      <stop offset="35%"  stop-color="#9ad4ff" stop-opacity="0.42"/>
+      <stop offset="70%"  stop-color="#4295de" stop-opacity="0.38"/>
+      <stop offset="100%" stop-color="#d6f0ff" stop-opacity="0.62"/>
     </linearGradient>
 
-    <!-- Subtle sapphire thickness bevel shifted down-right -->
-    <linearGradient id="depthGrad" x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%"   stop-color="#0a4485" stop-opacity="0.42"/>
-      <stop offset="55%"  stop-color="#0d4e99" stop-opacity="0.58"/>
-      <stop offset="100%" stop-color="#072c5e" stop-opacity="0.50"/>
+    <!-- Darker sapphire depth wall (outer underside shifted slightly down-right) -->
+    <linearGradient id="depthOuter" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%"   stop-color="#0a3a72" stop-opacity="0.42"/>
+      <stop offset="55%"  stop-color="#0e4a8c" stop-opacity="0.68"/>
+      <stop offset="100%" stop-color="#072c5e" stop-opacity="0.62"/>
     </linearGradient>
 
-    <!-- Top-left bright white-ice specular -->
+    <!-- Bright white-ice top-left specular -->
     <linearGradient id="tlGrad" x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%"   stop-color="#ffffff" stop-opacity="1.0"/>
-      <stop offset="48%"  stop-color="#e3f5ff" stop-opacity="0.88"/>
-      <stop offset="100%" stop-color="#a8dcff" stop-opacity="0.55"/>
+      <stop offset="0%"   stop-color="#ffffff" stop-opacity="0.95"/>
+      <stop offset="48%"  stop-color="#e3f5ff" stop-opacity="0.80"/>
+      <stop offset="100%" stop-color="#a2dcff" stop-opacity="0.48"/>
     </linearGradient>
 
-    <!-- Bottom-right bright refracted edge -->
+    <!-- Refracted ice-white bottom-right catchlight -->
     <linearGradient id="brGrad" x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%"   stop-color="#b5e3ff" stop-opacity="0.55"/>
-      <stop offset="55%"  stop-color="#dff4ff" stop-opacity="0.82"/>
-      <stop offset="100%" stop-color="#ffffff" stop-opacity="0.96"/>
+      <stop offset="0%"   stop-color="#9fd7ff" stop-opacity="0.44"/>
+      <stop offset="55%"  stop-color="#d6f1ff" stop-opacity="0.76"/>
+      <stop offset="100%" stop-color="#ffffff" stop-opacity="0.94"/>
     </linearGradient>
   </defs>
 
-  <!-- Extruded 3D thickness edge (shifted slightly down-right) -->
-  <g transform="translate(1.4, 1.9)">
-    <use href="#rune" stroke="url(#depthGrad)" stroke-width="20.4"/>
+  <!-- Subtle outer thickness rim shifted down-right -->
+  <g transform="translate(1.2, 1.8)">
+    <use href="#rune" stroke="url(#depthOuter)" stroke-width="20.2"/>
   </g>
 
-  <!-- Translucent frosted ice-blue glass body -->
+  <!-- Clear translucent ice-blue glass core -->
   <use href="#rune" stroke="url(#glassFill)" stroke-width="20"/>
 
-  <!-- Soft outer-to-inner glass thickness wall -->
-  <rect width="112" height="180" fill="url(#wallGrad)" mask="url(#rimBand)"/>
+  <!-- Translucent glass wall -->
+  <rect x="8" y="11" width="96" height="158" fill="url(#wallGrad)" mask="url(#rimBand)"/>
 
-  <!-- Crisp top-left directional specular edge (exact curve, zero floating arcs!) -->
-  <rect width="112" height="180" fill="url(#tlGrad)" mask="url(#specTL)"/>
+  <!-- Soft graded sapphire inner bevel for rounded 3D glass depth -->
+  <rect x="8" y="11" width="96" height="158" fill="#0c4180" fill-opacity="0.26" mask="url(#innerDarkSoft)"/>
+  <rect x="8" y="11" width="96" height="158" fill="#0b3a74" fill-opacity="0.34" mask="url(#innerDarkCore)"/>
 
-  <!-- Crisp bottom-right refracted edge catchlight -->
-  <rect width="112" height="180" fill="url(#brGrad)" mask="url(#specBR)"/>
+  <!-- Crisp white top-left outer edge highlight -->
+  <rect x="8" y="11" width="96" height="158" fill="url(#tlGrad)" mask="url(#specTL)"/>
 
-  <!-- Inner triangle refraction lip -->
-  <rect width="112" height="180" fill="#eef9ff" fill-opacity="0.85" mask="url(#innerCatch)"/>
+  <!-- Refracted ice-white bottom-right catchlight -->
+  <rect x="8" y="11" width="96" height="158" fill="url(#brGrad)" mask="url(#specBR)"/>
 
-  <!-- Ultra-subtle fine inner core gleam for rounded-dome depth -->
-  <use href="#rune" stroke="#eaf7ff" stroke-width="10.0" stroke-opacity="0.08"/>
+  <!-- Subtle inner top-left ice-white glint matching rounded glass edge -->
+  <use href="#rune" stroke="#e8f7ff" stroke-width="13.4" stroke-opacity="0.16"/>
 </svg>
