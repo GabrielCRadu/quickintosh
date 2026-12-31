@@ -65,44 +65,52 @@ Item {
     // Glyph refraction needs the crisp scene, not the panel frosting pass.
     readonly property Item glyphSource: fb
     readonly property bool spotlight: element === "spotlight"
-    readonly property bool currentInventory: !spotlight || !captureWindows ||
+    readonly property bool staged: spotlight || captureWindows
+    readonly property bool currentInventory: !captureWindows ||
         GlassTracker.workspaceInventory.epoch === GlassTracker.workspaceEpoch
     readonly property bool sourcesReady: ready && warm && currentInventory && (!captureWindows || (windowsLoader.item !== null && windowsLoader.item.latched))
     // Keep the last completed blur only within this presentation and workspace.
     // A newly mapped client has geometry before it has a usable capture.
     property bool presented: false
     property int renderedPasses: 0
-    readonly property bool publishLive: !spotlight || (sourcesReady && renderedPasses >= 3)
-    readonly property bool captureSettled: spotlight
+    readonly property bool publishLive: !staged || (sourcesReady && renderedPasses >= 3 && !GlassTracker.captureBlocked)
+    readonly property bool holdScene: staged && !RenderingState.blurEnabled && !publishLive
+    readonly property bool captureSettled: staged
         ? ready && !GlassTracker.captureBlocked && presented : sourcesReady
     function discardFrame() {
         presented = false
         renderedPasses = 0
-        holdLimit.stop()
+        recovery.stop()
     }
-    onMonitorNameChanged: if (spotlight) discardFrame()
+    onMonitorNameChanged: if (staged) discardFrame()
     onScreenSizeChanged: {
         coverage = Qt.rect(0, 0, 0, 0)
         cover()
-        if (spotlight) discardFrame()
+        if (staged) discardFrame()
     }
     onSourcesReadyChanged: {
-        if (!spotlight) {
+        if (!staged) {
             if (sourcesReady) refreshScene()
             return
         }
         renderedPasses = 0
-        if (!ready || GlassTracker.captureBlocked || !RenderingState.blurEnabled) discardFrame()
-        else if (!sourcesReady && presented && !holdLimit.running) holdLimit.start()
+        if (!ready || GlassTracker.captureBlocked) discardFrame()
+        else if (!sourcesReady && presented && !recovery.running) recovery.start()
     }
     Timer {
-        id: holdLimit
+        // A slow client must not erase the material. Retry the inventory
+        // while CaptureGate independently restarts missing window streams.
+        id: recovery
         interval: 1500
-        onTriggered: if (!root.publishLive) root.presented = false
+        repeat: true
+        onTriggered: {
+            if (!root.ready || !root.captureWindows || root.publishLive || GlassTracker.captureBlocked) stop()
+            else GlassTracker.captureSnapshot()
+        }
     }
     Connections {
         target: GlassTracker
-        enabled: root.spotlight && root.ready
+        enabled: root.staged && root.ready
         function onTransitionEpochChanged() { root.discardFrame() }
         function onCaptureBlockedChanged() { root.discardFrame() }
         function onWorkspaceEpochChanged() {
@@ -112,22 +120,23 @@ Item {
     // Prime the scene and horizontal pass, then release the vertical pass.
     // Keep rendering even when the held output has no damage of its own.
     FrameAnimation {
-        running: root.spotlight && root.sourcesReady && !GlassTracker.captureBlocked && root.renderedPasses < 3
+        running: root.staged && root.sourcesReady && !GlassTracker.captureBlocked && root.renderedPasses < 3
         onTriggered: {
             if (!running) return
-            if (root.renderedPasses === 0) fb.scheduleUpdate()
+            if (root.renderedPasses === 0 && RenderingState.blurEnabled) fb.scheduleUpdate()
             else if (root.renderedPasses === 1 && RenderingState.blurEnabled) blurIntermediate.scheduleUpdate()
             else if (root.renderedPasses === 2) {
                 if (RenderingState.blurEnabled) blurFinal.scheduleUpdate()
+                else fb.scheduleUpdate()
                 // The first consumer must be visible for Qt to render its source.
                 root.presented = true
-                holdLimit.stop()
+                recovery.stop()
             }
             root.renderedPasses++
         }
     }
     function refreshScene() {
-        fb.scheduleUpdate()
+        if (!holdScene) fb.scheduleUpdate()
         blurIntermediate.scheduleUpdate()
         if (publishLive) blurFinal.scheduleUpdate()
     }
@@ -176,7 +185,7 @@ Item {
     }
 
     onReadyChanged: {
-        if (!ready && spotlight) warm=false
+        if (!ready && staged) { warm = false; discardFrame() }
         if(ready)retained=true
         if(ready)Qt.callLater(function(){RenderingState.register(root.Window.window,root.element)})
         if (ready)
@@ -259,7 +268,7 @@ Item {
                     active: (root.ready || root.retained) && root.captureWindows
                     sourceComponent: GlassWindows {
                         capturing:root.ready
-                        quickRecovery:root.spotlight
+                        quickRecovery:root.staged
                         excludedAddress: root.excludedAddress
                         excludedPid: root.excludedPid
                         monitorName: root.monitorName
@@ -281,7 +290,7 @@ Item {
     ShaderEffectSource {
         id: fb
         visible: false
-        live: root.ready
+        live: root.ready && !root.holdScene
         sourceItem: root.frozenSource || scene
         hideSource: root.frozenSource === null
         textureSize: Qt.size(root.screenSize.width * root.aa, root.screenSize.height * root.aa)

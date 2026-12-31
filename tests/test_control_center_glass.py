@@ -9,6 +9,74 @@ import test_spotlight_reopen as sandbox
 @unittest.skipUnless(all((sandbox.SOURCE, sandbox.QS, sandbox.RUNTIME, sandbox.SOCKET,
                           sandbox.SIGNATURE)), "requires private compositor")
 class PanelRegression(unittest.TestCase):
+    def test_slow_window_capture_keeps_last_frame(self):
+        from PIL import Image
+        for element in ("spotlight", "cc", "dock"):
+            with self.subTest(element=element), sandbox.SpotlightReopen().launcher() as (app, env):
+                (app / "shell.qml").write_text("""import QtQuick
+import Quickshell
+import qs.components.glass
+FloatingWindow {
+    id: win
+    visible: true
+    implicitWidth: 400
+    implicitHeight: 200
+    Rectangle { id: scene; anchors.fill: parent; color: "#cc2233" }
+    LiquidGlassBackdrop {
+        id: bg
+        element: Quickshell.env("TEST_ELEMENT")
+        frozenSource: scene
+        monitorName: win.screen.name
+        screenSize: Qt.size(win.width, win.height)
+        windowOpacity: 0
+        showDesktopItems: false
+        showDesktopWidgets: false
+        property bool waiting: false
+        onCaptureSettledChanged: if (waiting && !captureSettled) Qt.exit(2)
+    }
+    TahoeGlass {
+        id: panel
+        anchors.centerIn: parent
+        width: 320; height: 64
+        backdrop: bg
+    }
+    Timer {
+        id: sample
+        property int step: 0
+        interval: 1000
+        running: true
+        onTriggered: {
+            if (step !== 1 && !bg.publishLive) { restart(); return }
+            if (!panel.grabToImage(result => {
+                if (!result.saveToFile(Quickshell.env("CHECK_PATH") + step + ".png")) { Qt.exit(3); return }
+                if (step === 2) {
+                    GlassTracker.transitionEpoch++
+                    if (bg.captureSettled) Qt.exit(4)
+                    else Qt.quit()
+                    return
+                }
+                bg.waiting = step === 0
+                bg.warm = !bg.waiting
+                if (bg.waiting) scene.color = "#2255dd"
+                interval = bg.waiting ? 2000 : 500
+                step++
+                restart()
+            })) Qt.exit(5)
+        }
+    }
+}""")
+                proc = subprocess.run([sandbox.QS, "-p", str(app)],
+                                      env=dict(env, TEST_ELEMENT=element, CHECK_PATH=str(app.parent / "glass")),
+                                      stdout=subprocess.PIPE, stderr=subprocess.STDOUT, timeout=15)
+                self.assertEqual(proc.returncode, 0, proc.stdout.decode()[-2000:])
+                colors = []
+                for step in range(3):
+                    with Image.open(app.parent / f"glass{step}.png") as shot:
+                        colors.append(shot.convert("RGBA").getpixel((shot.width // 2, shot.height // 2)))
+                self.assertGreater(colors[0][0], colors[0][2])
+                self.assertEqual(colors[0], colors[1])
+                self.assertGreater(colors[2][2], colors[2][0])
+
     def test_shared_levels_and_empty_capture(self):
         with sandbox.SpotlightReopen().launcher() as (app, env):
             # On the desktop the two radios are one component.

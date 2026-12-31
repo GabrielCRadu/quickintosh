@@ -47,7 +47,7 @@ LiquidGlassBackdrop {
         if(active && prewarming)GlassPrewarm.remove(root)
     }
     onPresentationActiveChanged:{
-        if (spotlight && !presentationActive) discardFrame()
+        if (staged && !presentationActive) discardFrame()
         syncPresentation()
     }
     // Keep the prepared QML/scene graph, not a mapped full-screen transparent surface.
