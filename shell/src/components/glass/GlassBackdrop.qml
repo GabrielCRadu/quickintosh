@@ -63,6 +63,7 @@ LiquidGlassBackdrop {
     property rect preparationRegion:Qt.rect(0,0,screenSize.width,screenSize.height)
     captureRegion:!root.prewarming && root.presentationActive && glassRegion.width>0 && glassRegion.height>0 ? glassRegion:root.preparationRegion
     property bool gateEnabled:!root.nativeOverride &&  !Theme.plainSurfaces
+    captureFallback: spotlight || captureWindows ? Qt.alpha(Theme.window, .76) : "transparent"
     property int gateTimeout: 1200
     property bool revealed: !gateEnabled
     readonly property bool glassReady: ready && captureSettled
@@ -96,7 +97,8 @@ LiquidGlassBackdrop {
     Timer {
         interval: root.gateTimeout
         running: root.ready && root.gateEnabled && !root.revealed
-        onTriggered: root.revealed=true
+        // A timeout may expose the content only with a drawable background.
+        onTriggered: if (root.glassReady || root.captureFallback.a > 0 || !root.spotlight) root.revealed = true
     }
 
     Binding {

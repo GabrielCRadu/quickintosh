@@ -125,8 +125,18 @@ Item {
         }
     }
 
+    // Keep the material visible even when the first capture misses the reveal deadline.
+    readonly property color pendingColor: backdrop?.captureFallback ?? "transparent"
+    Rectangle {
+        anchors.fill: parent
+        radius: root.cornerRadius
+        visible: root.backdrop !== null && root.backdrop.ready && !root.active && color.a > 0
+        color: root.pendingColor
+    }
+
     ShaderEffect {
         anchors.fill: parent
+        property color captureFallback: root.pendingColor
         blending: true
         visible: root.backdrop !== null && root.level > 0 && root.width > 0 && root.height > 0
             && (!root.backdrop.ready || !root.backdrop.captureWindows || root.backdrop.captureSettled)

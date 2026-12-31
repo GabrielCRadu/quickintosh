@@ -24,6 +24,7 @@ layout(std140, binding = 0) uniform buf {
     float centerOpacity;
     float darkThreshold;
     float darkStrength;
+    vec4 captureFallback;
 };
 
 float lgCornerLength(vec2 q)
@@ -155,7 +156,12 @@ void main()
     float darkK = clamp((luma - darkThreshold) / max(1.0 - darkThreshold, 0.01), 0.0, 1.0);
     surface.rgb *= 1.0 - darkK * darkStrength;
     float coverage = materialOpacity * mix(centerOpacity, 1.0, edgeQ);
-    // Missing backdrop samples must remain transparent during capture startup.
-    coverage *= texture(texUnit, lensUV).a;
+    // Qt supplies premultiplied colors. Fill only missing samples.
+    float sampleAlpha = texture(texUnit, lensUV).a;
+    if (sampleAlpha < 0.001) {
+        fragColor = captureFallback * (mask * qt_Opacity);
+        return;
+    }
+    coverage *= sampleAlpha;
     fragColor = surface * (mask * qt_Opacity * coverage);
 }

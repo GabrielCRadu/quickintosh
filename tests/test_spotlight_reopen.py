@@ -75,6 +75,52 @@ esac
                 env.update(QUICKINTOSH_ISOLATED="0", PATH=directory + os.pathsep + env["PATH"])
             yield app, env
 
+    def test_missing_first_frame(self):
+        """Hold the real Spotlight past its reveal timeout, then restore capture."""
+        from PIL import Image
+        with self.launcher() as (app, env):
+            target = app / "ui/topbar/statusarea/spotlight/SpotlightWindow.qml"
+            text = target.read_text().replace("readonly property var testPanel:bgPanel", """
+                readonly property var testPanel:bgPanel
+                readonly property var testBackdrop:testGlass
+                property bool stall:true""").replace('element: "spotlight"', '''
+                    id: testGlass
+                    captureWindows: true
+                    captureRegion: win.stall ? Qt.rect(0,0,0,0) : glassRegion
+                    element: "spotlight"''', 1)
+            target.write_text(text)
+            (app / "shell.qml").write_text("""import QtQuick
+import Quickshell
+import qs.ui.topbar.statusarea.spotlight
+Scope {
+    SpotlightWindow { id: spot; opened: true }
+    Timer {
+        running: true; interval: 2200
+        onTriggered: {
+            const w = spot.surface
+            if (!w || w.contentItem.opacity < .99 || !w.testBackdrop.revealed ||
+                w.testBackdrop.captureSettled || w.testPanel.opacity < .99) { Qt.exit(2); return }
+            if (!w.testPanel.grabToImage(result => {
+                if (!result.saveToFile(Quickshell.env("CHECK_PATH"))) { Qt.exit(3); return }
+                w.stall = false
+                verify.start()
+            })) Qt.exit(4)
+        }
+    }
+    Timer {
+        id: verify; interval: 1800
+        onTriggered: Qt.exit(spot.surface.testBackdrop.captureSettled ? 0 : 5)
+    }
+}""")
+            path = app.parent / "pending.png"
+            proc = subprocess.run([QS, "-p", str(app)], env=dict(env, CHECK_PATH=str(path)),
+                                  stdout=subprocess.PIPE, stderr=subprocess.STDOUT, timeout=20)
+            self.assertEqual(proc.returncode, 0, proc.stdout.decode()[-2000:])
+            with Image.open(path) as shot:
+                alpha = shot.convert("RGBA").getpixel((shot.width // 2, shot.height // 4))[3]
+                self.assertGreater(alpha, 150)
+                self.assertLess(alpha, 245)
+
     def test_search_and_applications(self):
         with self.launcher() as (app, env):
             cycles = int(os.environ.get("QUICKINTOSH_SPOTLIGHT_CYCLES", "3"))

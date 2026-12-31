@@ -46,18 +46,19 @@ FloatingWindow {
         interval: 1000
         running: true
         onTriggered: {
-            if (step !== 1 && !bg.publishLive) { restart(); return }
+            if (step !== 1 && step !== 4 && !bg.publishLive) { restart(); return }
             if (!panel.grabToImage(result => {
                 if (!result.saveToFile(Quickshell.env("CHECK_PATH") + step + ".png")) { Qt.exit(3); return }
-                if (step === 2) {
-                    GlassTracker.transitionEpoch++
-                    if (bg.captureSettled) Qt.exit(4)
-                    else Qt.quit()
-                    return
-                }
+                if (step === 5) { Qt.quit(); return }
                 bg.waiting = step === 0
-                bg.warm = !bg.waiting
+                bg.warm = !bg.waiting && step !== 3
                 if (bg.waiting) scene.color = "#2255dd"
+                if (step === 2) scene.color = "transparent"
+                if (step === 3) {
+                    GlassTracker.transitionEpoch++
+                    if (bg.captureSettled) { Qt.exit(4); return }
+                }
+                if (step === 4) scene.color = "#cc2233"
                 interval = bg.waiting ? 2000 : 500
                 step++
                 restart()
@@ -70,12 +71,17 @@ FloatingWindow {
                                       stdout=subprocess.PIPE, stderr=subprocess.STDOUT, timeout=15)
                 self.assertEqual(proc.returncode, 0, proc.stdout.decode()[-2000:])
                 colors = []
-                for step in range(3):
+                for step in range(6):
                     with Image.open(app.parent / f"glass{step}.png") as shot:
                         colors.append(shot.convert("RGBA").getpixel((shot.width // 2, shot.height // 2)))
                 self.assertGreater(colors[0][0], colors[0][2])
                 self.assertEqual(colors[0], colors[1])
                 self.assertGreater(colors[2][2], colors[2][0])
+                # Empty texture, invalidated capture, then recovery.
+                for color in colors[3:5]:
+                    self.assertGreater(color[3], 150, colors)
+                    self.assertLess(color[3], 245, colors)
+                self.assertEqual(colors[5], colors[0])
 
     def test_shared_levels_and_empty_capture(self):
         with sandbox.SpotlightReopen().launcher() as (app, env):

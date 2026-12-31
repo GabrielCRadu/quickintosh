@@ -65,6 +65,8 @@ Item {
     // Glyph refraction needs the crisp scene, not the panel frosting pass.
     readonly property Item glyphSource: fb
     readonly property bool spotlight: element === "spotlight"
+    // A live window can be mapped before its first usable texture arrives.
+    property color captureFallback: captureWindows ? Qt.alpha(Theme.window, .76) : "transparent"
     readonly property bool staged: spotlight || captureWindows
     readonly property bool currentInventory: !captureWindows ||
         GlassTracker.workspaceInventory.epoch === GlassTracker.workspaceEpoch

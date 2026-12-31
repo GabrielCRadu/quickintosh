@@ -21,7 +21,9 @@ Item {
     readonly property Item registered: GlassRegistry.lookup(QsWindow.window)
     readonly property string element: registered ? registered.element : ""
     property Item backdrop: Theme.useGlass(root) && !registered?.nativeOverride ? registered : null
-    readonly property color effectiveBase: Theme.plainSurfaces && Theme.themed(root) ? Theme.surfaceFor(root.element) : root.baseColor
+    readonly property color pendingColor: backdrop?.captureFallback ?? "transparent"
+    readonly property color effectiveBase: Theme.plainSurfaces && Theme.themed(root) ? Theme.surfaceFor(root.element)
+        : !glassOn && pendingColor.a > 0 ? pendingColor : baseColor
     readonly property bool glassOn: backdrop !== null && backdrop.ready && backdrop.captureSettled
     property point screenOrigin: Qt.point(0, 0)
 
@@ -113,6 +115,7 @@ Item {
         blending: true
         visible: root.glassOn && root.backdrop !== null
 
+        property color captureFallback: root.pendingColor
         property variant backTex: root.backdrop ? root.backdrop.blurSource : null
         property vector2d itemSize: Qt.vector2d(root.width, root.height)
         property vector4d bar: Qt.vector4d(root.pad, root.pad, root.bar.width, root.bar.height)

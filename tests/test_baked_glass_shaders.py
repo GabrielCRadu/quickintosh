@@ -71,7 +71,7 @@ class BakedGlass(unittest.TestCase):
     self.assertIn('GLSL 150',baked)
     if stage=='frag':
      self.assertIn('fwidth',baked)
-     for key in (texture,'screenOrigin','refractionWidth','rgbDriftStrength','highlightStrength','centerOpacity'):
+     for key in (texture,'captureFallback','screenOrigin','refractionWidth','rgbDriftStrength','highlightStrength','centerOpacity'):
       self.assertIn('"name": "'+key+'"',baked)
       self.assertIn(' '+key+':',wrapper)
      if component=='SplitGlass':
