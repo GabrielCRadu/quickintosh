@@ -7,7 +7,8 @@ band, power saving) live in ``$XDG_CONFIG_HOME/quickintosh/hotspot.json``.
 
     hotspot.py status         print the state as JSON
     hotspot.py start | stop   turn the hotspot on or off, then print the state
-    hotspot.py set JSON       change ssid, password, band or autoOff
+    hotspot.py set JSON       change ssid, password, band, autoOff or source
+    hotspot.py allow-firewall let the hotspot through ufw (asks for an administrator)
     hotspot.py watch          turn an idle hotspot off (started by start/status)
 
 Only the standard library is used. Each command prints one JSON object; a
@@ -15,6 +16,7 @@ failure carries ``error`` (a stable code) and ``detail``.
 """
 from pathlib import Path
 import fcntl
+import ipaddress
 import json
 import os
 import platform
@@ -41,6 +43,21 @@ SYS_NET = Path('/sys/class/net')
 SOURCE_TABLE = 4210
 SOURCE_RULE_PRIORITY = 4210
 SOURCE_FALLBACK_METRIC = 4000000000
+# ufw drops what no rule allows, in a table of its own that NetworkManager's
+# rules can't overrule: devices would join and get no address and no internet.
+UFW_DIR = Path('/etc/ufw')
+UFW_DEFAULTS = Path('/etc/default/ufw')
+UFW = ('/usr/bin/ufw', '/usr/sbin/ufw')
+PKEXEC = ('/run/wrappers/bin/pkexec', '/usr/bin/pkexec')
+# NetworkManager gives a shared connection 10.42.0.0/24, or the next free 10.42.x.0/24.
+SHARED_NETWORK = '10.42.0.0/16'
+FIRST_SHARED_NETWORK = '10.42.0.0/24'
+# $1 is ufw and $2 the adapter. One script, so the password is asked for once.
+UFW_SCRIPT = f'''set -e
+"$1" allow in on "$2" proto udp to 0.0.0.0/0 port 67 comment 'Quickintosh Mobile Hotspot'
+"$1" allow in on "$2" from {SHARED_NETWORK} to any port 53 comment 'Quickintosh Mobile Hotspot'
+"$1" route allow in on "$2" from {SHARED_NETWORK} comment 'Quickintosh Mobile Hotspot'
+'''
 
 
 def config_path():
@@ -116,7 +133,7 @@ def default_config():
     host = re.sub(r'[^A-Za-z0-9-]', '', platform.node().split('.')[0]) or 'Quickintosh'
     return dict(ssid=f'{host[:24]} {secrets.randbelow(9000) + 1000}',
                 password=''.join(secrets.choice(PASSWORD_ALPHABET) for _ in range(10)),
-                band='any', autoOff=True, source='', uuid='')
+                band='any', autoOff=True, source='', uuid='', firewall='')
 
 
 def save_config(config):
@@ -141,7 +158,7 @@ def load_config():
         saved = {}
     config = dict(defaults)
     checks = dict(ssid=valid_ssid, password=valid_password, band=lambda v: v in BANDS,
-                  autoOff=lambda v: isinstance(v, bool), source=valid_source,
+                  autoOff=lambda v: isinstance(v, bool), source=valid_source, firewall=valid_source,
                   uuid=lambda v: isinstance(v, str) and re.fullmatch(r'[0-9a-f-]{0,36}', v) is not None)
     for key, check in checks.items():
         if key in saved and check(saved[key]):
@@ -259,6 +276,100 @@ def install_command():
     if shutil.which('apt'):
         return ['sudo', 'apt', 'install', 'dnsmasq-base']
     return []
+
+
+# The firewall
+
+def ufw_setting(path, name):
+    try:
+        match = re.search(rf'^\s*{name}\s*=\s*"?(\w+)', path.read_text(), re.M)
+    except OSError:
+        return ''
+    return match[1].upper() if match else ''
+
+
+def ufw_rules():
+    """ufw's own rules in order, from the "tuple" line it writes above each; None if unreadable."""
+    try:
+        text = (UFW_DIR / 'user.rules').read_text()
+    except OSError:
+        return None
+    rules = []
+    for line in re.findall(r'^### tuple ### (.+)$', text, re.M):
+        # [route:]action proto dport destination sport source [apps] direction [comment=]
+        fields = [f for f in line.split() if not f.startswith('comment=')]
+        if len(fields) < 7:
+            continue
+        action = fields[0].removeprefix('route:')
+        interfaces = dict(part.split('_', 1) for part in fields[-1].split('!') if '_' in part)
+        rules.append(dict(routed=action != fields[0], allows=action.startswith(('allow', 'limit')),
+                          proto=fields[1], port=fields[2], to=fields[3], sport=fields[4], source=fields[5],
+                          incoming=fields[-1].startswith('in'), into=interfaces.get('in'), out=interfaces.get('out')))
+    return rules
+
+
+def port_in(ports, port):
+    for part in ports.split(','):
+        first, _, last = part.partition(':')
+        if part == 'any' or first.isdigit() and int(first) <= port <= int(last or first):
+            return True
+    return False
+
+
+def firewall_blocks(config, adapter, source, address=''):
+    """Whether ufw stops devices on the hotspot from getting an address, names or the internet.
+
+    Reading ufw's files needs no root. Where the rules can't be read, the
+    adapter allowed last through allow_firewall() is trusted.
+    """
+    if not adapter or ufw_setting(UFW_DIR / 'ufw.conf', 'ENABLED') != 'YES':
+        return False
+    rules = ufw_rules()
+    if rules is None:
+        return config['firewall'] != adapter
+    devices_on_it = ipaddress.ip_network(f'{address}/24' if address else FIRST_SHARED_NETWORK, strict=False)
+    anyone = ipaddress.ip_network('0.0.0.0/0')
+
+    def allowed(routed, network, port=None):
+        for rule in rules:
+            if rule['routed'] != routed or rule['into'] not in (None, adapter) or rule['sport'] != 'any' \
+                    or not routed and not rule['incoming'] or rule['out'] not in (None, source):
+                continue
+            if port is None and (rule['proto'], rule['port']) != ('any', 'any'):
+                continue
+            if port and not (rule['proto'] in ('any', 'udp') and port_in(rule['port'], port)):
+                continue
+            try:
+                if ipaddress.ip_network(rule['to'], strict=False) != anyone \
+                        or not network.subnet_of(ipaddress.ip_network(rule['source'], strict=False)):
+                    continue
+            except (ValueError, TypeError):
+                continue
+            return rule['allows']  # like ufw, the first rule that matches decides
+        policy = 'DEFAULT_FORWARD_POLICY' if routed else 'DEFAULT_INPUT_POLICY'
+        return ufw_setting(UFW_DEFAULTS, policy) == 'ACCEPT'
+    # A device asking for an address doesn't have one yet.
+    return not (allowed(False, ipaddress.ip_network('0.0.0.0/32'), 67) and allowed(False, devices_on_it, 53)
+                and allowed(True, devices_on_it))
+
+
+def allow_firewall():
+    current = status(include_clients=False)
+    if not current['firewall']:
+        return status()
+    pkexec, ufw = (next((p for p in paths if os.access(p, os.X_OK)), '') for paths in (PKEXEC, UFW))
+    if not pkexec or not ufw:
+        raise HotspotError('firewall-failed', 'pkexec or ufw is not installed')
+    try:
+        run([pkexec, '/bin/sh', '-c', UFW_SCRIPT, 'sh', ufw, current['adapter']], timeout=300)
+    except HotspotError as error:
+        refused = any(text in error.detail.lower() for text in ('dismissed', 'not authorized'))
+        raise HotspotError('firewall-denied' if refused else 'firewall-failed', error.detail) from error
+    save_config(dict(load_config(), firewall=current['adapter']))
+    result = status()
+    if result['firewall']:
+        raise HotspotError('firewall-failed', 'another ufw rule still blocks the hotspot')
+    return result
 
 
 def kind(device_type):
@@ -388,6 +499,8 @@ def status(include_clients=True):
     # A link can't be shared over itself; while the hotspot runs its adapter has no route anyway.
     usable = [r for r in routes if r['device'] != adapter]
     source = next((r for r in usable if r['device'] == chosen), None) if chosen else (usable[0] if usable else None)
+    firewall = firewall_blocks(config, adapter, source['device'] if source else None,
+                               device_address(adapter) if state == 'activated' else '')
     reason = ''
     if not state:
         if not wifi:
@@ -404,6 +517,8 @@ def status(include_clients=True):
             reason = 'same-adapter'
         elif not dnsmasq_present():
             reason = 'dnsmasq'
+        elif firewall:
+            reason = 'firewall'
     bands = usable_bands(adapter, capabilities.get(adapter, {})) if adapter else {'2.4': False, '5': False}
     if not reason and not state and adapter and not (bands['2.4'] or bands['5']):
         reason = 'no-channel'
@@ -423,7 +538,7 @@ def status(include_clients=True):
     # The page still names a connection that can't be shared, to say why.
     shown = source or next((r for r in routes if r['device'] == (chosen or r['device'])), None)
     result = dict(
-        available=not reason, reason=reason, active=active, starting=state == 'activating',
+        available=not reason, reason=reason, firewall=firewall, active=active, starting=state == 'activating',
         adapter=adapter, source=describe(shown) if shown else None, sources=offered, sourceChoice=chosen,
         ssid=config['ssid'], password=config['password'], band=config['band'], autoOff=config['autoOff'],
         bands=dict(any=bands['2.4'] or bands['5'], **bands),
@@ -682,6 +797,8 @@ def main(argv):
             result = configure(json.loads(argv[2]) if len(argv) > 2 else None)
         elif command == 'watch':
             result = watch()
+        elif command == 'allow-firewall':
+            result = allow_firewall()
         else:
             raise HotspotError('invalid', 'unknown command')
     except HotspotError as error:

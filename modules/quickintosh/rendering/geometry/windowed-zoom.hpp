@@ -20,7 +20,7 @@ inline bool applies(const Window& window) {
     return app == "org.quickintosh.Calendar" || app == "org.quickintosh.Reminders" ||
            app == "org.quickintosh.Mail" || app == "org.quickintosh.Accounts" ||
            app == "org.quickintosh.Settings" || app == "org.quickintosh.Calculator" ||
-           app == "org.quickintosh.ActivityMonitor" || app == "org.quickintosh.Installer";
+           app == "org.quickintosh.ActivityMonitor";
 }
 
 inline CFunctionHook *areaHook = nullptr, *modeHook = nullptr;

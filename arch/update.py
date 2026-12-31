@@ -29,6 +29,7 @@ CACHE_KEY = 'quickintosh.cachix.org-1:B04vWXj0jhmDGZ+w3MRFzVxnrEScH+x6uO9GyOlHp6
 RELEASES = 'https://github.com/Quickintosh/quickintosh/releases/download/arch-'
 STORE = Path('/nix/store')
 NIX_CONF_DIR = Path('/etc/nix')
+NIX_BIN = '/nix/var/nix/profiles/default/bin'
 # The trusted cache file, its include in nix.conf and a daemon reload, as root.
 CACHE_SCRIPT = '''set -eu
 dir=$1
@@ -938,6 +939,10 @@ def main(argv=None):
     signal.signal(signal.SIGTERM, interrupted)
     if os.geteuid() == 0:
         raise RuntimeError('Run Quickintosh updates as your desktop user.')
+    # The session can come from a login that never added Nix to PATH.
+    path = os.environ.get('PATH', '/usr/bin:/bin')
+    if NIX_BIN not in path.split(':'):
+        os.environ['PATH'] = path + ':' + NIX_BIN
     if args.command == 'status':
         result = status()
     elif args.command == 'check':

@@ -2,6 +2,7 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import QtQuick.Layouts
 import QtQuick.Controls
+import QtQuick.Effects
 import qs.services
 
 Item {
@@ -70,7 +71,21 @@ Item {
             font.pixelSize: 12
             text: row.current ? I18n.tr("Déconnexion…") : I18n.tr("Connexion…")
         }
-        CFVI { visible: !!row.point?.isSecure; gray: true; size: 13; icon: "lock.svg" }
+        Image {
+            id: lock
+            readonly property color ink: Theme.ink(lock, true)
+            readonly property int pixels: Math.ceil(48 * Math.max(1, Screen.devicePixelRatio))
+            visible: !!row.point?.isSecure
+            Layout.preferredWidth: 16
+            Layout.preferredHeight: 16
+            source: Qt.resolvedUrl("../assets/icons/lock.svg")
+            sourceSize: Qt.size(pixels, pixels)
+            fillMode: Image.PreserveAspectFit
+            layer.enabled: true
+            layer.smooth: true
+            layer.textureSize: Qt.size(pixels, pixels)
+            layer.effect: MultiEffect { colorization: 1; colorizationColor: lock.ink }
+        }
     }
     MouseArea {
         id: hit

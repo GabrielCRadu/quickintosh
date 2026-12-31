@@ -85,6 +85,7 @@ QtObject {
 }""")
             (services/"qmldir").write_text("module qs.rosa.services\nsingleton VoiceCalls VoiceCalls.qml\nsingleton IslandConfig IslandConfig.qml\n")
             (root/"services").mkdir()
+            (root/"services/voice-streams.js").write_bytes((Path(SOURCE)/"services/voice-streams.js").read_bytes())
             (root/"services/qmldir").write_text("module qs.services\nsingleton ShellConfig ShellConfig.qml\n")
             (root/"services/ShellConfig.qml").write_text("pragma Singleton\nimport QtQuick\nQtObject{property var options:({session:{focus:false}})}")
             result = qml.Interface.run_qml(self,tmp,"""

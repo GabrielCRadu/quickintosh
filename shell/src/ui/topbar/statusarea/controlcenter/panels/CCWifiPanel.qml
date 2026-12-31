@@ -2,6 +2,7 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
+import Quickshell
 import qs.services
 import qs.components
 
@@ -106,7 +107,7 @@ Item {
                 PanelNetwork { point: NetworkManager.active; current: true }
                 Item { width: list.width; height: NetworkManager.networksKnown.length ? 8 : 0 }
                 ListTitle { text: I18n.tr("Réseaux connus"); available: wifi.saved.length > 0 }
-                Repeater { model: wifi.saved; delegate: ListedNetwork {} }
+                Repeater { model: ScriptModel { values: wifi.saved } delegate: ListedNetwork {} }
                 Item { width: list.width; height: 8 }
 
                 Rule {
@@ -144,7 +145,7 @@ Item {
                     height: root.expanded ? implicitHeight : 0
                     opacity: root.expanded ? 1 : 0
                     Behavior on opacity { Fade {} }
-                    Repeater { model: wifi.nearby; delegate: ListedNetwork {} }
+                    Repeater { model: ScriptModel { values: wifi.nearby } delegate: ListedNetwork {} }
                 }
             }
         }

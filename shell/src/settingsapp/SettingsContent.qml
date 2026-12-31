@@ -217,6 +217,7 @@ ScrollView{
    const h=Hotspot.state,bands=h.bands || {},on=Hotspot.active || Hotspot.starting,idle=!Hotspot.busy
    result.push(card('',[toggle('Mobile Hotspot',on,'hotspot',{description:Hotspot.summary,available:idle && (Hotspot.available || Hotspot.active)})]))
    if(h.reason==='dnsmasq' && !Hotspot.active)result.push(card('Required Component',[button('dnsmasq','Install…','hotspot-install',{description:Hotspot.reasonText,available:(h.installCommand || []).length>0})],'Install the package in the terminal that opens, then come back to this page.'))
+   if(h.firewall && (Hotspot.active || h.reason==='firewall'))result.push(card('Firewall',[button('Firewall','Allow…','hotspot-firewall',{description:I18n.tr('Let devices on the hotspot through. This adds rules for this Wi-Fi adapter only and asks for an administrator password.'),available:idle})]))
    const pinned=!!h.sourceChoice
    result.push(card('Sharing',[
     choice('Share my internet connection from',Hotspot.sourceOptionLabels,Math.max(0,Hotspot.sourceOptions.indexOf(h.sourceChoice || '')),'hotspot-source',
@@ -584,6 +585,7 @@ ScrollView{
   if(name==='hotspot-source'){const device=Hotspot.sourceOptions[value];if(device!==undefined)Hotspot.configure({source:device});return}
   if(name==='hotspot-band'){const band=['any','2.4','5'][value];if(band)Hotspot.configure({band:band});return}
   if(name==='hotspot-auto-off'){Hotspot.configure({autoOff:!!value});return}
+  if(name==='hotspot-firewall'){Hotspot.allowFirewall();return}
   if(name==='hotspot-install'){const command=Hotspot.state.installCommand || [];if(command.length)SettingsState.open(['kitty','--hold','--title',I18n.tr('Install dnsmasq'),'-e'].concat(command));return}
   const commands={password:['kitty','--title','Change Password','-e','passwd'],passwords:['seahorse'],backups:['pika-backup'],scanner:['simple-scan'],'network-editor':['nm-connection-editor'],steam:['steam']}
   if(commands[name]){SettingsState.open(commands[name]);return}

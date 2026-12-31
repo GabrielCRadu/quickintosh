@@ -1,6 +1,7 @@
 singleton AlarmState AlarmState.qml
 ClockChime ClockChime.qml
 ClockCountdown ClockCountdown.qml
+singleton BackgroundApps BackgroundApps.qml
 singleton BatteryHealthState BatteryHealthState.qml
 singleton BatteryHistoryState BatteryHistoryState.qml
 singleton BluetoothState BluetoothState.qml
@@ -10,8 +11,6 @@ singleton DesktopFiles DesktopFiles.qml
 singleton GameMode GameMode.qml
 singleton I18n I18n.qml
 singleton IconResolver IconResolver.qml
-singleton InstallerLauncher InstallerLauncher.qml
-singleton InstallerState InstallerState.qml
 singleton KeepAwake KeepAwake.qml
 singleton LauncherState LauncherState.qml
 singleton LockClockStyle LockClockStyle.qml

@@ -15,6 +15,7 @@ Singleton {
     property var events: []
     property var extendedEvents: []
     property int extendedDays: 60
+    property bool extendedWanted: false
     property date queryStart: new Date()
     property date extendedStart: new Date()
 
@@ -75,6 +76,7 @@ Singleton {
     function fetchExtended(days) {
         const clamped = Math.max(3, Math.min(60, Math.round(days || 30)))
         root.extendedDays = Math.max(root.extendedDays, clamped)
+        root.extendedWanted = true
         if (!root.available || _extendedProc.running) return
         root.extendedStart = new Date()
         _extendedProc.command = ["khal", "list", "--json", "uid", "--json", "title", "--json", "start-time", "--json", "end-time", "today", root.extendedDays + "d"]
@@ -97,7 +99,7 @@ Singleton {
         repeat: true
         onTriggered: {
             root.refresh()
-            if (root.extendedEvents.length > 0) root.fetchExtended(root.extendedDays)
+            if (root.extendedWanted) root.fetchExtended(root.extendedDays)
         }
     }
 }

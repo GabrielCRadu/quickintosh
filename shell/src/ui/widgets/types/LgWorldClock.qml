@@ -1,8 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Ported from jaxparrow07/liquidglass-kde-widgets (1-common/components/WorldClock.qml).
 // Original copyright: Jack Faith (https://github.com/jaxparrow07/liquidglass-kde-widgets).
-// Uses Python standard-library zoneinfo (real IANA DST tables) once per minute to cache
-// per-city UTC offsets; hands sweep smoothly locally with zero per-second subprocesses.
+// tools/widget-zones.py reads the UTC offset of each city once an hour; the hands move without it.
 
 import QtQuick
 import Quickshell
@@ -35,6 +34,9 @@ Item {
     property double _lastRefMs: 0
 
     readonly property bool reducedMotion: SettingsPreferences.accessibility.reduceMotion
+    property bool smooth: false
+    readonly property bool stepped: root.reducedMotion || !root.smooth
+    property bool _repeatLookup: false
 
     function _cityCode(c) {
         if (c.code && c.code.length > 0) return String(c.code).toUpperCase().slice(0, 3)
@@ -52,20 +54,12 @@ Item {
         if (Object.keys(cached).length > 0) root._zoneOffsets = cached
         const missing = ZoneCache.getMissing(tzs, refMs)
         if (missing.length === 0) return
-        if (zoneProc.running) return
+        if (zoneProc.running) {
+            root._repeatLookup = true
+            return
+        }
         root._lastRefMs = refMs
-        const py = "import json,sys,datetime,zoneinfo\n"
-            + "ts=float(sys.argv[1])/1000.0\n"
-            + "dt=datetime.datetime.fromtimestamp(ts, datetime.timezone.utc)\n"
-            + "out={}\n"
-            + "for z in json.loads(sys.argv[2]):\n"
-            + "  try:\n"
-            + "    off=dt.astimezone(zoneinfo.ZoneInfo(z)).utcoffset().total_seconds()/60.0\n"
-            + "    out[z]={'utcOffsetMin':off,'valid':True}\n"
-            + "  except Exception:\n"
-            + "    out[z]={'utcOffsetMin':0,'valid':False}\n"
-            + "print(json.dumps(out))\n"
-        zoneProc.command = ["python3", "-c", py, String(refMs), JSON.stringify(missing)]
+        zoneProc.command = ["@@python@@/bin/python3", Quickshell.shellDir + "/tools/widget-zones.py", "--offsets", JSON.stringify(missing), String(refMs)]
         zoneProc.running = true
     }
 
@@ -83,10 +77,16 @@ Item {
                 root._update(root.simulatedDate !== null ? root.simulatedDate : new Date())
             }
         }
+        // Cities chosen while a lookup ran.
+        onExited: {
+            if (!root._repeatLookup) return
+            root._repeatLookup = false
+            Qt.callLater(root._refreshZones)
+        }
     }
 
     function _update(d) {
-        const sec = root.reducedMotion ? d.getSeconds() : (d.getSeconds() + d.getMilliseconds() / 1000)
+        const sec = root.stepped ? d.getSeconds() : (d.getSeconds() + d.getMilliseconds() / 1000)
         root.sweepAngle = sec / 60 * 360
 
         const localUtcOffsetMin = -d.getTimezoneOffset()
@@ -103,7 +103,7 @@ Item {
             const diffHr = diffMin / 60
             const absHr = Math.abs(diffHr)
             const hrStr = Number.isInteger(absHr) ? String(absHr) : absHr.toFixed(1)
-            const offsetLabel = diffMin === 0 ? "+0HRS" : ((diffMin > 0 ? "+" : "-") + hrStr + "HRS")
+            const offsetLabel = info && !info.valid ? I18n.tr("Invalid time zone") : diffMin === 0 ? "+0HRS" : ((diffMin > 0 ? "+" : "-") + hrStr + "HRS")
 
             const cityDate = new Date(utcMs + cityOffsetMin * 60000)
             const cy = cityDate.getUTCFullYear()
@@ -146,7 +146,7 @@ Item {
     property int _lastSec: -1
     function _tick() {
         const d = new Date()
-        const sec = root.reducedMotion ? d.getSeconds() : (d.getSeconds() + d.getMilliseconds() / 1000)
+        const sec = root.stepped ? d.getSeconds() : (d.getSeconds() + d.getMilliseconds() / 1000)
         root.sweepAngle = sec / 60 * 360
         if (d.getSeconds() !== root._lastSec) {
             root._lastSec = d.getSeconds()
@@ -159,13 +159,12 @@ Item {
     }
 
     FrameAnimation {
-        running: root.active && root.simulatedDate === null && root.needsSeconds && !root.reducedMotion
+        running: root.active && root.simulatedDate === null && root.needsSeconds && !root.stepped
         onTriggered: root._tick()
     }
-    Timer {
-        interval: 1000
-        repeat: true
-        running: root.active && root.simulatedDate === null && root.needsSeconds && root.reducedMotion
-        onTriggered: root._tick()
+    SystemClock {
+        enabled: root.active && root.simulatedDate === null && root.needsSeconds && root.stepped
+        precision: SystemClock.Seconds
+        onDateChanged: root._tick()
     }
 }

@@ -22,7 +22,7 @@ Item {
     FontMetrics{id:appleLabelMetrics;font.family:"SF Pro Text";font.pixelSize:13}
     readonly property int menuWidth:{
         let width=MenuBarMetrics.actionMenuWidth
-        for(const key of ['About Quickintosh','System Settings…','Apps','Installateur Quickintosh…','Recent Items','Force Quit…','Sleep','Restart…','Shut Down…','Log Out…','Lock Screen'])
+        for(const key of ['About Quickintosh','System Settings…','Apps','Recent Items','Force Quit…','Sleep','Restart…','Shut Down…','Log Out…','Lock Screen'])
             width=Math.max(width,Math.ceil(appleLabelMetrics.advanceWidth(I18n.tr(key))+102))
         return width
     }
@@ -225,15 +225,6 @@ function padActivate() { if (!_mr.dimmed) _mr.activated() }
             icon: "apps.png"
             onActivated: {
                 LauncherState.openApplications()
-                root.closeRequested()
-            }
-        }
-
-        MenuRow {
-            label: I18n.tr("Installateur Quickintosh…")
-            icon: "dropdown/installer.svg"
-            onActivated: {
-                InstallerLauncher.open("")
                 root.closeRequested()
             }
         }

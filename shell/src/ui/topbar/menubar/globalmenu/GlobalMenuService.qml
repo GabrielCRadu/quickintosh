@@ -75,8 +75,7 @@ Item {
     Component.onDestruction:GlassTracker.inventoryUsers=Math.max(0,GlassTracker.inventoryUsers-1)
 
     function classify(id) {
-        if (id === "org.quickintosh.Installer" ||
-            (id === "io.github.kolunmi.Bazaar" && root.windowSnapshot.initialTitle === "App Store"))
+        if (id === "io.github.kolunmi.Bazaar" && root.windowSnapshot.initialTitle === "App Store")
             return "quickintoshWindow"
         if (/^org\.quickintosh\.settings$/i.test(id)) return "settings"
         if (!id) return "fallback"

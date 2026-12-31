@@ -1,5 +1,4 @@
 RosaIntegration RosaIntegration.qml
-installer installer.qml
 settings settings.qml
 shell shell.qml
 

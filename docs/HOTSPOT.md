@@ -60,6 +60,26 @@ works like Windows' "Share my internet connection from":
 - If NetworkManager refuses the route, starting is undone and the page says
   the connection can't be shared.
 
+## Firewall
+
+NetworkManager accepts the hotspot's traffic in an nftables table of its own,
+but that can't overrule a firewall that drops it. `ufw` drops everything no
+rule allows, so devices would join, get no address and have no internet.
+
+`hotspot.py` reads ufw's settings and rules, which needs no root, and checks
+three things for the hotspot's adapter: DHCP (UDP 67), DNS (port 53) and
+forwarding. If one is blocked the hotspot doesn't start, and the Settings page
+shows **Firewall > Allow…**; the same card appears if ufw is turned on while
+the hotspot runs. Allowing asks for an administrator password once (`pkexec`)
+and adds three rules, named *Quickintosh Mobile Hotspot* in `ufw status`, for
+that adapter and 10.42.0.0/16 only. They stay after the hotspot stops. Where
+only root can read `/etc/ufw/user.rules`, the adapter allowed last is
+remembered in `hotspot.json` instead.
+
+firewalld needs nothing: NetworkManager puts shared connections in its
+`nm-shared` zone. Other firewalls, hand-written nftables rules and ufw's
+`before.rules` are not checked.
+
 ## Limits
 
 - The internet connection must come from another device than the Wi-Fi
@@ -110,6 +130,13 @@ profile was never changed. The VM's own link was unmanaged, so its forwarding
 was switched on by hand, as NetworkManager does for a managed link. SSH sessions are not
 active logind sessions, so the VM had a polkit rule granting tester the
 NetworkManager actions that an active desktop session has by default.
+
+The firewall was checked on 2026-12-30 with ufw 0.36.2 in network namespaces:
+a phone, this computer running dnsmasq and rules shaped like
+NetworkManager's, and a web server upstream. The phone got an address, a DNS
+answer and the page without ufw, none of them with ufw on, and all three
+again after the script the page runs. The password prompt itself was not
+part of that check.
 
 The Settings page and Control Center control were driven in a private
 headless sway with a stub backend: page states, toggle on/off, a refused

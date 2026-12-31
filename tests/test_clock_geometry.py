@@ -11,7 +11,7 @@ class ClockGeometry(unittest.TestCase):
   with tempfile.TemporaryDirectory() as directory:
    root=Path(directory);source=Path(SOURCE)
    for p in source.iterdir():
-    if p.name not in ['shell.qml','settings.qml','installer.qml']:(root/p.name).symlink_to(p,target_is_directory=p.is_dir())
+    if p.name not in ['shell.qml','settings.qml']:(root/p.name).symlink_to(p,target_is_directory=p.is_dir())
    def writable(p):
     if p==root:return
     writable(p.parent)

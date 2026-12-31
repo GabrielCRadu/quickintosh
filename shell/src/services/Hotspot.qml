@@ -15,7 +15,7 @@ Singleton {
     readonly property bool active: !!state.active
     readonly property bool available: !!state.available
     readonly property var clients: state.clients || []
-    property string pending: ""        // "start", "stop" or "set" while hotspot.py works
+    property string pending: ""        // "start", "stop", "set" or "allow-firewall" while hotspot.py works
     readonly property bool busy: pending !== ""
     readonly property bool starting: pending === "start" || !!state.starting
     property string error: ""
@@ -37,6 +37,9 @@ Singleton {
             "invalid-source": "Choose a connected network to share.",
             "no-channel": "Wireless rules for your region don't allow a hotspot on this adapter.",
             "dnsmasq": "The dnsmasq package is required to share a connection.",
+            "firewall": "The firewall on this computer (ufw) blocks devices on the hotspot.",
+            "firewall-denied": "The firewall wasn't changed.",
+            "firewall-failed": "The firewall couldn't be changed.",
             "band": "This band isn't available here. Choose another band.",
             "denied": "You aren't allowed to change network settings.",
             "invalid-ssid": "Enter a network name of 1 to 32 characters.",
@@ -51,6 +54,7 @@ Singleton {
     readonly property string summary: {
         if (pending === "start") return I18n.tr("Turning on…")
         if (pending === "stop") return I18n.tr("Turning off…")
+        if (active && state.firewall) return message("firewall")
         if (active) return clients.length === 1 ? I18n.tr("1 device connected")
             : I18n.tr("%1 devices connected").arg(clients.length)
         return reasonText || I18n.tr("Share your internet connection with other devices.")
@@ -89,6 +93,9 @@ Singleton {
         run(on ? "start" : "stop", [])
     }
     function toggle() { setEnabled(!active) }
+    function allowFirewall() {
+        if (!busy) run("allow-firewall", [])
+    }
     function configure(changes) {
         if (busy) return
         run("set", [JSON.stringify(changes)])

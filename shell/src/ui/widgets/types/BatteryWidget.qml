@@ -164,10 +164,8 @@ MeterBase {
             width: monitor.inner * monitor.unit
             height: monitor.unit * 108
             Repeater {
-                // Refresh the four canvas textures together when a reading changes.
-                model: detail.visible ? ["battery", "cpu", "ram", "disk"].map(key => ({
-                    key: key, reading: monitor.usage(key), tint: monitor.tone(key)
-                })) : []
+                // Constant model: the rings stay and only their values change.
+                model: detail.visible ? ["battery", "cpu", "ram", "disk"] : []
                 Item {
                     id: metric
                     required property var modelData
@@ -177,8 +175,8 @@ MeterBase {
                         x: (metric.width - width) / 2
                         width: monitor.unit * 80
                         valueSize: monitor.unit * 19
-                        percent: metric.modelData.reading
-                        tint: metric.modelData.tint
+                        percent: monitor.usage(metric.modelData)
+                        tint: monitor.tone(metric.modelData)
                     }
                     Caption {
                         x: 0
@@ -188,7 +186,7 @@ MeterBase {
                         points: 15
                         subtle: true
                         text: {
-                            switch (metric.modelData.key) {
+                            switch (metric.modelData) {
                             case "cpu": return I18n.tr("CPU")
                             case "ram": return I18n.tr("RAM")
                             case "disk": return I18n.tr("DISK")

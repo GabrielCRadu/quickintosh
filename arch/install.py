@@ -5,6 +5,7 @@ from pathlib import Path
 
 REPO = Path(__file__).resolve().parents[1]
 NIX = ['nix', '--extra-experimental-features', 'nix-command flakes']
+NIX_BIN = '/nix/var/nix/profiles/default/bin'
 
 GRAPHICAL_TARGET = ('[Unit]\nDescription=Quickintosh graphical session\n'
                     'BindsTo=graphical-session.target\nAfter=graphical-session.target\nWants=quickintosh-update.timer\n')
@@ -310,8 +311,26 @@ class Activation:
         if emoji_fonts.is_dir():
             self.put(self.home/'.config/fontconfig/conf.d/56-quickintosh-emoji.conf',
                      '<?xml version="1.0"?><!DOCTYPE fontconfig SYSTEM "urn:fontconfig:fonts.dtd"><fontconfig><dir>'+str(emoji_fonts)+'</dir><alias binding="strong"><family>emoji</family><prefer><family>Apple Color Emoji</family></prefer></alias><match target="pattern"><test name="family" compare="eq"><string>Noto Color Emoji</string></test><edit name="family" mode="prepend" binding="strong"><string>Apple Color Emoji</string></edit></match></fontconfig>')
-        self.put(self.home/'.local/share/dbus-1/services/org.gnome.Nautilus.service',
-                 '[D-BUS Service]\nName=org.gnome.Nautilus\nExec='+str(localbin/'quickintosh-finder')+' --gapplication-service\n')
+        # The desktop profile writes this file on entry and restores it on exit. Older
+        # installs also managed it here, so the next one took it for a user edit.
+        self.release(self.home/'.local/share/dbus-1/services/org.gnome.Nautilus.service')
+
+    def restore_original(self,path,original):
+        path.unlink(missing_ok=True)
+        if original:
+            if 'link' in original:path.symlink_to(original['link'])
+            else:shutil.copy2(original['backup'],path)
+
+    def release(self,path):
+        """Stop managing a file. One changed since the install stays, and stays known."""
+        entry=self.data['files'].get(str(path))
+        if not entry or path.is_symlink() or not path.is_file() or digest(path)!=entry.get('sha256'):return
+        if getattr(self,'undo',None) is not None:
+            self.undo[str(path)]={'data':path.read_bytes(),'mode':path.stat().st_mode & 0o777}
+        self.restore_original(path,entry['original'])
+        del self.data['files'][str(path)]
+        self.save()
+
     def uninstall(self):
         preserved=[]
         for name,entry in reversed(list(self.data['files'].items())):
@@ -319,11 +338,7 @@ class Activation:
             if not path.is_relative_to(self.home):raise ValueError('Invalid saved target')
             if path.exists() and digest(path)!=entry.get('sha256'):
                 preserved.append(name);continue
-            original=entry['original']
-            path.unlink(missing_ok=True)
-            if original:
-                if 'link' in original:path.symlink_to(original['link'])
-                else:shutil.copy2(original['backup'],path)
+            self.restore_original(path,entry['original'])
         self.data['files']={k:v for k,v in self.data['files'].items() if k in preserved};self.save()
         print(json.dumps({'restored':not preserved,'edited_files_preserved':preserved,
                           'note':'User preferences, backups, Nix generations and system packages are retained.'},indent=2))
@@ -335,6 +350,8 @@ def main(argv=None):
     parser.add_argument('--bundle',type=Path,help='Use an already built #arch bundle')
     args=parser.parse_args(argv)
     if os.geteuid()==0:parser.error('Run as the regular desktop user, not root. Only system-setup.sh uses sudo.')
+    path=os.environ.get('PATH','/usr/bin:/bin')
+    if NIX_BIN not in path.split(':'):os.environ['PATH']=path+':'+NIX_BIN
     home=Path.home();activation=Activation(home)
     if args.command=='doctor':return 0 if doctor(home) else 1
     if args.command=='uninstall':

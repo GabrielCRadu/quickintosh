@@ -6,7 +6,7 @@ Os [créditos de controles e do QuickGaming](docs/controllers/LICENSES.md) detal
 
 | Componente | Origem | Licença / avisos |
 | --- | --- | --- |
-| Widget de música, [instalador](shell/src/installer.qml) e [efeitos da tela de bloqueio](shell/src/ui/lockscreen/mac/) | [MacShell, de Rickky](https://github.com/0-ss/MacShell/tree/a4144b3db29f9c075545524efc268e6f66e77ba5), incluindo a transição das capas | [MIT](THIRD_PARTY_LICENSES/Rickky-MIT.txt) |
+| Widget de música e [efeitos da tela de bloqueio](shell/src/ui/lockscreen/mac/) | [MacShell, de Rickky](https://github.com/0-ss/MacShell/tree/a4144b3db29f9c075545524efc268e6f66e77ba5), incluindo a transição das capas | [MIT](THIRD_PARTY_LICENSES/Rickky-MIT.txt) |
 | [LiquidGlass.qml](shell/src/components/glass/LiquidGlass.qml) e shaders de desfoque | [OverShifted/LiquidGlass](https://github.com/OverShifted/LiquidGlass) | [MIT](THIRD_PARTY_LICENSES/LiquidGlass-MIT.txt) |
 | Ícones do player para letras, repetição e ordem aleatória | [Google Material Design Icons](https://github.com/google/material-design-icons/tree/10ecc14790612ca8fd164e3f4ffe9c16fc50d5b7/png) · chat (outlined), repeat e shuffle (round), PNG 48dp a 2× | [Apache 2.0](THIRD_PARTY_LICENSES/Material-Icons-Apache-2.0.txt) |
 | [Ícones de relógio, citações e letras na tela de bloqueio](shell/src/assets/icons/widgets/) | [Google Material Design Icons](https://github.com/google/material-design-icons/tree/10ecc14790612ca8fd164e3f4ffe9c16fc50d5b7/png) · timer, av_timer, format_quote e chat_bubble_outline (round), PNG 48dp a 2× | [Apache 2.0](THIRD_PARTY_LICENSES/Material-Icons-Apache-2.0.txt) |
@@ -20,12 +20,12 @@ Os [créditos de controles e do QuickGaming](docs/controllers/LICENSES.md) detal
 | eqSh | https://github.com/eq-desktop/eqsh | Licença do input fixado |
 | Darling | https://github.com/darlinghq/darling/releases/tag/v0.1.20260608 | GPL-3.0-or-later e licenças de cada componente Darwin; avisos dos pacotes oficiais preservados na derivação |
 | App Store | [Bazaar 0.10.1](https://gitlab.gnome.org/World/bazaar), com [personalizações do Quickintosh](modules/quickintosh/app-store/) | GPL-3.0-or-later |
+| [Ícone monocromático do Docker](shell/src/ui/topbar/statusarea/systemtray/docker.svg) | Silhueta original, inspirada no ícone da bandeja do Docker Desktop | Marca e símbolo da baleia pertencem à Docker Inc. |
 | Ícone da App Store | Arte da Apple, do mesmo conjunto Tahoe dos demais ícones do sistema | Marca e arte da Apple, sem vínculo com este projeto |
 | Localizador do cursor | [hypr-dynamic-cursors de Virt](https://github.com/VirtCode/hypr-dynamic-cursors/tree/2a8d0b735328d874a78ca93b2f201649f712a74a) com ajuste local de resolução | [MIT](THIRD_PARTY_LICENSES/hypr-dynamic-cursors-LICENSE.md) |
 | Sons de notificação e chamadas | [Sons](shell/src/notification-sounds/assets/SOURCES.json) e [toques](shell/src/rosa/ringtones/SOURCES.json) com origem e hashes | Verificar os direitos de redistribuição das gravações separadamente |
 | Emoji e ícones de aplicativos | [Apple Color Emoji](shell/src/emoji/SOURCES.md) e [origem da arte](modules/quickintosh/layered-icons/artwork/SOURCES.md) | A licença do conversor não cobre a arte da Apple |
 | GTK Tahoe | https://github.com/vinceliuice/MacTahoe-gtk-theme | GPL-3.0; baixado pela receita Nix |
-| Logotipos opcionais (Claude Code, ChatGPT, Gemini) | Desenhos em `artwork/logo`; o do ChatGPT vem do ícone `openai.svg` do MacTahoe-icon-theme | Marcas de Anthropic, OpenAI e Google, sem vínculo com este projeto |
 | Ícones das distribuições no README | [PNGs estilizados para o Quickintosh](docs/presentation/icons/) | As marcas pertencem aos respectivos projetos. |
 | Ícones adicionais | https://github.com/MiaowCham/macOS_Tahoe_Themes_for_MDF e https://github.com/Scrimas/MacOS-Like | Consulte licenças/avisos das fontes; assets não são re-licenciados pelo GPL do código |
 | Quickshell, Nautilus, Matugen, Equicord e demais dependências | Inputs/Nixpkgs fixados em flake.lock | Cada dependência conserva sua licença |

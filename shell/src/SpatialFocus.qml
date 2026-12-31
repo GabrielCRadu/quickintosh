@@ -205,7 +205,7 @@ Item {
         visible: root.enabled && root.engaged && !!root.current && !root.current.customFocus
         anchors.fill: parent
         anchors.margins: -3
-        anchors.leftMargin: root.current?.controllerPage ? -10:-3
+        anchors.leftMargin: root.current?.focusOutset ? -root.current.focusOutset : root.current?.controllerPage ? -10:-3
         anchors.rightMargin: anchors.leftMargin
         z: 1000
         radius: root.current?.roundFocus ? height/2 : Math.min(14,height/2)

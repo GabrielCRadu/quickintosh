@@ -63,8 +63,12 @@ Choose **Appearance → Title bars and window controls → Title Bar Mode** or
 **Windows & Effects → Window title bars**. Both pages change the same preference.
 
 - **Disabled** turns off automatic bars. Explicit Dock choices still apply.
-- **Automatic** (default) uses the Wayland frame negotiation. Without it,
-  ordinary windows qualify unless they request no border or a floating layout.
+- **Automatic** (default) follows what each window asks for, through either
+  Wayland decoration protocol. A window that asks to draw its own frame, such as
+  a browser or a GTK application with a header bar, or that asks for nothing,
+  gets no second title bar. An X11 window gets one unless it requests no border
+  or a floating layout. For an application left without any, choose
+  **Options → Always Show** in its Dock menu.
 - **All Main Windows** also includes clients that draw their own frame, such as
   browsers with integrated tabs. This can duplicate their controls.
 

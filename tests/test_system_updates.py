@@ -58,6 +58,15 @@ class Updates(unittest.TestCase):
         self.install_hook(self.candidate)
         self.assertEqual(target.read_text(), 'custom')
 
+    def test_update_job_finds_nix_without_the_login_path(self):
+        # The running session can come from a launcher that did not add Nix (issue #39).
+        nix = '/nix/var/nix/profiles/default/bin'
+        for path, expected in (('/usr/bin', '/usr/bin:'+nix), (nix+':/usr/bin', nix+':/usr/bin')):
+            with patch.dict(os.environ, PATH=path), patch.object(u, 'run') as run, patch.object(u.signal, 'signal'):
+                u.main(['launch', 'install'])
+                self.assertEqual(os.environ['PATH'], expected)
+                self.assertIn('--setenv=PATH', run.call_args.args[0])
+
     def test_install_reuses_fresh_offer(self):
         with patch.object(u, 'remote_revision', return_value='b'*40) as remote, \
              patch.object(u, 'prepare', return_value=self.candidate), patch.object(u, 'apply'):

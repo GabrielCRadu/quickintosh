@@ -53,7 +53,7 @@ Keep files in the tray while you switch apps. Connect Google Drive, Dropbox or i
 
 [Cloud drives](../CLOUD-DRIVES.md) · [Quick Look](https://quickintosh.github.io/en.html#files) · [Liquid Glass](https://quickintosh.github.io/en.html#glass) · [Spotlight](https://quickintosh.github.io/en.html#desktop)
 
-## <img src="../../shell/src/assets/icons/settings-png/lock.png" width="36" align="absmiddle" alt=""> Even a pause deserves care.
+## <img src="../../shell/src/assets/icons/settings-png/dark/lock.png" width="36" align="absmiddle" alt=""> Even a pause deserves care.
 
 [![Even a pause deserves care.](../../website/assets/lock-screen.webp?v=895931606bcd)](https://quickintosh.github.io/en.html#lock)
 
@@ -94,7 +94,7 @@ curl -fsSL https://quickintosh.github.io/install.sh | bash -s -- --uninstall
 
 ## <img id="contributors" src="../../shell/src/assets/icons/settings-png/users.png" width="36" align="absmiddle" alt=""> Contributors
 
-**7 participants** · Thank you to everyone who helps build Quickintosh. Join us by testing a fix, translating a menu or sharing an idea.
+**9 participants** · Thank you to everyone who helps build Quickintosh. Join us by testing a fix, translating a menu or sharing an idea.
 
 <p>
   <a href="../../CONTRIBUTING.md"><kbd>&ensp;<strong>Contribution&nbsp;guide</strong>&ensp;</kbd></a>
@@ -108,6 +108,7 @@ curl -fsSL https://quickintosh.github.io/install.sh | bash -s -- --uninstall
   <a href="https://github.com/7291"><kbd><img src="avatars/50723167.png" width="48" height="48" align="absmiddle" alt="Avatar">&nbsp;<strong>@7291</strong>&ensp;</kbd></a>
   <a href="https://github.com/cazzubat"><kbd><img src="avatars/66221633.png" width="48" height="48" align="absmiddle" alt="Avatar">&nbsp;<strong>@cazzubat</strong>&ensp;</kbd></a>
   <a href="https://github.com/claude"><kbd><img src="avatars/81847.png" width="48" height="48" align="absmiddle" alt="Avatar">&nbsp;<strong>@claude</strong>&ensp;</kbd></a>
+  <a href="https://github.com/GabrielCRadu"><kbd><img src="avatars/100233959.png" width="48" height="48" align="absmiddle" alt="Avatar">&nbsp;<strong>@GabrielCRadu</strong>&ensp;</kbd></a>
   <a href="https://github.com/shreyasspoojary531-ux"><kbd><img src="avatars/225688314.png" width="48" height="48" align="absmiddle" alt="Avatar">&nbsp;<strong>@shreyasspoojary531-ux</strong>&ensp;</kbd></a>
   <a href="https://github.com/Zaydearis"><kbd><img src="avatars/306475501.png" width="48" height="48" align="absmiddle" alt="Avatar">&nbsp;<strong>@Zaydearis</strong>&ensp;</kbd></a>
 </p>
@@ -117,6 +118,7 @@ curl -fsSL https://quickintosh.github.io/install.sh | bash -s -- --uninstall
 <p>
   <a href="https://github.com/ohtrava"><kbd><img src="avatars/49361875.png" width="48" height="48" align="absmiddle" alt="Avatar">&nbsp;<strong>@ohtrava</strong>&ensp;</kbd></a>
   <a href="https://github.com/qpanx"><kbd><img src="avatars/98268557.png" width="48" height="48" align="absmiddle" alt="Avatar">&nbsp;<strong>@qpanx</strong>&ensp;</kbd></a>
+  <a href="https://github.com/Votreaux"><kbd><img src="avatars/105022539.png" width="48" height="48" align="absmiddle" alt="Avatar">&nbsp;<strong>@Votreaux</strong>&ensp;</kbd></a>
 </p>
 
 <!-- CONTRIBUTORS:END -->

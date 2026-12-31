@@ -49,6 +49,7 @@ end
 io.popen=function()return {read=function()return caps end,close=function()end}end
 local originalDofile=dofile
 dofile=function(path)
+ if path:match("keyboard%-layout.lua$") then return function() return {layout="us",variant="",options=""} end end
  if path:match('macos%-shortcuts.lua$')then return originalDofile(root..'/modules/hyprland-lua/macos-shortcuts.lua')end
  if path:match('/quickintosh/local%.lua$')then return originalDofile(arg[4])end
  if path:match('macos%-windows.lua$')then return {install=function()end}end
@@ -73,6 +74,8 @@ end
 local function key(chord)
  for _,b in ipairs(binds)do if signature(b.key)==signature(chord) and not b.release then return b end end
 end
+assert(key("SUPER + SHIFT + B").action == key("SUPER + SHIFT + backslash").action)
+assert(key("CTRL + SHIFT + SUPER + D").description == "Toggle dock")
 -- The switcher window may not hold the keyboard yet when a quick tap ends.
 local function releases(mod,symbol,needed)
  for _,chord in ipairs({mod..' + '..symbol..'_L',mod..' + '..symbol..'_R',mod..' + SHIFT + '..symbol..'_L',mod..' + SHIFT + '..symbol..'_R'})do

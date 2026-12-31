@@ -358,7 +358,7 @@ else
 end
 shellBind(m .. " + C", "control-center", { description = "Control center" })
 shellBind(m .. " + B", "bar-toggle", { description = "Toggle bar" })
-shellBind(m .. " + SHIFT + B", "dock-toggle", { description = "Toggle dock" })
+shellBind("CTRL + SHIFT + SUPER + D", "dock-toggle", { description = "Toggle dock" })
 shellBind(m .. " + I", "settings", { description = "Open shell settings" })
 shellBind(m .. " + Escape", "session", { description = "Session menu" })
 shellBind(m .. " + L", "lock", { description = "Lock screen" })
@@ -387,6 +387,7 @@ local function opacityToggle()
 end
 
 hl.bind(m .. " + SHIFT + backslash", opacityToggle, { description = "Toggle active window transparency" })
+hl.bind(m .. " + SHIFT + B", opacityToggle, { description = "Toggle app blur and transparency" })
 if shellActions["reload"] then
     hl.bind(m .. " + SHIFT + F5", hl.dsp.global("quickintosh:reload"), { description = "Reload active shell" })
 else

@@ -63,12 +63,12 @@ WidgetBase {
     property int selectedSeconds: 0
 
     readonly property var presets: [
-        { label: "1 min",  mins: 1 },
-        { label: "2 min",  mins: 2 },
-        { label: "3 min",  mins: 3 },
-        { label: "5 min",  mins: 5 },
-        { label: "10 min", mins: 10 },
-        { label: "15 min", mins: 15 }
+        { label: I18n.tr("%1 min").arg(1),  mins: 1 },
+        { label: I18n.tr("%1 min").arg(2),  mins: 2 },
+        { label: I18n.tr("%1 min").arg(3),  mins: 3 },
+        { label: I18n.tr("%1 min").arg(5),  mins: 5 },
+        { label: I18n.tr("%1 min").arg(10), mins: 10 },
+        { label: I18n.tr("%1 min").arg(15), mins: 15 }
     ]
 
     readonly property bool isWide: host.width >= host.height * 1.65
@@ -268,11 +268,12 @@ WidgetBase {
 
             Row {
                 anchors.centerIn: parent
-                spacing: host.minSide * 0.12
+                anchors.horizontalCenterOffset: -secPicker.labelRoom / 2
+                spacing: Math.max(host.minSide * 0.12, minPicker.labelRoom + 2)
 
                 LgCylinderPicker {
                     id: minPicker
-                    count: 100; label: "min"
+                    count: 100; label: I18n.tr("min")
                     fontFamily: host.fontName; labelFontFamily: host.fontName
                     textColor: host.fgColor; separatorColor: host.fgColor
                     fontWeight: host.hasUserFont ? Font.Medium : Font.Normal
@@ -285,7 +286,7 @@ WidgetBase {
 
                 LgCylinderPicker {
                     id: secPicker
-                    count: 60; label: "sec"
+                    count: 60; label: I18n.tr("sec")
                     fontFamily: host.fontName; labelFontFamily: host.fontName
                     textColor: host.fgColor; separatorColor: host.fgColor
                     fontWeight: host.hasUserFont ? Font.Medium : Font.Normal

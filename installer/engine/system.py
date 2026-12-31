@@ -334,6 +334,14 @@ class System:
             return ['gtk-update-icon-cache', '-q', '-t', '-f', os.path.dirname(path)]
         return None
 
+    def rebuild_mime(self, files):
+        """Fedora's hook compares whole seconds (update-mime-database -n): with packages removed one by one, a file
+        type whose package goes in the second of the last rebuild stays in the index. Rebuild it once, in full."""
+        if (any(path.startswith('/usr/share/mime/packages/') for path in files)
+                and (self.root/'usr/share/mime/mime.cache').exists()
+                and (self.root/'usr/bin/update-mime-database').exists()):
+            self.run(GENERATED['/usr/share/mime/mime.cache'], check=False, stdout=self.log, stderr=self.log)
+
     def generated_leftovers(self, entry):
         """Indexes that appeared with the install: rebuilt by their tool if it stays, else deleted."""
         if 'generated_before' not in entry:
@@ -829,6 +837,7 @@ class System:
                 self.stop_units(files)
                 self.leftovers(entry, removed, declared)
                 self.generated_leftovers(entry)
+                self.rebuild_mime(files)
                 self.selinux_leftovers(entry)
                 if removed:
                     self.rebuild_hwdb()

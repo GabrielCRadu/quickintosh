@@ -73,6 +73,33 @@ class Install(unittest.TestCase):
   self.assertTrue((old/'graphics').is_symlink())
   self.assertTrue(source.is_symlink())
 
+ def test_session_finds_nix_after_the_login_path(self):
+  # A display manager does not read /etc/profile.d, so its PATH can lack Nix (issue #39).
+  nix='/nix/var/nix/profiles/default/bin'
+  for path,expected in [('/usr/bin:/bin','/usr/bin:/bin:'+nix),(nix+':/usr/bin',nix+':/usr/bin')]:
+   with patch.dict(os.environ,PATH=path):
+    self.assertTrue(launcher.environment(self.bundle)['PATH'].endswith('/runtime/bin:'+expected))
+ def test_reinstall_after_the_session_wrote_the_finder_service(self):
+  # The desktop profile owns this file while the session runs (issue #39).
+  service=self.home/'.local/share/dbus-1/services/org.gnome.Nautilus.service'
+  service.parent.mkdir(parents=True);service.write_text('original')
+  a=mod.Activation(self.home);a.activate(self.bundle)
+  self.assertEqual(service.read_text(),'original')
+  service.write_text('session');mod.Activation(self.home).activate(self.bundle)
+  self.assertEqual(service.read_text(),'session')
+ def test_finder_service_of_an_older_install_is_given_back(self):
+  service=self.home/'.local/share/dbus-1/services/org.gnome.Nautilus.service'
+  service.parent.mkdir(parents=True);service.write_text('original')
+  a=mod.Activation(self.home);a.put(service,'older install')
+  # Written by the running session: left alone, and still known to the installer.
+  service.write_text('session');a=mod.Activation(self.home);a.activate(self.bundle)
+  self.assertEqual(service.read_text(),'session');self.assertIn(str(service),a.data['files'])
+  service.write_text('older install');a=mod.Activation(self.home)
+  with self.assertRaises(ValueError):
+   a.activate(self.bundle,finalize=lambda:(_ for _ in ()).throw(ValueError()))
+  self.assertEqual(service.read_text(),'older install');self.assertIn(str(service),a.data['files'])
+  a.activate(self.bundle)
+  self.assertEqual(service.read_text(),'original');self.assertNotIn(str(service),a.data['files'])
  def test_missing_user_manager_recovered_before_desktop(self):
   env={'XDG_RUNTIME_DIR':str(self.base),'DBUS_SESSION_BUS_ADDRESS':'unix:path=/dead'}
   def status(n):return subprocess.CompletedProcess([],n)

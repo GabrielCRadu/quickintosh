@@ -135,6 +135,7 @@ EditorGroup{title:I18n.tr('Liquid Glass');visible:root.entry.type.startsWith('lg
   TahoeCombo{model:[I18n.tr('Dual Kawase'),I18n.tr('Gaussian')];currentIndex:(root.entry.lgBlurAlgorithm ?? 0)===1 ? 1:0;onActivated:i=>WidgetState.configure(WidgetState.editingZone,WidgetState.editingId,{lgBlurAlgorithm:i})}
  }
  ConfigSwitch{text:I18n.tr('Realtime refraction');checked:!!root.entry.lgRealtimeRefraction;onToggled:v=>WidgetState.configure(WidgetState.editingZone,WidgetState.editingId,{lgRealtimeRefraction:v})}
+ ConfigSwitch{visible:root.entry.type.startsWith('lg_clock_') || root.entry.type.startsWith('lg_city_');text:I18n.tr('Smooth second hand');checked:!!root.entry.lgSmoothSeconds;onToggled:v=>WidgetState.configure(WidgetState.editingZone,WidgetState.editingId,{lgSmoothSeconds:v})}
  ConfigSwitch{visible:['lg_clock_analog','lg_clock_analog_2','lg_city_1','lg_city_2','lg_city_3'].includes(root.entry.type);text:I18n.tr('Opaque solid background');checked:root.entry.lgOpaqueBackground!==false;onToggled:v=>WidgetState.configure(WidgetState.editingZone,WidgetState.editingId,{lgOpaqueBackground:v})}
 }
 EditorGroup{title:I18n.tr('Calendar options');visible:root.entry.type==='lg_calendar' && win.editorPage==='appearance'
@@ -144,7 +145,7 @@ EditorGroup{title:I18n.tr('Calendar options');visible:root.entry.type==='lg_cale
  }
  RowLayout{Layout.fillWidth:true;Layout.minimumHeight:40
   Text{text:I18n.tr('Event lookahead');color:Theme.textPrimary;Layout.fillWidth:true}
-  TahoeCombo{model:['7 days','14 days','30 days','60 days'];currentIndex:Math.max(0,Math.min(3,root.entry.lgEventLookaheadDays ?? 2));onActivated:i=>WidgetState.configure(WidgetState.editingZone,WidgetState.editingId,{lgEventLookaheadDays:i})}
+  TahoeCombo{model:[7,14,30,60].map(n=>I18n.tr('%1 days').arg(n));currentIndex:Math.max(0,Math.min(3,root.entry.lgEventLookaheadDays ?? 2));onActivated:i=>WidgetState.configure(WidgetState.editingZone,WidgetState.editingId,{lgEventLookaheadDays:i})}
  }
  ConfigSwitch{text:I18n.tr('Auto font size');checked:root.entry.lgAutoFontSize!==false;onToggled:v=>WidgetState.configure(WidgetState.editingZone,WidgetState.editingId,{lgAutoFontSize:v})}
  ConfigSlider{visible:root.entry.lgAutoFontSize===false;text:I18n.tr('Calendar font size');from:9;to:24;decimals:0;valueSuffix:' px';value:root.entry.lgGridFontSize ?? 13;onMoved:v=>WidgetState.configure(WidgetState.editingZone,WidgetState.editingId,{lgGridFontSize:Math.round(v)})}

@@ -16,6 +16,7 @@ import qs.services
 import qs.ui.widgets.types as Widgets
 
 ShellRoot {
+    id: shell
     PanelWindow {
         id: window
         implicitWidth: 750
@@ -24,6 +25,11 @@ ShellRoot {
         Widgets.BatteryWidget { id: bars; size: "m"; width: 338; height: 158; y: 350 }
         Widgets.VolumeWidget { id: volume; size: "m"; width: 338; height: 158; x: 350 }
         Widgets.FocusWidget { id: timer; size: "m"; width: 338; height: 158; x: 350; y: 170 }
+    }
+    function rings(item) {
+        let found = item.lineWidth !== undefined && item.percent !== undefined && item.visible ? [item] : []
+        for (const child of item.children) found = found.concat(rings(child))
+        return found
     }
     Timer {
         interval: 500
@@ -52,6 +58,11 @@ ShellRoot {
             volume.toggleMute()
             volume.setLevel(0.5)
             if (audio.muted || audio.volume !== 0) return Qt.exit(6)
+            // New rings start empty, which flickers. The same ones must follow the readings.
+            const rings = shell.rings(battery)
+            state.cpuPercent = 37
+            const later = shell.rings(battery)
+            if (rings.length !== 4 || later.some((ring, i) => ring !== rings[i]) || rings[1].percent !== 37) return Qt.exit(11)
             battery.size = "s"
             if (state.watchers !== 2 || state.topMemoryWatchers !== 0) return Qt.exit(7)
             battery.size = "l"

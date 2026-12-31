@@ -47,7 +47,6 @@ class WindowedZoom(unittest.TestCase):
             for app, title, inset in [('org.quickintosh.Settings', 'Settings', True),
                                       ('org.quickintosh.Calculator', 'Quickintosh Calculator', True),
                                       ('org.quickintosh.ActivityMonitor', 'Activity Monitor', True),
-                                      ('org.quickintosh.Installer', 'Installer', True),
                                       ('io.github.kolunmi.Bazaar', 'App Store', True),
                                       ('io.github.kolunmi.Bazaar', 'Bazaar', False),
                                       ('org.quickintosh.QuickLook', 'Preview', False),
