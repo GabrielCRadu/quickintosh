@@ -1,5 +1,6 @@
-# The wallpaper engine, compiled from its own recipe with one addition: frames
-# are copied for the shell only while glass asks for them (frame-demand.patch).
+# The wallpaper engine, compiled from its own recipe with two changes: frames
+# are copied for the shell only while glass asks for them (frame-demand.patch), and
+# without running every pixel through the resizer (capture-copy.patch).
 # CI builds and caches it. Laptops only download it (see engine/prepare.py).
 # scripts/update-wallpaper-engine.py keeps pin.json current.
 { pkgs }:
@@ -19,5 +20,5 @@ in (pkgs.callPackage "${src}/nix/package.nix" {
   withEditor = false;
 }).overrideAttrs (old: {
   pname = "quickintosh-wallpaper-engine-core";
-  patches = (old.patches or [ ]) ++ [ ./frame-demand.patch ];
+  patches = (old.patches or [ ]) ++ [ ./frame-demand.patch ./capture-copy.patch ];
 })

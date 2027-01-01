@@ -85,6 +85,18 @@ class Demand(unittest.TestCase):
         time.sleep(seconds)
         return (self.count()-before)/(time.monotonic()-start)
 
+    @staticmethod
+    def copying(engine):
+        """CPU seconds of threads that have ended: each picture is finished in a thread of its own."""
+        def ticks(path):
+            try:
+                fields = Path(path).read_text().rsplit(')',1)[1].split()
+            except (FileNotFoundError,ProcessLookupError): # It ended meanwhile.
+                return 0
+            return int(fields[11])+int(fields[12])
+        alive = sum(ticks(task/'stat') for task in Path(f'/proc/{engine.pid}/task').iterdir())
+        return (ticks(f'/proc/{engine.pid}/stat')-alive)/os.sysconf('SC_CLK_TCK')
+
     def test_frames_follow_demand(self):
         work = self.root/'work'
         self.mailbox = work/'glass.lwfm'
@@ -109,6 +121,13 @@ class Demand(unittest.TestCase):
             print(f'first picture after {1000*(time.monotonic()-start):.0f} ms')
             with self.subTest('glass: every frame'):
                 self.assertGreaterEqual(self.rate(4),15)
+            # The resizer took 10 to 25 ns per pixel, a plain copy takes about 1.
+            pictures, used = self.count(), self.copying(engine)
+            time.sleep(8)
+            cost = 1e9*(self.copying(engine)-used)/(self.count()-pictures)/(WIDTH*HEIGHT)
+            print(f'finishing a picture: {cost:.1f} ns per pixel')
+            with self.subTest('glass: a picture of the same size is copied, not resized'):
+                self.assertLess(cost,5)
         time.sleep(.2)
         with self.subTest('glass closed: idle again'):
             self.assertLessEqual(self.rate(5),1.3)

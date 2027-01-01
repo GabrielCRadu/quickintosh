@@ -1,0 +1,156 @@
+diff --git c/src/WallpaperEngine/Application/WallpaperApplicationScreenshot.cpp i/src/WallpaperEngine/Application/WallpaperApplicationScreenshot.cpp
+index 4196179..13ac63e 100644
+--- c/src/WallpaperEngine/Application/WallpaperApplicationScreenshot.cpp
++++ i/src/WallpaperEngine/Application/WallpaperApplicationScreenshot.cpp
+@@ -108,6 +108,33 @@ int firstSample (const double center, const int readSize, const int samples) {
+     return static_cast<int> (std::floor (center * readSize - samples * 0.5 + 0.5));
+ }
+ 
++// does this capture fill the picture pixel by pixel, at its own size?
++bool fillsPicture (const ViewportCapture& capture, const int width, const int height) {
++    if (capture.xoffset != 0 || capture.yoffset != 0 || capture.vpWidth != width || capture.vpHeight != height
++	|| capture.readWidth != width || capture.readHeight != height) {
++	return false;
++    }
++
++    const auto same = [&capture] (const int size, const float start, const float end) {
++	if (std::lround (std::abs (end - start)) != 1) {
++	    return false;
++	}
++
++	for (int i = 0; i < size; i++) {
++	    const double center = sampleCenter (i, size, start, end);
++
++	    if (WallpaperEngine::Render::showsBorder (center, capture.wrap)
++		|| WallpaperEngine::Render::wrappedTexel (firstSample (center, size, 1), size, capture.wrap) != i) {
++		return false;
++	    }
++	}
++
++	return true;
++    };
++
++    return same (width, capture.ustart, capture.uend) && same (height, capture.vstart, capture.vend);
++}
++
+ void blitCapture (
+     const ViewportCapture& capture, uint8_t* bitmap, const int width, const int height, const bool vflip
+ ) {
+@@ -143,6 +170,53 @@ void blitCapture (
+ 	return WallpaperEngine::Render::wrappedTexel (index, size, capture.wrap);
+     };
+ 
++    // One sample per pixel needs no averaging. At the picture's own size, the usual case, whole rows are copied.
++    if (samplesX == 1 && samplesY == 1) {
++	const int first = std::max (0, -capture.xoffset);
++	const int last = std::min (capture.vpWidth, width - capture.xoffset);
++	bool sameColumns = true;
++
++	for (int x = first; x < last; x++) {
++	    auto& column = originsX[static_cast<size_t> (x)];
++
++	    column = source (column, capture.readWidth);
++	    sameColumns = sameColumns && !borderX[static_cast<size_t> (x)] && column == x;
++	}
++
++	for (int y = 0; y < capture.vpHeight && first < last; y++) {
++	    const int yfinal = capture.yoffset + (vflip ? y : (capture.vpHeight - y - 1));
++
++	    if (yfinal < 0 || yfinal >= height) {
++		continue;
++	    }
++
++	    const bool border = borderY[static_cast<size_t> (y)];
++	    const uint8_t* row = capture.buffer
++		+ static_cast<size_t> (source (originsY[static_cast<size_t> (y)], capture.readHeight))
++		    * static_cast<size_t> (capture.readWidth) * 3;
++	    uint8_t* out = bitmap
++		+ (static_cast<size_t> (yfinal) * static_cast<size_t> (width)
++		   + static_cast<size_t> (first + capture.xoffset))
++		    * 3;
++
++	    if (sameColumns && !border) {
++		std::copy_n (row + first * 3, static_cast<size_t> (last - first) * 3, out);
++		continue;
++	    }
++
++	    for (int x = first; x < last; x++, out += 3) {
++		const bool outside = border || borderX[static_cast<size_t> (x)];
++
++		std::copy_n (
++		    outside ? capture.border.data () : row + originsX[static_cast<size_t> (x)] * 3, 3, out
++		);
++	    }
++	}
++
++	delete[] capture.buffer;
++	return;
++    }
++
+     for (int y = 0; y < capture.vpHeight; y++) {
+ 	for (int x = 0; x < capture.vpWidth; x++) {
+ 	    const int xfinal = x + capture.xoffset;
+@@ -349,6 +423,12 @@ void WallpaperApplication::takeScreenshot (const std::filesystem::path& filename
+ 
+     const auto mailbox = this->m_frameMailbox;
+     const auto encode = [captures, width, height, vflip, extStr, filename, mailbox] () {
++	if (mailbox != nullptr && captures.size () == 1 && fillsPicture (captures.front (), width, height)) {
++	    mailbox->publishRgb (captures.front ().buffer, width, height, !vflip);
++	    delete[] captures.front ().buffer;
++	    return;
++	}
++
+ 	auto* bitmap = new uint8_t[width * height * 3] { 0 };
+ 
+ 	for (const auto& capture : captures) {
+diff --git c/src/WallpaperEngine/Render/FrameMailbox.cpp i/src/WallpaperEngine/Render/FrameMailbox.cpp
+index 9d96d76..4d03cfb 100644
+--- c/src/WallpaperEngine/Render/FrameMailbox.cpp
++++ i/src/WallpaperEngine/Render/FrameMailbox.cpp
+@@ -98,7 +98,7 @@ bool FrameMailboxWriter::open (int width, int height) {
+     return true;
+ }
+ 
+-bool FrameMailboxWriter::publishRgb (const uint8_t* rgb, int width, int height) {
++bool FrameMailboxWriter::publishRgb (const uint8_t* rgb, int width, int height, bool bottomUp) {
+     if (width <= 0 || height <= 0) {
+ 	return false;
+     }
+@@ -116,13 +116,18 @@ bool FrameMailboxWriter::publishRgb (const uint8_t* rgb, int width, int height)
+     const uint64_t next = header->frame.load (std::memory_order_relaxed) + 1;
+     auto* out
+ 	= static_cast<uint8_t*> (m_map) + HEADER_SIZE + (next % SLOTS) * slotSize (header->stride, header->height);
+-    const size_t pixels = static_cast<size_t> (width) * static_cast<size_t> (height);
++    const size_t columns = static_cast<size_t> (width);
++    const size_t rows = static_cast<size_t> (height);
+ 
+-    for (size_t i = 0; i < pixels; i++) {
+-	out[i * 4 + 0] = rgb[i * 3 + 2];
+-	out[i * 4 + 1] = rgb[i * 3 + 1];
+-	out[i * 4 + 2] = rgb[i * 3 + 0];
+-	out[i * 4 + 3] = 0xff;
++    for (size_t y = 0; y < rows; y++, out += header->stride) {
++	const uint8_t* row = rgb + (bottomUp ? rows - y - 1 : y) * columns * 3;
++
++	for (size_t i = 0; i < columns; i++) {
++	    out[i * 4 + 0] = row[i * 3 + 2];
++	    out[i * 4 + 1] = row[i * 3 + 1];
++	    out[i * 4 + 2] = row[i * 3 + 0];
++	    out[i * 4 + 3] = 0xff;
++	}
+     }
+ 
+     header->frame.store (next, std::memory_order_release);
+diff --git c/src/WallpaperEngine/Render/FrameMailbox.h i/src/WallpaperEngine/Render/FrameMailbox.h
+index 29c5032..8b87e97 100644
+--- c/src/WallpaperEngine/Render/FrameMailbox.h
++++ i/src/WallpaperEngine/Render/FrameMailbox.h
+@@ -26,7 +26,7 @@ public:
+     FrameMailboxWriter (const FrameMailboxWriter&) = delete;
+     FrameMailboxWriter& operator= (const FrameMailboxWriter&) = delete;
+ 
+-    bool publishRgb (const uint8_t* rgb, int width, int height);
++    bool publishRgb (const uint8_t* rgb, int width, int height, bool bottomUp = false);
+ 
+ private:
+     void close ();

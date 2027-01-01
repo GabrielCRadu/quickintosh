@@ -23,7 +23,7 @@ python3 -m unittest discover -s tests -p 'test_wallpaper*.py'
 node --test tests/workshop.test.cjs
 ```
 
-O motor é o [linux-wallpaperengine-kde](https://github.com/WallpaperEngineLover/linux-wallpaperengine-kde), compilado da sua própria receita Nix com um acréscimo: `packages/wallpaper-engine/frame-demand.patch`. O motor original copia todos os quadros para o vidro do shell. Com o patch, ele só copia enquanto alguém segura um `flock` compartilhado no arquivo `demand` da saída. Sem interessados, publica um quadro por segundo e o último antes de uma pausa. O bloqueio some com o processo, então uma falha do shell não deixa cópias ativas.
+O motor é o [linux-wallpaperengine-kde](https://github.com/WallpaperEngineLover/linux-wallpaperengine-kde), compilado da sua própria receita Nix com dois patches: `packages/wallpaper-engine/capture-copy.patch`, que copia a imagem sem redimensionar cada pixel quando o tamanho é o mesmo, e `packages/wallpaper-engine/frame-demand.patch`. O motor original copia todos os quadros para o vidro do shell. Com este último, ele só copia enquanto alguém segura um `flock` compartilhado no arquivo `demand` da saída. Sem interessados, publica um quadro por segundo e o último antes de uma pausa. O bloqueio some com o processo, então uma falha do shell não deixa cópias ativas.
 
 O computador do usuário nunca compila o motor. O CI compila e publica `.#wallpaper-engine-core` no Cachix, e `prepare.py` apenas o baixa. Se o cache não responder, o motor já instalado continua em uso ou a versão pronta do projeto original é baixada. Ela mostra o mesmo resultado, mas copia todos os quadros. Uma versão nova chega em segundo plano e vale na próxima inicialização do shell.
 

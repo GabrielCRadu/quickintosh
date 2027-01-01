@@ -2,7 +2,7 @@
 """Move the wallpaper engine to its newest release. CI runs this every day.
 
 Only pin.json changes. The engine's own recipe carries every other checksum, and
-frame-demand.patch is applied by the build, which fails if it no longer fits.
+The patches are applied by the build, which fails if they no longer fit.
 """
 import argparse
 import json
