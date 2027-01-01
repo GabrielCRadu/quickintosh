@@ -34,7 +34,7 @@ function desktopOf({width, height, iconSize, iconSpacing, snap}) {
             return Grid.planDrop(grid, cells, name, x, y, group.includes(name) ? group : [name], snap)
         },
         merged:overrides => Grid.positions(cells, overrides),
-        imported:(names, point) => Grid.positions(cells, Grid.planArrivals(grid, cells, names, point))
+        imported:(names, point) => Grid.positions(cells, Grid.planArrivals(grid, cells, names, point, snap))
     }
 }
 
@@ -112,5 +112,14 @@ test('no name takes an icon off the desktop', () => {
             assert.deepEqual(saved.map(entry => entry.name).sort(), [...special].sort())
             for (const {name, col, row} of saved) assert.ok(Number.isFinite(col) && Number.isFinite(row), name)
         }
+    }
+})
+
+test('incoming shortcut follows the pointer with wide cell spacing', () => {
+    const grid = {cols:3, rows:6, width:400, pad:8, iconW:96, iconH:108, stepX:144, stepY:135}
+    for (const snap of [true, false]) {
+        const cell = Grid.planArrivals(grid, {}, ['Site.url'], {x:210,y:320}, snap)['Site.url']
+        assert.equal(Grid.cellX(grid, cell.col) + 48, snap ? 200 : 210)
+        assert.equal(Grid.cellY(grid, cell.row) + 54, snap ? 332 : 320)
     }
 })

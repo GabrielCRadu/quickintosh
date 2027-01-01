@@ -1,4 +1,5 @@
 import QtQuick
+import "DesktopDrop.js" as DesktopDrop
 import qs.services
 import "DesktopGrid.js" as Grid
 
@@ -13,7 +14,7 @@ Item {
     Connections{target:DesktopFiles;function onDesktopFocusedChanged(){if(DesktopFiles.desktopFocused)stage.forceActiveFocus()}}
     property var pendingFileDrops:({})
     function placeImported(paths,point) {
-        stage.commitCells(Grid.planArrivals(stage.grid(),stage.iconCells,paths.map(path=>DesktopFiles.nameOfPath(path)),point))
+        stage.commitCells(Grid.planArrivals(stage.grid(),stage.iconCells,paths.map(path=>DesktopFiles.nameOfPath(path)),point,WidgetState.snapDesktopIcons))
         if(paths.length)DesktopFiles.selectMany(paths)
     }
     Connections {
@@ -330,23 +331,38 @@ Item {
 
     DropArea {
         anchors.fill: parent
-        keys: ["text/uri-list"]
-
-        onEntered: function(drag) {
-            drag.accepted = drag.hasUrls
+        keys: ["text/uri-list","text/plain*","text/x-moz-url*","application/x-quickintosh-app"]
+        onEntered: drag => {
+            drag.accepted = WidgetState.showDesktopIcons
+            if (drag.accepted && !drag.formats.includes("application/x-quickintosh-desktop"))
+                drag.action = drag.supportedActions & Qt.CopyAction ? Qt.CopyAction : Qt.LinkAction
         }
-        onDropped: function(drop) {
-            if(!drop.hasUrls)return
-            const operation=DesktopFiles.dropOperation(drop)
-            if(!operation){drop.accepted=false;return}
-            if(drop.formats.indexOf("application/x-quickintosh-desktop")!==-1 && operation==='move' && DesktopFiles.selection.length){
+        onDropped: drop => {
+            drop.accepted = false
+            if (!WidgetState.showDesktopIcons) return
+            const internal = drop.formats.includes("application/x-quickintosh-desktop")
+            const trash = drop.hasUrls && drop.urls.every(url=>String(url).startsWith("trash://"))
+            const operation = internal || trash ? DesktopFiles.dropOperation(drop) : "link"
+            if (!operation) return
+            if (internal && operation === "move" && DesktopFiles.selection.length) {
                 stage.dropIcon(DesktopFiles.nameOfPath(DesktopFiles.selection[0]),drop.x,drop.y)
-                drop.accept(Qt.MoveAction);return
+                drop.accept(Qt.MoveAction)
+                return
             }
-            const token=DesktopFiles.importUrls(drop.urls,operation)
+            let action = operation === "move" ? Qt.MoveAction : operation === "link" ? Qt.LinkAction : Qt.CopyAction
+            let token
+            if (internal || trash) token = DesktopFiles.importUrls(drop.urls,operation)
+            else {
+                const item = DesktopDrop.parse(drop)
+                if (!item) return
+                if (!(drop.supportedActions & action)) action = Qt.CopyAction
+                if (!(drop.supportedActions & action)) return
+                token = DesktopFiles.importShortcut(item)
+                if (!token) return
+            }
             const next=Object.assign({},stage.pendingFileDrops);next[token]={x:drop.x,y:drop.y}
             stage.pendingFileDrops=next
-            drop.accept(operation==="move" ? Qt.MoveAction:operation==="link" ? Qt.LinkAction:Qt.CopyAction)
+            drop.accept(action)
         }
     }
 }

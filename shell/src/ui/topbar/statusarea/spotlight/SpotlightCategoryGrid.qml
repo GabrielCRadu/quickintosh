@@ -3,6 +3,7 @@ import QtQuick.Controls.impl as Impl
 import qs.services as RenderPolicy
 import QtQuick.Effects
 import QtQuick
+import qs.file_drag
 import QtQuick.Layouts
 import Quickshell
 import qs.services
@@ -25,6 +26,7 @@ Item {
         const row = rowModel.findIndex(r => r.items.includes(filteredItems[index]))
         if (row >= 0) scrollArea.positionViewAtIndex(row,ListView.Contain)
     }
+    signal shortcutStarted()
     signal itemClicked(var data)
 
     function scrollCategoryWheel(event){categoryStrip.scrollCategories(event)}
@@ -225,7 +227,19 @@ Item {
                                         hoverEnabled: true
                                         cursorShape:  Qt.PointingHandCursor
                                         acceptedButtons: Qt.LeftButton | Qt.RightButton
+                                        property point origin
+                                        property bool pulled: false
+                                        onPressed: event => { origin = Qt.point(event.x,event.y); pulled = false }
+                                        onPositionChanged: event => {
+                                            if (pulled || pressedButtons !== Qt.LeftButton || Math.hypot(event.x-origin.x,event.y-origin.y)<10) return
+                                            const data = tile.modelData
+                                            if (FileDragState.shortcut(typeof data.execute === "function" ? data.id : "",data.path,ico.source)) {
+                                                pulled = true
+                                                root.shortcutStarted()
+                                            }
+                                        }
                                         onClicked: event => {
+                                            if (pulled) return
                                             if (event.button === Qt.RightButton) root.browser?.context(this,event.x,event.y,tile.modelData)
                                             else root.activate(tile.modelData)
                                         }

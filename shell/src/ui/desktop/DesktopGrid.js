@@ -125,18 +125,22 @@ function planSnapped(grid, cells, name, target, group) {
 }
 
 // Free cells for new files, as near as possible to the point where they were dropped.
-function planArrivals(grid, cells, names, point) {
+function planArrivals(grid, cells, names, point, snap = true) {
     const arriving = Object.create(null)
     for (const name of names) arriving[name] = true
     const taken = Object.create(null)
     for (const other in cells) {
         if (!arriving[other]) taken[keyOf(cells[other])] = true
     }
-    const col = within(Math.round((grid.width - grid.pad - point.x) / grid.iconW - .5), grid.cols)
-    const row = within(Math.round((point.y - grid.pad - grid.iconH / 2) / grid.iconH), grid.rows)
+    const {col, row} = cellAt(grid, point.x, point.y)
     const overrides = Object.create(null)
+    // Keep a group together while preserving the pointer offset in free mode.
+    const dx = snap ? 0 : (cellX(grid, col) + grid.iconW / 2 - point.x) / grid.stepX
+    const dy = snap ? 0 : (point.y - cellY(grid, row) - grid.iconH / 2) / grid.stepY
     for (const name of names) {
-        overrides[name] = nearest(grid, taken, col, row)
+        const cell = nearest(grid, taken, col, row)
+        taken[keyOf(cell)] = true
+        overrides[name] = {col: within(cell.col + dx, grid.cols), row: within(cell.row + dy, grid.rows)}
         taken[keyOf(overrides[name])] = true
     }
     return overrides

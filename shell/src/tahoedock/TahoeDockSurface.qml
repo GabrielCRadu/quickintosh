@@ -4,6 +4,7 @@ import qs.services as PadServices
 import qs.services as RenderPolicy
 import qs.components
 import QtQuick
+import qs.file_drag
 import "DockPolicy.js" as Policy
 import "AppIdentity.js" as AppIdentity
 import QtQuick.Layouts
@@ -116,7 +117,16 @@ Scope {
    dragOrder=entries.filter(e=>e.dockApp).map(e=>e.key)
    dragOriginIndex=entry.dockApp ? dragOrder.indexOf(entry.key) : -1
   }
-  if(dragOriginIndex<0 || outside>actualSize)return
+  if(outside>actualSize){
+   const app=entry.kind==='app' ? DesktopEntries.heuristicLookup(entry.key) || DesktopEntries.heuristicLookup(entry.cmd || "") : null
+   if(FileDragState.shortcut(app?.id,entry.path,entry.icon)){
+    tile.suppressClick=true
+    tile.dragging=false
+    finishDrag(tile,-1)
+   }
+   return
+  }
+  if(dragOriginIndex<0)return
   const step=(vertical ? tile.height : tile.width)+tiles.spacing
   const target=Math.max(0,Math.min(dragOrder.length-1,dragOriginIndex+Math.round(delta/step)))
   if(appOrder[target]===entry.key && appOrder.length===dragOrder.length)return

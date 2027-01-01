@@ -3,6 +3,7 @@ import QtQuick.Controls.impl as Impl
 import qs.services as RenderPolicy
 import qs.components
 import QtQuick
+import qs.file_drag
 import QtQuick.VectorImage
 import QtQuick.Effects
 import Quickshell
@@ -20,6 +21,7 @@ ListView {
     property bool                 showWhenEmpty: false
     property bool                 sectioned: false
 
+    signal shortcutStarted()
     signal itemClicked(var data)
     signal hoveredIdx(int idx)
     signal reindexRequested()
@@ -236,8 +238,20 @@ ListView {
             hoverEnabled: true
             cursorShape:  Qt.PointingHandCursor
             acceptedButtons: Qt.LeftButton | Qt.RightButton
-            onPositionChanged: root.hoveredIdx(row.index)
+            property point origin
+            property bool pulled: false
+            onPressed: event => { origin = Qt.point(event.x,event.y); pulled = false }
+            onPositionChanged: event => {
+                root.hoveredIdx(row.index)
+                if (pulled || pressedButtons !== Qt.LeftButton || Math.hypot(event.x-origin.x,event.y-origin.y)<10) return
+                const data = row.modelData
+                if (FileDragState.shortcut(row.isApp ? data.id : "",data.path,ico.source)) {
+                    pulled = true
+                    root.shortcutStarted()
+                }
+            }
             onClicked: event => {
+                if (pulled) return
                 if (event.button === Qt.RightButton) {
                     root.browser?.context(this,event.x,event.y,row.modelData)
                     return

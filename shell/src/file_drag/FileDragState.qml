@@ -19,6 +19,15 @@ Item {
     signal started(int ticket)
     signal finished(int ticket, int result)
 
+    function shortcut(appId, path, icon) {
+        const mime = {}
+        if (appId) mime["application/x-quickintosh-app"] = appId
+        else if (path && path.startsWith("/"))
+            mime["text/uri-list"] = "file://" + path.split("/").map(encodeURIComponent).join("/") + "\r\n"
+        else return 0
+        return begin(mime, Qt.CopyAction | Qt.LinkAction, Qt.CopyAction, icon || "",
+                     Qt.size(64,64), Qt.point(32,32), "shortcut")
+    }
     function begin(mime, supported, proposed, preview, size, point, kind) {
         if (busy) return 0
         // Never keep a delegate, its model, or a binding alive through the drag.

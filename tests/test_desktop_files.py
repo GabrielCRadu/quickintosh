@@ -1,3 +1,4 @@
+import os
 import importlib.util
 from pathlib import Path
 import tempfile
@@ -13,6 +14,30 @@ class DesktopOperationsTests(unittest.TestCase):
  def file(self,name='space # á.txt'):
   path=self.other/name;path.write_text('original');return path
  def perform(self,op,paths=(),**kw):return self.ops.perform(dict(operation=op,paths=list(map(str,paths)),destination=str(self.desktop),**kw))
+ def test_browser_shortcuts(self):
+  url='https://example.org/a?x=1&y=2#path'
+  first,second=map(Path,self.perform('web-shortcut',[url,url],name='../Example\nSite'))
+  self.assertEqual(first.parent,self.desktop);self.assertNotEqual(first,second)
+  self.assertEqual(m.shortcuts.read(first),{'url':url})
+  self.assertFalse(os.access(first,os.X_OK))
+  self.perform('undo');self.assertFalse(first.exists());self.assertFalse(second.exists())
+  self.perform('redo');self.assertEqual(m.shortcuts.read(second),{'url':url})
+ def test_shortcut_rejects_commands(self):
+  for value in ['file:///tmp/test','javascript:alert(1)','https://site/\nExec=bad','https://user@host','http://','https://a:bad/']:
+   with self.assertRaises(ValueError):self.perform('web-shortcut',[value])
+  self.assertFalse(list(self.desktop.iterdir()))
+  fake=self.desktop/'Test.url';fake.write_text('[InternetShortcut]\nURL=javascript:alert(1)')
+  with self.assertRaises(ValueError):m.shortcuts.read(fake)
+ def test_app_shortcut_after_rename(self):
+  app=Path(self.perform('app-shortcut',['org.example.Editor'],name='Editor')[0])
+  renamed=Path(self.perform('rename',[app],name='New name.qiapp')[0])
+  self.assertEqual(m.shortcuts.scan(self.desktop)[renamed.name],{'app':'org.example.Editor'})
+ def test_desktop_links_leave_originals_untouched(self):
+  src=self.file();folder=self.other/'folder';folder.mkdir()
+  links=list(map(Path,self.perform('transfer',[src.as_uri(),folder.as_uri()],mode='link')))
+  self.assertTrue(all(p.is_symlink() for p in links))
+  self.assertEqual([p.resolve() for p in links],[src,folder])
+  self.perform('trash',links);self.assertEqual(src.read_text(),'original');self.assertTrue(folder.is_dir())
  def test_copy_collision_and_undo_redo(self):
   src=self.file();(self.desktop/src.name).write_text('existing')
   target=Path(self.perform('transfer',[src])[0]);self.assertNotEqual(target.name,src.name)

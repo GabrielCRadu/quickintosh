@@ -1,4 +1,5 @@
 import QtQuick
+import qs.file_drag
 import Quickshell
 import Quickshell.Io
 import qs as PadUI
@@ -297,7 +298,30 @@ Item {
         flows = true
         still.stop()
     }
+    Timer {
+        id: toDesktop
+        interval: 400
+        onTriggered: {
+            const key = page.dragged
+            if (!page.byId[key]) return
+            if (FileDragState.shortcut(key,"",page.iconOf(key))) {
+                page.cancelDrag()
+                Qt.callLater(() => page.state.close())
+            }
+        }
+    }
     function dragTo(x, y) {
+        if (byId[dragged] && y >= height - 40) {
+            dwell.stop()
+            intent = ""
+            goal = ""
+            pointer = Qt.point(x,y)
+            ghost.x = x - grip.x
+            ghost.y = y - grip.y
+            if (!toDesktop.running) toDesktop.start()
+            return
+        }
+        toDesktop.stop()
         pointer = Qt.point(x, y)
         ghost.x = x - grip.x
         ghost.y = y - grip.y
@@ -340,6 +364,7 @@ Item {
         intent = ""
     }
     function drop() {
+        toDesktop.stop()
         dwell.stop()
         let opens = 0
         if (intent.startsWith("join:")) {
@@ -363,6 +388,7 @@ Item {
         }
     }
     function cancelDrag() {
+        toDesktop.stop()
         if (!dragged) return
         dwell.stop()
         intent = ""

@@ -41,7 +41,19 @@ Singleton {
         stdout:SplitParser{onRead:line=>{try{
             const data=JSON.parse(line)
             if(!data.ok){if(data.token)QuickLookState.transferFailed(data.token);Quickshell.execDetached(['notify-send','-a','Files','Unable to complete file operation',data.message]);return}
+            if(data.shortcuts){root.shortcuts=data.shortcuts;return}
+            if(data.openShortcut){
+                const item=data.openShortcut
+                if(item.url)Qt.openUrlExternally(item.url)
+                else {
+                    const app=DesktopEntries.byId(item.app)
+                    if(app)app.execute()
+                    else Quickshell.execDetached(['notify-send','Application unavailable',item.app])
+                }
+                return
+            }
             for(const change of data.changes || []){if(change.old.slice(0,change.old.lastIndexOf('/'))===root.dir && change.new.slice(0,change.new.lastIndexOf('/'))===root.dir)WidgetState.renameIcon(root.nameOfPath(change.old),root.nameOfPath(change.new))}
+            if(data.operation==="rename" || data.operation==="undo" || data.operation==="redo")root.scanLaunchers()
             if(data.paths && data.paths.length)root.selectMany(data.paths)
             if(WidgetState.showDesktopIcons && (data.operation==='new-folder' || data.operation==='new-file'))root.renaming=data.paths[0]
             if(data.operation==='trash')root.clearSelection()
@@ -151,6 +163,7 @@ Singleton {
         return DesktopEntries.byId(name.slice(0, -8))
     }
 
+    property var shortcuts: ({})
     property var launcherIcons: ({})
 
     function scanLaunchers() {
@@ -179,6 +192,13 @@ Singleton {
                     if (icon) icons[fields[i]] = icon
                 }
                 root.launcherIcons = icons
+                for (let i = 0; i < folderModel.count; ++i) {
+                    if (/\.(url|qiapp)$/.test(folderModel.get(i,"fileName"))) {
+                        root.fileCommand("scan-shortcuts",[])
+                        return
+                    }
+                }
+                root.shortcuts = {}
             }
         }
     }
@@ -192,6 +212,8 @@ Singleton {
 
     function iconPathFor(name, isDir) {
         if (isDir) return IconResolver.forFolder()
+        if (name.endsWith(".url")) return root.shortcuts[name]?.icon || Qt.resolvedUrl("../ui/topbar/statusarea/spotlight/icons/globe.png")
+        if (name.endsWith(".qiapp")) return IconResolver.forApp(DesktopEntries.byId(root.shortcuts[name]?.app || "")) || IconResolver.generic()
         if (name.endsWith(".desktop")) {
             var fromEntry = IconResolver.forApp(root.entryFor(name))
             if (fromEntry !== "") return fromEntry
@@ -203,6 +225,7 @@ Singleton {
     }
 
     function labelFor(name) {
+        if (/\.(url|qiapp)$/.test(name)) return name.slice(0,name.lastIndexOf("."))
         if (!name.endsWith(".desktop")) return name
         var entry = root.entryFor(name)
         return entry ? entry.name : name.slice(0, -8)
@@ -228,6 +251,7 @@ Singleton {
     }
 
     function open(path, name) {
+        if (/\.(url|qiapp)$/.test(name)) { root.fileCommand("open-shortcut",[path]); return }
         var entry = root.entryFor(name)
         if (entry) {
             entry.execute()
@@ -262,6 +286,17 @@ Singleton {
         return decodeURIComponent(String(url).replace(/^file:\/\//, ""))
     }
 
+    function importShortcut(item) {
+        if (item.kind === "transfer") return root.importUrls(item.values,"link")
+        if (item.kind === "app-shortcut") {
+            const app = DesktopEntries.byId(item.values[0])
+            if (!app) return 0
+            item.name = app.name
+        }
+        const token = ++QuickLookState.transferSerial
+        root.fileCommand(item.kind,item.values,item.name,root.dir,"link",token)
+        return token
+    }
     function importUrls(urls,operation) {const token=++QuickLookState.transferSerial;root.fileCommand('transfer',urls.map(String),'',root.dir,operation,token);return token}
     function linkNames(urls) {
         var names = []

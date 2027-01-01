@@ -724,6 +724,7 @@ Scope {
 
                                 SpotlightCategoryGrid {
                                     id: grid
+                                    onShortcutStarted: win.closeGracefully()
                                     x: 10
                                     y: 10
                                     readonly property bool trackSize: win.gridMode && !win.showingShellOutput
@@ -753,6 +754,7 @@ Scope {
 
                                 SpotlightResults {
                                     id: results
+                                    onShortcutStarted: win.closeGracefully()
                                     anchors.fill: parent
                                     visible: !win.gridMode && !win.showingShellOutput
                                     searchText:       searchField.text

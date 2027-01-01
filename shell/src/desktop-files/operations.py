@@ -9,6 +9,8 @@ import sys
 import urllib.parse
 import uuid
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'quicklook'))
+sys.path.insert(0,str(Path(__file__).resolve().parent))
+import shortcuts
 from backend import local_path, transfer
 
 class Operations:
@@ -83,6 +85,9 @@ class Operations:
    for value in values:
     if urllib.parse.urlsplit(str(value)).scheme=='trash' and op=='transfer':
      target=transfer([value],destination,mode)[0];paths.append(target);steps.append({'kind':'trash','path':target});continue
+    if op in ('web-shortcut','app-shortcut'):
+     target=shortcuts.create(local_path(destination),value,request.get('name',''),op=='app-shortcut')
+     paths.append(target);steps.append({'kind':'trash','path':target});continue
     source=local_path(value)
     if op in ['transfer','duplicate']:
      action='copy' if op=='duplicate' else mode
@@ -110,7 +115,12 @@ def main():
  for line in sys.stdin:
   request={}
   try:
-   request=json.loads(line);paths=ops.perform(request)
+   request=json.loads(line)
+   if request['operation']=='scan-shortcuts':
+    print(json.dumps({'ok':True,'shortcuts':shortcuts.scan(local_path(request['destination']))}),flush=True);continue
+   if request['operation']=='open-shortcut':
+    print(json.dumps({'ok':True,'openShortcut':shortcuts.read(local_path(request['paths'][0]))}),flush=True);continue
+   paths=ops.perform(request)
    reply={'ok':True,'paths':paths,'operation':request['operation'],'token':request.get('token',0),'changes':ops.changes}
   except Exception as e:reply={'ok':False,'message':str(e),'token':request.get('token',0)}
   print(json.dumps(reply),flush=True)
