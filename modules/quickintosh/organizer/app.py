@@ -2,6 +2,27 @@
 
 import os, sys, datetime as dt
 from pathlib import Path
+
+if __name__ == "__main__" and "--background" in sys.argv:
+    # The reminder service runs all day and has no window: leave before the
+    # window toolkit is loaded.
+    sys.path.insert(
+        0,
+        str(
+            Path(
+                os.environ.get(
+                    "QI_ROOT", Path(__file__).resolve().parents[3] / "shell/src"
+                )
+            )
+            / "island-shelf"
+        ),
+    )
+    import session
+    from calendar_store import CalendarStore
+
+    os.umask(0o077)
+    sys.exit(session.main(CalendarStore()))
+
 from PySide6 import QtCore as C, QtWidgets as W, QtGui as G
 import post
 from mail_ui import AccountSheet, preview, time_label
@@ -2106,11 +2127,6 @@ def application():
 
 
 if __name__ == "__main__":
-    if "--background" in sys.argv:
-        import session
-
-        os.umask(0o077)
-        sys.exit(session.main(CalendarStore()))
     app = application()
     mode = sys.argv[1]
     app.setDesktopFileName("org.quickintosh." + mode)

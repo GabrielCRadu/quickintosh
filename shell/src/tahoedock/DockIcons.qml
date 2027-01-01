@@ -7,7 +7,7 @@ Singleton {
  id:root
  readonly property var inkCache:new Map()
  property var icons:({})
- FileView {path:Quickshell.shellDir+'/tahoedock/icons.json';onLoaded:{try{root.icons=JSON.parse(text())}catch(e){console.warn('Dock icons:',e)}}}
+ FileView {id:iconFile;path:Quickshell.shellDir+'/tahoedock/icons.json';onLoaded:{if(!String(path))return;try{root.icons=JSON.parse(text());Qt.callLater(()=>iconFile.path='')}catch(e){console.warn('Dock icons:',e)}}}
  function hiddenApp(value){return /kde.?connect|org\.quickintosh\.Finder\.FileChooser|(?:quickintosh|quickintosh)[ ._-]*quick[ ._-]*look/i.test(String(value || ''))}
  function appArtwork(key,name,icon){
   return overrideFor(key) || LayeredIcons.organizerIcon(key) || (LayeredIcons.appearance==='tinted'

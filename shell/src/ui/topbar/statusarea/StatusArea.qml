@@ -301,7 +301,7 @@ GridLayout {
             anchors.right:parent.right; anchors.rightMargin:MenuBarMetrics.controlPadding
             anchors.verticalCenter:parent.verticalCenter
             visible:MediaCaptureState.locationShown
-            source:Quickshell.shellDir+"/assets/icons/location-active.png"
+            source:MediaCaptureState.locationShown ? Quickshell.shellDir+"/assets/icons/location-active.png":""
             width:9;height:9;mipmap:true
             Accessible.name:I18n.tr("Location")
             layer.enabled:true

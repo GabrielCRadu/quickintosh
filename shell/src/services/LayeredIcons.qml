@@ -89,7 +89,7 @@ Singleton {
  readonly property var colors:({container:String(AppearanceState.iconHigh),ink:String(AppearanceState.iconLow)})
  readonly property string signature:JSON.stringify({renderer:appearance==="tinted" ? 27 : 26,appearance:appearance,dark:AppearanceState.iconDark,colors:colors,strength:AppearanceState.strength})
  onSignatureChanged:{root.selectionDirty=true;pump.restart()}
- FileView{path:Quickshell.shellDir+'/layered-icons/bank.json';onLoaded:{try{root.bank=JSON.parse(text())}catch(e){root.lastError=String(e)}}}
+ FileView{id:bankFile;path:Quickshell.shellDir+'/layered-icons/bank.json';onLoaded:{if(!String(path))return;try{root.bank=JSON.parse(text());Qt.callLater(()=>bankFile.path='')}catch(e){root.lastError=String(e)}}}
  function normalize(name){return String(name || '').toLowerCase().replace(/\.(desktop|svg|png|ico|icns)$/,'').replace(/[ _]/g,'-')}
  function organizerIcon(id){
   const key=IconAliases.organizer(id)

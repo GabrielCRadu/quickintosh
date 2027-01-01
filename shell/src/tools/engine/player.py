@@ -198,6 +198,54 @@ def live_frame(path, minimum, counter_only=False):
         return None
 
 
+def still(path, minimum, renderer):
+    # Only the initial frame is persisted for theming and fallback.
+    shot = live_frame(path,minimum)
+    if shot and renderer in ('web','video'):
+        lo,hi = shot.convert('L').resize((80,45)).getextrema()
+        if hi-lo<3:
+            shot = None
+    if not shot:
+        return ''
+    import io
+    png = io.BytesIO()
+    shot.save(png,format='PNG',compress_level=1)
+    target = CACHE/(hashlib.sha256(png.getbuffer()).hexdigest()+'.png')
+    with tempfile.NamedTemporaryFile(dir=CACHE,delete=False) as tmp:
+        tmp.write(png.getbuffer())
+    os.replace(tmp.name,target)
+    with (CACHE/'prune.lock').open('w') as guard:
+        fcntl.flock(guard,fcntl.LOCK_EX)
+        target.touch()
+        for old in sorted(CACHE.glob('*.png'),key=lambda f:f.stat().st_mtime,reverse=True)[32:]:
+            old.unlink(missing_ok=True)
+    return str(target)
+
+
+def apart(function, *args):
+    """The text a function returns, from a child: the player keeps none of the memory pictures need."""
+    receive, send = os.pipe()
+    pid = os.fork()
+    if not pid:
+        code = 1
+        try:
+            signal.signal(signal.SIGTERM,signal.SIG_DFL)
+            os.close(receive)
+            os.write(send,function(*args).encode())
+            code = 0
+        except BaseException:
+            import traceback
+            traceback.print_exc()
+        finally:
+            os._exit(code)
+    os.close(send)
+    with os.fdopen(receive,'rb') as stream:
+        text = stream.read().decode()
+    if os.waitstatus_to_exitcode(os.waitpid(pid,0)[1]):
+        raise OSError('Cannot save the first frame')
+    return text
+
+
 def run(screen, work):
     child = None
     project, options, pending = {}, {}, None
@@ -288,28 +336,12 @@ def run(screen, work):
                 project, options, pending = new, opts, None
                 desired = pause
             if deadline and time.monotonic()>=earliest:
-                shot = live_frame(mailbox,minimum)
-                if shot and project['renderer']=='web' and 'first page content' not in (work/'log').read_text(errors='replace'):
-                    shot = None
-                if shot and project['renderer'] in ('web','video'):
-                    lo,hi=shot.convert('L').resize((80,45)).getextrema()
-                    if hi-lo<3:
-                        shot = None
-                if shot:
-                    # Only the initial frame is persisted for theming and fallback.
-                    import io
-                    png = io.BytesIO()
-                    shot.save(png,format='PNG',compress_level=1)
-                    still = CACHE/(hashlib.sha256(png.getbuffer()).hexdigest()+'.png')
-                    with tempfile.NamedTemporaryFile(dir=CACHE,delete=False) as tmp:
-                        tmp.write(png.getbuffer())
-                    os.replace(tmp.name,still)
-                    with (CACHE/'prune.lock').open('w') as guard:
-                        fcntl.flock(guard,fcntl.LOCK_EX)
-                        still.touch()
-                        for old in sorted(CACHE.glob('*.png'),key=lambda f:f.stat().st_mtime,reverse=True)[32:]:
-                            old.unlink(missing_ok=True)
-                    emit(ready=True,still=str(still),path=project['path'])
+                shown = (live_frame(mailbox,0,True) or 0)>=max(1,minimum)
+                if shown and project['renderer']=='web':
+                    shown = 'first page content' in (work/'log').read_text(errors='replace')
+                saved = shown and apart(still,mailbox,minimum,project['renderer'])
+                if saved:
+                    emit(ready=True,still=saved,path=project['path'])
                     deadline = 0
             if deadline and time.monotonic()>deadline:
                 emit(error='First frame timed out',path=project['path'],ready=False)

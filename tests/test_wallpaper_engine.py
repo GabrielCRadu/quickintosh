@@ -182,6 +182,8 @@ while True:
                     return True
         send(project)
         self.assertTrue(Path(ready()['still']).is_file())
+        # It runs all day for each screen, so it keeps none of the picture library.
+        self.assertNotIn('_imaging',Path(f'/proc/{proc.pid}/maps').read_text())
         time.sleep(.3)
         self.assertFalse(wanted())
         # A change of wallpaper needs a new picture, so it asks again.

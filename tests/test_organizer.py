@@ -85,6 +85,37 @@ class Organizer(unittest.TestCase):
                 )
                 self.assertEqual(args[-1], "A &amp; B")
 
+    def test_reminder_service_has_no_window_toolkit(self):
+        """It runs from login to logout. The toolkit is 27 MB of its memory."""
+        import subprocess, time
+
+        with tempfile.TemporaryDirectory() as home:
+            service = subprocess.Popen(
+                [sys.executable, str(MODULES / "organizer/app.py"), "Calendar", "--background"],
+                env=dict(
+                    os.environ,
+                    HOME=home,
+                    XDG_CONFIG_HOME=home,
+                    XDG_STATE_HOME=home,
+                    XDG_DATA_HOME=home,
+                    PYTHONPATH=str(MODULES / "activity-monitor"),
+                    QT_QPA_PLATFORM="offscreen",
+                    DBUS_SESSION_BUS_ADDRESS="unix:path=/nonexistent",
+                ),
+                stdin=subprocess.PIPE,
+                stdout=subprocess.DEVNULL,
+                stderr=subprocess.PIPE,
+            )
+            try:
+                time.sleep(3)
+                self.assertIsNone(service.poll(), "the service stopped")
+                maps = Path(f"/proc/{service.pid}/maps").read_text()
+                self.assertIn("_sqlite3", maps, "the service did not start")
+                self.assertNotIn("PySide6", maps)
+            finally:
+                service.kill()
+                service.communicate()
+
     def test_calendar_views_and_completion(self):
         cal = self.window("Calendar")
         today = dt.date.today().isoformat()
