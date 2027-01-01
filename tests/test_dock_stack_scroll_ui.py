@@ -6,6 +6,8 @@ RUNNER=os.environ.get('QUICKINTOSH_TEST_QMLTESTRUNNER') or shutil.which('qmltest
 class StackScroll(unittest.TestCase):
  def test_grid_and_list_gutter(self):
   source=(Path(__file__).resolve().parents[1]/'shell/src/tahoedock/DockStack.qml').read_text()
+  region=source.split('// Region.item can retain',1)[1].split('Region{',1)[1].split('}',1)[0]
+  geometry=source[source.index('   readonly property bool blurActive'):source.index('   MouseArea',source.index('   readonly property bool blurActive'))]
   snippets=[]
   for current,next_view in [('gridView','listView'),('listView','fanView')]:
    a=source.index('   Component{\n    id:'+current);b=source.index('   Component{\n    id:'+next_view,a);snippets.append(source[a:b])
@@ -16,11 +18,35 @@ class StackScroll(unittest.TestCase):
 import QtQuick.Controls
 import QtTest
 Item{width:560;height:320
+ Item{id:window;width:1280;height:720
+  Item{id:root;property bool fan:false;property string dockPosition:'bottom';property point point:Qt.point(1000,660);property real progress:1
+   Item{id:card;width:570;height:460
+'''+geometry.replace('MenuBarMetrics.blurMenus','true')+'''
+   }
+   Rectangle{id:glass
+'''+region+'''
+   }
+  }
+ }
  ScrollBar{id:originalBar;visible:false}
  ListModel{id:fileModel}
  Loader{id:view;anchors.fill:parent;sourceComponent:gridView}
 '''+''.join(snippets)+'''
  TestCase{name:'StackScroll';when:windowShown
+ function test_blur_tracks_card(){
+  for (const edge of ['bottom','left','right']){
+   root.dockPosition=edge
+   for(const t of [0,.1,.5,.9,1,.4,0,1]){
+    root.progress=t
+    let bounds=card.mapToItem(window,Qt.rect(0,0,card.width,card.height))
+    compare(glass.x,Math.round(bounds.x));compare(glass.y,Math.round(bounds.y))
+    compare(glass.width,t ? Math.round(bounds.width):0);compare(glass.height,t ? Math.round(bounds.height):0)
+    verify(bounds.x>=0 && bounds.y>=0 && bounds.x+bounds.width<=window.width && bounds.y+bounds.height<=window.height)
+   }
+  }
+  root.fan=true;compare(glass.width,0);root.fan=false
+  card.visible=false;compare(glass.height,0)
+ }
  function test_spacing(){
   for(var i=0;i<40;i++)fileModel.append({payload:{path:'fixture-'+i}})
   var choices=[gridView,listView]

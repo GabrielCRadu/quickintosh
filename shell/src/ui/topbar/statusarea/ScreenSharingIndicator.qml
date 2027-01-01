@@ -86,8 +86,11 @@ Item {
             WlrLayershell.layer: WlrLayer.Overlay
             WlrLayershell.keyboardFocus: WlrKeyboardFocus.OnDemand
             BackgroundEffect.blurRegion: Region {
-                item: MenuBarMetrics.blurMenus ? card : null
-                radius: card.radius
+                x: Math.round(card.x + card.width * (1 - card.scale))
+                y: Math.round(card.y)
+                width: MenuBarMetrics.blurMenus ? Math.round(card.width * card.scale) : 0
+                height: MenuBarMetrics.blurMenus ? Math.round(card.height * card.scale) : 0
+                radius: Math.round(card.radius * card.scale)
             }
             property bool entered: false
             Component.onCompleted: Qt.callLater(() => entered = true)

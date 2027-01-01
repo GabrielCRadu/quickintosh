@@ -193,7 +193,7 @@ def apply(theme_root,icon_root,color,first_entry=False):
   stylesheet='@import url("'+str(css)+'");\n'
   if version=='gtk-4.0':
    material=finder_material()
-   stylesheet+=material+'\n'+material.replace('window.nautilus-window','#NautilusFileChooser')
+   stylesheet+=material+'\n'+material.replace('window.nautilus-window','window.nautilus-file-chooser')
    stylesheet+='\n'+Path(__file__).with_name('app-store.css').read_text()
   write(CONFIG/version/'gtk.css',stylesheet.encode())
   if version=='gtk-4.0':
@@ -202,7 +202,7 @@ def apply(theme_root,icon_root,color,first_entry=False):
     from wallpaper_theme import gtk_accent_overrides
     live+=gtk_accent_overrides((Path(theme_root)/'share/themes'/('MacTahoe-'+color.title())/version/'gtk.css').read_text())
    material=finder_material()
-   live+=material+'\n'+material.replace('window.nautilus-window','#NautilusFileChooser')
+   live+=material+'\n'+material.replace('window.nautilus-window','window.nautilus-file-chooser')
    from wallpaper_theme import finder_popup_css
    live+=finder_popup_css(palette.get(color,{}).get("primary"))
    write(CONFIG/version/'quickintosh-live.css',live.encode())

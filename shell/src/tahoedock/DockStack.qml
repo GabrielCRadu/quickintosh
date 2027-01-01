@@ -118,7 +118,14 @@ Scope {
    Region{item:MenuBarMetrics.blurMenus && preferences.visible ? menuFrame.tipEnd:null}
    Region{item:MenuBarMetrics.blurMenus ? fileActions.menuSurface:null;radius:12}
    Region{item:MenuBarMetrics.blurMenus ? fileActions.renameSurface:null;radius:20}
-   Region{item:MenuBarMetrics.blurMenus && card.visible && !root.fan ? card:null;radius:22}
+   // Region.item can retain the initial transform throughout the animation.
+   Region{
+    x:Math.round(card.x+card.pivotX*(1-card.scale))
+    y:Math.round(card.y+card.pivotY*(1-card.scale))
+    width:card.blurActive ? Math.round(card.width*card.scale):0
+    height:card.blurActive ? Math.round(card.height*card.scale):0
+    radius:Math.round(22*card.scale)
+   }
   }
   screen:{const m=Hyprland.focusedMonitor;return Quickshell.screens.find(s=>m && s.name===m.name) || Quickshell.screens[0]}
   anchors{left:true;right:true;top:true;bottom:true}
@@ -166,18 +173,23 @@ PadUI.ControllerScope {
         
     }
    visible:root.present && !root.settingsOnly
-   width:root.fan ? 430 : root.effectiveView==='list' ? 390 : 570
+   width:Math.min(Math.max(0,window.width-24),root.fan ? 430 : root.effectiveView==='list' ? 390 : 570)
    // Leave space above the header for at least a few scrollable menu rows.
    height:Math.min(Math.max(110,window.height-(root.fan ? 100:226)),root.fan ? 88+Math.min(9,fileModel.count)*60 : root.effectiveView==='list' ? 100+Math.min(11,fileModel.count)*42 : 104+Math.max(1,Math.ceil(Math.min(20,fileModel.count)/5))*106)
    Rectangle{anchors.fill:parent;visible:!root.fan;radius:22;color:MenuBarMetrics.menuFill;border.color:MenuBarMetrics.submenuBorder}
-   readonly property real finalX:root.dockPosition==='left' ? Math.min(window.width-width-12,root.point.x+48) : root.dockPosition==='right' ? Math.max(12,root.point.x-width-48) : Math.max(12,Math.min(window.width-width-12,root.point.x-width+76))
+   readonly property bool blurActive:MenuBarMetrics.blurMenus && visible && !root.fan && root.progress>0
+   readonly property bool bottomDock:root.dockPosition==='bottom'
+   readonly property bool leftDock:root.dockPosition==='left'
+   readonly property real pivotX:leftDock ? 0:width
+   readonly property real pivotY:bottomDock ? height:height/2
+   readonly property real finalX:leftDock ? root.point.x+48 : bottomDock ? root.point.x-width+76 : root.point.x-width-48
    readonly property real minimumY:root.fan ? 42:Math.min(164,Math.max(42,window.height-height-20))
-   readonly property real finalY:Math.max(minimumY,root.dockPosition==='bottom' ? root.point.y-height-46 : Math.min(window.height-height-20,root.point.y-height/2))
-   x:finalX;y:finalY
+   readonly property real finalY:bottomDock ? root.point.y-height-46 : root.point.y-height/2
+   x:Math.max(12,Math.min(window.width-width-12,finalX+(bottomDock ? 0:leftDock ? -30:30)*(1-root.progress)))
+   y:Math.max(minimumY,Math.min(window.height-height-12,finalY+(bottomDock ? 42:0)*(1-root.progress)))
    opacity:root.progress
-   transformOrigin:root.dockPosition==='bottom' ? Item.BottomRight:root.dockPosition==='left' ? Item.Left:Item.Right
+   transformOrigin:bottomDock ? Item.BottomRight:leftDock ? Item.Left:Item.Right
    scale:.84+.16*root.progress
-   transform:Translate{x:root.dockPosition==='left' ? -30*(1-root.progress) : root.dockPosition==='right' ? 30*(1-root.progress):0;y:root.dockPosition==='bottom' ? 42*(1-root.progress):0}
    MouseArea{anchors.fill:parent;acceptedButtons:Qt.LeftButton | Qt.RightButton;onClicked:mouse=>{if(mouse.button===Qt.RightButton){const p=card.mapToItem(window.contentItem,mouse.x,mouse.y);root.showFileMenu(-1,p.x,p.y)}else root.selection=[]}}
    DropArea{id:cardDrop;anchors.fill:parent
     onContainsDragChanged:root.trackTarget(cardDrop)

@@ -237,3 +237,16 @@ before('toolbar', '        g_signal_connect_swapped (self->window_slot, "notify:
 before('toolbar', '        g_signal_connect_swapped (self->window_slot, "notify::search-visible",',
        '''        g_signal_connect_swapped (self->window_slot, "notify::title",
                                   G_CALLBACK (toolbar_update_appearance), self);''')
+
+# Install after the chooser has bound its slot and native accept/filter controls.
+before('file-chooser', 'static void\nnautilus_file_chooser_constructed (',
+       'void qi_toolbar_install (NautilusToolbar *, AdwToolbarView *);')
+before('file-chooser', '    gtk_window_set_default_size (GTK_WINDOW (self), width, height);', '''
+    /* The window title is still available to the compositor and accessibility. */
+    gtk_widget_set_visible (self->title_widget, FALSE);
+    g_object_set_data (G_OBJECT (self), "qi-toolbar", self->toolbar);
+    g_object_set_data (G_OBJECT (self), "qi-split", self->split_view);
+    g_object_set_data (G_OBJECT (self), "qi-places", self->places_sidebar);
+    g_object_set_data (G_OBJECT (self), "qi-compact", self->breakpoint);
+    qi_toolbar_install (self->toolbar,
+        ADW_TOOLBAR_VIEW (adw_overlay_split_view_get_content (ADW_OVERLAY_SPLIT_VIEW (self->split_view))));''')
