@@ -1,5 +1,6 @@
 """Checked hooks for the pinned Nautilus. Keep its slot, file model and DnD."""
 from pathlib import Path
+import sys
 
 
 def replace(unit, old, new):
@@ -268,6 +269,37 @@ if 'trigger: "F9";' not in blueprint[start:end]:
     raise ValueError('Unexpected chooser sidebar shortcut')
 blueprint = blueprint[:start] + blueprint[end:]
 
+# The portal supplies the action label. Give it its own row so it never
+# competes with filters, new-folder and the view switcher for 360 px.
+accept = """                  [center]
+                  Adw.LayoutSlot {
+                    id: "accept-button";
+                  }
+
+"""
+if blueprint.count(accept) != 1:
+    raise ValueError('Unexpected narrow chooser actions')
+blueprint = blueprint.replace(accept, '')
+row = blueprint.index('                CenterBox {', blueprint.index('name: "narrow";'))
+blueprint = blueprint[:row] + """                Adw.LayoutSlot {
+                  id: "accept-button";
+                  halign: center;
+                }
+
+""" + blueprint[row:]
+
+def png_control(source, symbolic, png, *, button=False):
+    marker = f'icon-name: "{symbolic}-symbolic";'
+    if source.count(marker) != 1:
+        raise ValueError(f'Unexpected chooser icon: {symbolic}')
+    image = f'file: "{sys.argv[1]}/{png}.png"; pixel-size: 18; styles ["qi-picture"]'
+    return source.replace(marker, 'child: Image { ' + image + ' };' if button else image)
+
+blueprint = png_control(blueprint, 'folder-new', 'folder-plus', button=True)
+blueprint = png_control(blueprint, 'edit-undo', 'arrow-back-up', button=True)
+blueprint = png_control(blueprint, 'document-edit', 'pencil')
+blueprint = png_control(blueprint, 'funnel-outline', 'filter')
+
 # Keep the toolbar outside the overlay: the sidebar may cover files, never
 # the window controls, navigation or search. Preserve the native slot bindings.
 start = blueprint.index('          [top]\n          $NautilusToolbar toolbar {')
@@ -289,6 +321,8 @@ chooser_ui.write_text(blueprint[:start] + '      child: Adw.ToolbarView {\n' +
 # Nautilus' positional sort section or the Ctrl+Shift+F accelerator.
 views_ui = chooser_ui.with_name('nautilus-view-controls.blp')
 views = views_ui.read_text()
+views = png_control(views, 'zoom-out', 'minus', button=True)
+views = png_control(views, 'zoom-in', 'plus', button=True)
 marker = '    item {\n      label: _("Show _Hidden Files");'
 if views.count(marker) != 1:
     raise ValueError('Unexpected view menu')

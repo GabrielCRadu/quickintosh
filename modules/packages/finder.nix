@@ -19,14 +19,15 @@ rec {
       cp ${../quickintosh/finder/locale-view.inc} src/locale-view.inc
       cp ${../quickintosh/finder/locale-query.inc} src/locale-query.inc
       ${pkgs.python3}/bin/python3 ${../quickintosh/file-menu}/finder.py
-      ${pkgs.python3}/bin/python3 ${../quickintosh/finder/tahoe.py}
+      ${pkgs.python3}/bin/python3 ${../quickintosh/finder/tahoe.py} ${finderImages}
     '';
   });
   finderImages = pkgs.runCommand "quickintosh-finder-png" {} ''
     mkdir -p $out
     cp ${../../shell/src/assets/organizer}/{visibility,arrow_upward,chevron_right}.png $out/
     cp ${../../shell/src/assets/control-gallery}/{drive,grid,image}.png $out/
-    cp ${../quickintosh/finder/png}/*.png $out/
+    # Ship only the images used by the Finder and its aliases.
+    cp ${../quickintosh/finder/png}/{arrow-back-up,dots,filter,filter-2,focus,folder,folder-plus,heart,info-circle,layout-sidebar,list,minus,pencil,plus,rotate-2,search,upload}.png $out/
     cp ${../../shell/src/assets/icons/settings-png/history-chevron.png} $out/history-chevron.png
     cp $out/layout-sidebar.png $out/view_sidebar.png
     cp $out/info-circle.png $out/info.png

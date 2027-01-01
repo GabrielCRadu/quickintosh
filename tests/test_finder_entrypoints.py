@@ -43,16 +43,28 @@ class FinderEntrypoints(unittest.TestCase):
         self.assertIsNotNone(header)
         self.assertIsNotNone(header.find("property[@name='content']/object[@id='split_view']"))
         self.assertEqual(len(root.findall(".//object[@class='NautilusToolbar']")), 1)
+        narrow = root.find(".//object[@class='AdwLayout']/property[.='narrow']/..")
+        action = narrow.find("./property[@name='content']/object[@class='GtkBox']/child/object/property[.='accept-button']")
+        self.assertIsNotNone(action, 'Keep long portal labels on a separate row')
+        self.assertNotIn('sidebar-show-symbolic', chooser)
+        for icon in ['filter', 'folder-plus', 'pencil', 'arrow-back-up']:
+            self.assertIn('/' + icon + '.png', chooser)
+        assets = Path(re.search(r'/nix/store/[a-z0-9]+-quickintosh-finder-png/', chooser)[0])
+        for icon in ('search', 'view_sidebar', 'grid', 'list', 'dots', 'filter-2', 'filter',
+                     'folder-plus', 'pencil', 'arrow-back-up', 'plus', 'minus'):
+            self.assertEqual((assets / (icon + '.png')).read_bytes()[:8], b'\x89PNG\r\n\x1a\n')
         self.assertNotIn('slot.search-global', chooser)
         self.assertIn('slot.search-global', resource('view-controls'))
         self.assertIn('slot.search-visible', resource('toolbar'))
 
     def test_dbus_activation_uses_same_wrapper(self):
         runtime = Path(BUNDLE) / 'runtime'
-        service = (runtime / 'share/dbus-1/services/org.gnome.Nautilus.service').read_text()
-        executable = next(line[5:].split()[0] for line in service.splitlines() if line.startswith('Exec='))
-        self.assertEqual(Path(executable).resolve(), (runtime / 'bin/quickintosh-finder').resolve())
-        self.assertIn('--gapplication-service', service)
+        for name in ('org.gnome.Nautilus', 'org.freedesktop.FileManager1'):
+            service = (runtime / 'share/dbus-1/services' / (name + '.service')).read_text()
+            self.assertIn('Name=' + name, service)
+            executable = next(line[5:].split()[0] for line in service.splitlines() if line.startswith('Exec='))
+            self.assertEqual(Path(executable).resolve(), (runtime / 'bin/quickintosh-finder').resolve())
+            self.assertIn('--gapplication-service', service)
 
 if __name__ == '__main__':
     unittest.main()

@@ -7,7 +7,9 @@ if (Path(os.environ['XDG_RUNTIME_DIR'])/'bus').exists():os.environ.setdefault('D
 HOME=Path.home(); CONFIG=HOME/'.config'; STATE=HOME/'.local/state/quickintosh/desktop-profile'
 STATE.mkdir(parents=True,exist_ok=True,mode=0o700)
 ISOLATED=os.environ.get('QUICKINTOSH_ISOLATED')=='1'
-FILES=['gtk-3.0/settings.ini','gtk-3.0/gtk.css','gtk-4.0/settings.ini','gtk-4.0/quickintosh-live.css','gtk-4.0/gtk.css','mimeapps.list','gtk-3.0/bookmarks','fontconfig/conf.d/60-quickintosh-fonts.conf','kitty/quickintosh-fonts.conf','kitty/kitty.conf','../.local/share/dbus-1/services/org.gnome.Nautilus.service','Code/User/settings.json','Code - Insiders/User/settings.json','VSCodium/User/settings.json','Cursor/User/settings.json','Antigravity/User/settings.json','zed/settings.json']
+FINDER_SERVICES=('org.gnome.Nautilus','org.freedesktop.FileManager1')
+FILES=['gtk-3.0/settings.ini','gtk-3.0/gtk.css','gtk-4.0/settings.ini','gtk-4.0/quickintosh-live.css','gtk-4.0/gtk.css','mimeapps.list','gtk-3.0/bookmarks','fontconfig/conf.d/60-quickintosh-fonts.conf','kitty/quickintosh-fonts.conf','kitty/kitty.conf','Code/User/settings.json','Code - Insiders/User/settings.json','VSCodium/User/settings.json','Cursor/User/settings.json','Antigravity/User/settings.json','zed/settings.json']
+FILES.extend(f'../.local/share/dbus-1/services/{name}.service' for name in FINDER_SERVICES)
 if ISOLATED:
  FILES=[name for name in FILES if not name.startswith('kitty/')]
 # Include generated application colors so leaving this rice restores previous app themes.
@@ -41,11 +43,13 @@ def run(*args):
 def write(path,data):
  if path.is_file() and not path.is_symlink() and path.read_bytes()==data:return
  path.parent.mkdir(parents=True,exist_ok=True);tmp=path.with_name(path.name+'.rice-tmp');tmp.write_bytes(data);tmp.replace(path)
+def file_snapshot(p):
+ return {'link':os.readlink(p)} if p.is_symlink() else {'data':base64.b64encode(p.read_bytes()).decode()} if p.exists() else None
 def capture():
  files={}
  for name in FILES:
   p=CONFIG/name
-  files[name]={'link':os.readlink(p)} if p.is_symlink() else {'data':base64.b64encode(p.read_bytes()).decode()} if p.exists() else None
+  files[name]=file_snapshot(p)
  try:rounding=json.loads(run('hyprctl','getoption','decoration:rounding','-j').stdout).get('int',12)
  except (ValueError,TypeError):rounding=12
  return {'rounding':rounding,'files':files,'settings':[[s,k,run('gsettings','get',s,k).stdout.strip(),user_set(s,k)] for s,k in KEYS]}
@@ -209,7 +213,15 @@ def apply(theme_root,icon_root,color,first_entry=False):
  for schema,key,value in [('org.gnome.desktop.interface','font-name','SF Pro Text 10'),('org.gnome.desktop.interface','document-font-name','SF Pro Text 10'),('org.gnome.desktop.interface','monospace-font-name','SF Mono 10'),('org.gnome.desktop.interface','gtk-theme',theme),('org.gnome.desktop.interface','icon-theme',icons),('org.gnome.desktop.interface','color-scheme','prefer-light' if color=='light' else 'prefer-dark'),('org.gnome.desktop.wm.preferences','button-layout','close,minimize,maximize:')]:run('gsettings','set',schema,key,value)
  finder_executable=shutil.which('quickintosh-finder',path=os.environ.get('QUICKINTOSH_BIN')) or shutil.which('quickintosh-finder')
  if finder_executable:
-  write(HOME/'.local/share/dbus-1/services/org.gnome.Nautilus.service',('[D-BUS Service]\nName=org.gnome.Nautilus\nExec='+finder_executable+' --gapplication-service\n').encode())
+  # An existing session may predate the FileManager1 snapshot.
+  snapshot=json.loads(active.read_text())
+  for name in FINDER_SERVICES:
+   key=f'../.local/share/dbus-1/services/{name}.service'
+   path=CONFIG/key
+   if key not in snapshot['files']:
+    snapshot['files'][key]=file_snapshot(path)
+    write(active,json.dumps(snapshot).encode())
+   write(path,f'[D-BUS Service]\nName={name}\nExec={finder_executable} --gapplication-service\n'.encode())
  from font_preferences import apply as apply_fonts
  apply_fonts(HOME,write)
  fontconf=CONFIG/'fontconfig/conf.d/60-quickintosh-fonts.conf'

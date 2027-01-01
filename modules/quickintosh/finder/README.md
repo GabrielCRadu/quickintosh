@@ -1,9 +1,15 @@
 # Finder presentation in Quickintosh
 
-The file manager remains Nautilus. `overlay.py` modifies only the content
-AdwToolbarView in its GtkBuilder resource, allowing files to scroll behind the
-toolbar. The Quickintosh Finder wrapper loads this resource through GLib's
-`G_RESOURCE_OVERLAYS`; the distribution's Nautilus binary is unchanged.
+Quickintosh builds a private Nautilus with checked source and Blueprint
+patches in `tahoe.py`. The wrapper also loads window, history and toolbar
+resources from `overlay.py` via `G_RESOURCE_OVERLAYS`.
+The system Nautilus package stays unchanged.
+
+The chooser keeps its header outside the sidebar overlay. In narrow mode
+the portal action has its own row, so filters and view controls remain
+accessible at 360 px. Keep the PNG allowlist in `modules/packages/finder.nix`
+in sync with the templates and toolbar. The installer checks the direct,
+Dock, desktop and D-Bus routes against one Finder executable.
 
 `../finder-glass.css` is appended to the rice-managed GTK 4 stylesheet. It keeps
 the file view opaque, paints the frame outside the rounded sidebar opaque,
@@ -39,7 +45,7 @@ References:
 - https://docs.gtk.org/gio/struct.Resource.html#overlays
 - https://gnome.pages.gitlab.gnome.org/libadwaita/doc/1.9/method.ToolbarView.set_extend_content_to_top_edge.html
 
-The sidebar material is inset by 6 px with four 20 px rounded corners. A neutral
+The sidebar material is inset by 8 px with four 22 px rounded corners. A neutral
 spread shadow fills the gutter without painting over the translucent pane.
 The file view's drop target uses an inset rounded accent outline, overriding
 the theme's universal square orange shadow. Individual file targets retain their

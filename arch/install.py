@@ -11,6 +11,27 @@ GRAPHICAL_TARGET = ('[Unit]\nDescription=Quickintosh graphical session\n'
                     'BindsTo=graphical-session.target\nAfter=graphical-session.target\nWants=quickintosh-update.timer\n')
 
 
+def verify_finder(runtime):
+    """Reject a partially replaced Finder before creating the generation."""
+    finder = runtime / 'bin/quickintosh-finder'
+    if not finder.exists() and not finder.is_symlink():
+        return
+    expected = finder.resolve(strict=True)
+    targets = [runtime / 'bin/nautilus']
+    for relative in ('applications/quickintosh-finder.desktop', 'dbus-1/services/org.gnome.Nautilus.service',
+                     'dbus-1/services/org.freedesktop.FileManager1.service'):
+        lines = (runtime / 'share' / relative).read_text().splitlines()
+        commands = [shlex.split(line[5:]) for line in lines if line.startswith('Exec=')]
+        if len(commands) != 1 or not commands[0]:
+            raise ValueError('Invalid Finder launcher: ' + relative)
+        targets.append(Path(commands[0][0]))
+    router = (runtime / 'bin/rice-file-manager').read_text()
+    routes = re.findall(r'^\s*exec (\S+/bin/quickintosh-finder) ', router, re.MULTILINE)
+    if (len(routes) != 1 or
+            any(path.resolve(strict=True) != expected for path in [*targets, Path(routes[0])])):
+        raise ValueError('Inconsistent Finder launchers in the Quickintosh bundle')
+
+
 def digest(path):
     return hashlib.sha256(path.read_bytes()).hexdigest() if path.is_file() else None
 
@@ -164,6 +185,7 @@ class Activation:
         bundle=bundle.resolve(strict=True)
         for required in ['runtime/bin/quickintosh','runtime/bin/Hyprland','hypr/hyprland.lua','scripts','config/shells.json']:
             if not (bundle/required).exists(): raise ValueError('Incomplete bundle: '+required)
+        verify_finder(bundle / 'runtime')
         # Freeze a generation: updates don't mutate the previous generation.
         generation=self.root/'generations'/self.stamp
         generation.mkdir(parents=True)

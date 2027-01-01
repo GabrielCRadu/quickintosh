@@ -179,8 +179,33 @@ class Install(unittest.TestCase):
    target.symlink_to('/dev/null')
    launcher.ensure_session_target()
    self.assertTrue(target.is_symlink())
+ def finder_runtime(self):
+  runtime=self.bundle/'runtime'
+  finder=runtime/'bin/quickintosh-finder'
+  finder.touch()
+  (runtime/'bin/nautilus').symlink_to(finder)
+  (runtime/'bin/rice-file-manager').write_text(f'  exec {finder} "$@"\n')
+  (runtime/'share/applications/quickintosh-finder.desktop').write_text(f'Exec={finder} %U\n')
+  services=runtime/'share/dbus-1/services'
+  services.mkdir(parents=True)
+  for name in ('org.gnome.Nautilus','org.freedesktop.FileManager1'):
+   (services/f'{name}.service').write_text(f'Exec={finder} --gapplication-service\n')
+  return runtime
+ def test_inconsistent_finder_blocked_before_activation(self):
+  runtime=self.finder_runtime()
+  mod.verify_finder(runtime)
+  stale=runtime/'old/bin/quickintosh-finder'
+  stale.parent.mkdir(parents=True)
+  stale.touch()
+  for relative in ['bin/rice-file-manager','share/applications/quickintosh-finder.desktop','share/dbus-1/services/org.gnome.Nautilus.service']:
+   path=runtime/relative
+   original=path.read_text()
+   path.write_text(original.replace(str(runtime/'bin'),str(stale.parent)))
+   with self.assertRaisesRegex(ValueError,'Inconsistent Finder'):
+    mod.Activation(self.home,'arch').activate(self.bundle)
+   path.write_text(original)
  def test_finder_dbus_after_hyprland_overwrites_desktop(self):
-  (self.bundle/'runtime/bin/quickintosh-finder').touch()
+  self.finder_runtime()
   a=mod.Activation(self.home,'nixos');a.activate(self.bundle)
   service=['quickintosh-finder','--gapplication-service']
   env={'XDG_SESSION_DESKTOP':'Hyprland','WAYLAND_DISPLAY':'wayland-test','XDG_RUNTIME_DIR':str(self.base)}

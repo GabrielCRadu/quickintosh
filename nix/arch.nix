@@ -32,13 +32,15 @@ let
     postBuild = ''
       rm $out/bin/nautilus
       ln -s ${packages.finder}/bin/quickintosh-finder $out/bin/nautilus
-      service=$out/share/dbus-1/services/org.gnome.Nautilus.service
-      rm "$service"
-      cat > "$service" <<EOF
+      for name in org.gnome.Nautilus org.freedesktop.FileManager1; do
+        service=$out/share/dbus-1/services/$name.service
+        rm "$service"
+        cat > "$service" <<EOF
 [D-BUS Service]
-Name=org.gnome.Nautilus
+Name=$name
 Exec=${packages.finder}/bin/quickintosh-finder --gapplication-service
 EOF
+      done
     '';
     ignoreCollisions = true;
     pathsToLink = [ "/bin" "/share" "/lib" "/libexec" ];
