@@ -3,6 +3,7 @@ import heapq
 import json
 from pathlib import Path
 import re
+import signal
 import sys
 import unicodedata
 
@@ -55,11 +56,21 @@ def search(rows, query, extensions=(), excludes=()):
     return [path for _, path in heapq.nlargest(40, matches(), key=lambda pair: pair[0])]
 
 
+# Seconds without a request before the index is given back to the system.
+IDLE = 60
+
+
 def main():
     path = Path.home() / ".cache/quickintosh/spotlight_file_index.txt"
     generation = None
     rows = []
-    for line in sys.stdin:
+    signal.signal(signal.SIGALRM, lambda *_: sys.exit())
+    while True:
+        signal.alarm(IDLE)
+        line = sys.stdin.readline()
+        signal.alarm(0)
+        if not line:
+            return
         request = json.loads(line)
         if request["generation"] != generation:
             rows = load_index(path)

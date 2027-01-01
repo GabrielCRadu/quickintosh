@@ -52,6 +52,30 @@ ShellRoot {
 
 
 
+class Idle(unittest.TestCase):
+    def test_the_index_is_given_back_without_searches(self):
+        import json, os, subprocess, time
+        with tempfile.TemporaryDirectory() as directory:
+            index = Path(directory)/'.cache/quickintosh/spotlight_file_index.txt'
+            index.parent.mkdir(parents=True)
+            index.write_text('/home/test/Report.txt\n')
+            tool = SOURCE/'tools/spotlight_search.py'
+            code = f"import runpy,sys;m=runpy.run_path({str(tool)!r});m['main'].__globals__['IDLE']=2;m['main']()"
+            worker = subprocess.Popen([sys.executable, '-c', code], env=dict(os.environ, HOME=directory), text=True,
+                                      stdin=subprocess.PIPE, stdout=subprocess.PIPE)
+            self.addCleanup(worker.stdout.close)
+            self.addCleanup(worker.stdin.close)
+            self.addCleanup(worker.kill)
+            for _ in range(3):
+                time.sleep(1.2)
+                worker.stdin.write(json.dumps({'query': 'report', 'generation': 1})+'\n')
+                worker.stdin.flush()
+                self.assertEqual(json.loads(worker.stdout.readline())['paths'], ['/home/test/Report.txt'])
+            start = time.monotonic()
+            self.assertEqual(worker.wait(timeout=5), 0)
+            self.assertGreater(time.monotonic()-start, 1.5)
+
+
 class FilteredIndex(unittest.TestCase):
     def test_filter_before_limit_and_exclude_stale_paths(self):
         import runpy

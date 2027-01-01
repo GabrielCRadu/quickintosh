@@ -87,6 +87,7 @@ Scope {
             root._spotlightLoaded = true
             if (wasLoaded) { spotlightLoader.item.reopen(); root.applyPending() }
             metadataRefresh.restart()
+            files.prepare()
         } else if (spotlightLoader.item) {
             spotlightLoader.item.closeGracefully()
         } else {

@@ -32,6 +32,8 @@ Scope {
     }
     function matches(query) { return query === finishedQuery ? finishedPaths : [] }
     function rebuild() { scan.running = true }
+    // Loads the list while the user is still typing.
+    function prepare() { if (options.sources.files) worker.prepare() }
 
     function load(text) {
         newest = text.trim().split("\n").filter(Boolean)
@@ -71,12 +73,15 @@ Scope {
     readonly property string quietly: "renice -n 19 $$ >/dev/null 2>&1; ionice -c 3 -p $$ >/dev/null 2>&1; " +
         "idx=" + root.cache + "; mkdir -p ~/.cache/quickintosh; began=$(date +%s); tmp=$(mktemp \"$idx.XXXXXX\") || exit 1; trap 'rm -f \"$tmp\"' EXIT; "
 
+    // Only a complete scan forgets deleted files. Its date is kept beside the list, because few sessions
+    // last as long as the time between two of them.
+    readonly property string everything: "find ~ " + root.excluded + " -type f -printf '%T@ %p\\n' 2>/dev/null | sort -rn | cut -d' ' -f2- > \"$tmp\"; " +
+        "touch -d @$began \"$tmp\" \"$idx.complete\"; mv \"$tmp\" \"$idx\"; head -n " + root.kept + " \"$idx\"; "
+    readonly property int completeAgain: 10
+
     Process {
         id: scan
-        command: ["bash", "-c", root.quietly +
-            "find ~ " + root.excluded + " -type f -printf '%T@ %p\\n' 2>/dev/null | sort -rn | cut -d' ' -f2- > \"$tmp\"; " +
-            "touch -d @$began \"$tmp\"; mv \"$tmp\" \"$idx\"; head -n " + root.kept + " \"$idx\""
-        ]
+        command: ["bash", "-c", root.quietly + root.everything]
         stdout: StdioCollector { id: scanned }
         onExited: code => { if (!code) root.load(scanned.text) }
     }
@@ -85,6 +90,9 @@ Scope {
     Process {
         id: recentScan
         command: ["bash", "-c", root.quietly +
+            "complete=$(stat -c %Y \"$idx.complete\" 2>/dev/null || echo 0); " +
+            "if [ $((began - complete)) -ge " + Math.round(root.options.indexing.fullReindexHours * 3600) + " ]; then " +
+            root.everything + "exit " + root.completeAgain + "; fi; " +
             "[ -e \"$idx\" ] || touch \"$idx\"; since=$(($(stat -c %Y \"$idx\") - 60)); " +
             "new=$(find ~ " + root.excluded + " -type f -newermt @$since -printf '%T@ %p\\n' 2>/dev/null | sort -rn | cut -d' ' -f2-); " +
             "if [ -n \"$new\" ]; then " +
@@ -95,7 +103,10 @@ Scope {
             "else touch -d @$began \"$idx\"; fi"
         ]
         stdout: StdioCollector { id: recentlyScanned }
-        onExited: code => { if (!code) root.merge(recentlyScanned.text) }
+        onExited: code => {
+            if (code === root.completeAgain) root.load(recentlyScanned.text)
+            else if (!code) root.merge(recentlyScanned.text)
+        }
     }
 
     // While the memory is short, a game runs or nobody can see the desktop, the scan waits. It then
@@ -113,12 +124,5 @@ Scope {
         running: true
         repeat: true
         onTriggered: root.lookForRecent()
-    }
-
-    Timer {
-        interval: root.options.indexing.fullReindexHours * 60 * 60 * 1000
-        running: true
-        repeat: true
-        onTriggered: root.rebuild()
     }
 }

@@ -39,7 +39,7 @@ ShellRoot{
 
  def index(self,directory,count):
   path=Path(directory)/'home/.cache/quickintosh/spotlight_file_index.txt';path.parent.mkdir(parents=True)
-  path.write_text(''.join(f'/data/file-{i}.txt\n' for i in range(count)));return path
+  path.write_text(''.join(f'/data/file-{i}.txt\n' for i in range(count)));path.with_name(path.name+'.complete').touch();return path
 
  def value(self,output,name):return re.search(name+r' (\S+)',output)[1]
 
@@ -112,6 +112,17 @@ ShellRoot{
    output=self.shell(directory,''' onChangesChanged:if(fileIndex.length>3){console.log("FOUND",fileIndex.map(p=>p.split("/").pop()).join("|"));Qt.quit()}''',minutes='.01')
    self.assertIn('FOUND yesterday.txt|file-0.txt|file-1.txt|file-2.txt',output)
    self.assertGreater(path.stat().st_mtime,now-5)
+
+ def test_deleted_files_leave_when_the_last_complete_scan_is_old(self):
+  for age in (None,2*86400):
+   with self.subTest(age=age),tempfile.TemporaryDirectory() as directory:
+    path=self.index(directory,2000);home=Path(directory)/'home';(home/'kept.txt').touch();complete=path.with_name(path.name+'.complete')
+    if age is None:complete.unlink()
+    else:os.utime(complete,(time.time()-age,)*2)
+    output=self.shell(directory,''' onChangesChanged:if(fileIndex.length===1){console.log("ONLY",fileIndex[0]);Qt.quit()}''',minutes='.01')
+    self.assertIn('ONLY '+str(home/'kept.txt'),output)
+    self.assertEqual(path.read_text().splitlines(),[str(home/'kept.txt')])
+    self.assertGreater(complete.stat().st_mtime,time.time()-20)
 
  def test_a_scan_leaves_the_list_in_place_until_the_new_one_is_complete(self):
   source=(FOLDER/'FileIndex.qml').read_text()
