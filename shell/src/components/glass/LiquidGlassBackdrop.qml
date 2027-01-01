@@ -189,6 +189,7 @@ Item {
     onReadyChanged: {
         if (!ready && staged) { warm = false; discardFrame() }
         if(ready)retained=true
+        else feedLinger.restart()
         if(ready)Qt.callLater(function(){RenderingState.register(root.Window.window,root.element)})
         if (ready)
             warmTimer.restart()
@@ -203,6 +204,9 @@ Item {
         function onLatestGeometryChanged() { if(!GlassTracker.fast && root.ready)settledUpdate.restart() }
     }
     Timer { id:settledUpdate;interval:0;onTriggered:{root.refreshScene()} }
+    // Closed glass lets go of the wallpaper feed, but only after it has faded:
+    // without a source the backdrop turns blank at once.
+    Timer { id:feedLinger;interval:1000 }
     Timer {
         id: regionTimer
         interval: 0
@@ -247,7 +251,7 @@ Item {
                     readonly property bool requested:ShellConfig.options.wallpaper.videoEnabled && !GlassWallpaper.preview &&
                         scene.animatedPath!=='' && GlassWallpaper.videoFailures[scene.outputName]!==scene.animatedPath
                     active:requested && (root.ready || root.retained) && !root.frozenSource
-                    sourceComponent:AnimatedBackdrop{path:scene.animatedPath;playing:GlassWallpaper.videoPlaying && ShellConfig.options.wallpaper.videoEnabled}
+                    sourceComponent:AnimatedBackdrop{live:root.ready || feedLinger.running;path:scene.animatedPath;playing:GlassWallpaper.videoPlaying && ShellConfig.options.wallpaper.videoEnabled}
                 }
                 WallpaperCrossfade {
                     visible:!animatedBackground.requested
