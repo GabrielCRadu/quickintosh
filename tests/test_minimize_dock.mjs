@@ -9,16 +9,18 @@ const wm = source('services/WindowManager.qml')
 const rank = vm.runInNewContext('('+wm.slice(wm.indexOf('function rank('),wm.indexOf('    property bool macKeys'))+')')
 const Policy = vm.createContext({})
 vm.runInContext(source('tahoedock/DockPolicy.js'),Policy)
-function click(instances,clickAction='default',focusedAddress='') {
+function click(instances,clickAction='default',focusedAddress='',launchpad=false) {
     const calls = []
+    const LaunchpadState = {opened:launchpad,closeThen(action){calls.push(['close Launchpad']);this.opened=false;action()}}
     const context = {
+        LaunchpadState,
         Qt:{ShiftModifier:1}, instances, controller:{focusedAddress,hiddenDestinations:{}},
         Policy, DesktopEntries:{heuristicLookup:()=>null}, options:{clickOverrides:[],clickAction},
         focusWindow: address=>calls.push(['focus',address]),
         WindowManager:{rank,macKeys:true,request:(address,restore)=>calls.push(['restore',address,restore])},
         Quickshell:{execDetached:args=>calls.push(['unhide',args.at(-1)])}
     }
-    vm.runInNewContext(dock.slice(dock.indexOf('function activate(entry'),dock.indexOf(' function menu(entry'))+'\nactivate({kind:"app",instances},0,null)',context)
+    vm.runInNewContext(dock.slice(dock.indexOf('function activate(entry'),dock.indexOf(' function menu(entry'))+'\nvar root={activate}\nactivate({kind:"app",instances},0,null)',context)
     return calls
 }
 const first = {address:'0xa',ws:-10,wsName:'special:hidden_qimin_100_1'}
@@ -29,6 +31,9 @@ test('prefer visible MRU over minimized windows',()=>{
 test('restore only the last minimized window or the exact thumbnail',()=>{
     for(const list of [[first,last],[last,first]])assert.deepEqual(click(list),[['restore','0xb',true]])
     assert.deepEqual(click([first]),[['restore','0xa',true]])
+})
+test('a click while Launchpad is open closes it before the window gets the focus',()=>{
+    assert.deepEqual(click([{address:'0xd',ws:1,focusOrder:0}],'default','',true),[['close Launchpad'],['focus','0xd']])
 })
 test('unhide without restoring minimized siblings',()=>{
     const calls=click([last,{address:'0xc',ws:-20,wsName:'special:hidden_editor'}])
