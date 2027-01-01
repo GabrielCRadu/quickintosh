@@ -143,6 +143,7 @@ NOISE = re.compile(r'^/etc/(\.updated|ld\.so\.cache|selinux/[^/]+/policy/policy\
                    r'|^/home/tester/(\.ssh|install\.sh|answers\.json|\.qi-test)(/|$)')
 
 
+UPGRADE_COPIES = ('.pacnew', '.rpmnew', '.dpkg-dist', '.ucf-dist')
 PACKAGE_PRESENT = ('f() { if command -v pacman >/dev/null; then pacman -Q "$1"; elif command -v rpm >/dev/null; then rpm -q "$1"; '
                    'else dpkg-query -W -f "\\${Status}" "$1" | grep -q "ok installed"; fi; }; f')
 # While the setup window is up: the VM's real screen every 20 s (QMP), beside the window's own page images.
@@ -482,6 +483,8 @@ def compare(before, after, noise=None):
         new_folders = {p for p, names in owners_after.items() if names & upgraded and p not in listed_before}
         old_folders = {p for p, names in owners_before.items() if names & upgraded and p not in listed_after}
         files_added = [p for p in files_added if p not in new and os.path.dirname(p) not in new_folders]
+        # The new default of a config file someone edited, saved beside it (the cloud image edits Arch's locale.gen).
+        files_added = [p for p in files_added if not (p.endswith(UPGRADE_COPIES) and os.path.splitext(p)[0] in new)]
         changed = [p for p in changed if p not in new]
         files_gone = [p for p in files_gone if p not in old and os.path.dirname(p) not in old_folders]
         if 'pcre2' in upgraded:
