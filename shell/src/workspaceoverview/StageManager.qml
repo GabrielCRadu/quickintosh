@@ -8,6 +8,7 @@ import Quickshell.Io
 import Quickshell.Hyprland
 import Quickshell.Wayland
 import qs.services
+import qs.components.glass
 import qs.tahoedock as Dock
 
 Scope {
@@ -94,7 +95,17 @@ Scope {
             readonly property var previewsToShow: groups.length === 1 && groups[0].windows.length === 1
                 ? groups : groups.filter(r => !r.active)
             readonly property var front: groups.find(r => r.active)
-            readonly property bool expanded: manager.state.prefs.recents || hover.hovered
+            // As in macOS, the strip gives way to a window that covers it, and the
+            // left edge of the screen brings it back.
+            readonly property bool covered: {
+                if (!showing || !monitor) return false
+                const reserved = GlassTracker.monitorSnapshots.find(m => m.name === modelData.name)?.reserved ?? [0, 0, 0, 0]
+                const top = monitor.y + reserved[1] + (screen.height - reserved[1] - reserved[3] - height) / 2 + strip.y
+                return manager.state.clients.some(c => c.workspace?.id === space && Model.covers(c, monitor.x, top, cardsWidth, stripHeight))
+            }
+            readonly property bool expanded: manager.state.prefs.recents && !covered || hover.hovered
+            // The part of the surface that the cards fill when nobody points at them.
+            readonly property int cardsWidth: 132
             readonly property var members: (front?.windows.length ?? 0) > 1 ? front.windows : []
             anchors.left: true
             implicitWidth: 156
@@ -105,14 +116,15 @@ Scope {
             readonly property int rowHeight: Math.min(116, Math.max(1, height - insetHeight))
             readonly property int capacity: Model.railCapacity(height - insetHeight, rowHeight)
             readonly property int stripHeight: Math.min(height, Math.min(capacity, previewsToShow.length) * rowHeight + insetHeight)
-            readonly property bool showing: space > 0 && (previewsToShow.length > 0 || (front?.windows.length ?? 0) > 1) && !front?.windows.some(c => c.fullscreen)
+            readonly property bool showing: space > 0 && (previewsToShow.length > 0 || (front?.windows.length ?? 0) > 1) && !front?.windows.some(c => c.fullscreen === 2)
             color: "transparent"
-            exclusiveZone: showing && manager.state.prefs.recents ? implicitWidth : 0
+            // A maximized window takes the whole desk; the strip then opens over it.
+            exclusiveZone: showing && manager.state.prefs.recents && !front?.windows.some(c => c.fullscreen) ? implicitWidth : 0
             WlrLayershell.namespace: "quickintosh:stage-manager"
             WlrLayershell.layer: WlrLayer.Top
             mask: Region {
                 y: strip.y
-                width: !rail.showing ? 0 : rail.expanded ? 156 : 8
+                width: !rail.showing ? 0 : rail.expanded ? 156 : rail.covered ? 3 : 8
                 height: rail.stripHeight
             }
             // One compositor source per address survives parking and reordering.

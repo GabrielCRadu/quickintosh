@@ -145,7 +145,7 @@ Singleton {
         const chosen = row.windows.find(c => c.address === focusAddress) || row.windows[0]
         for (const c of row.windows) if (Model.origin(c)) move(c, space)
         if (!join) for (const other of all) if (other.key !== row.key)
-            for (const c of other.windows) if (!Model.origin(c)) move(c, "special:qistage_" + space)
+            for (const c of other.windows) if (!Model.origin(c)) move(c, Model.parking(c, space))
         recent = [chosen.address, ...recent.filter(a => a !== chosen.address)]
         Hyprland.dispatch(Hyprland.usingLua ? 'hl.dsp.focus({window="address:' + chosen.address + '"})' : 'focuswindow address:' + chosen.address)
         settle.restart()
@@ -157,7 +157,7 @@ Singleton {
         if (!members || members.windows.length < 2) return
         for (const w of members.windows) next[w.address] = w.address === c.address ? "solo:" + c.address : "group:" + members.windows.find(x => x.address !== c.address).address
         links = next
-        move(c, "special:qistage_" + c.workspace.id)
+        move(c, Model.parking(c, c.workspace.id))
     }
     Timer {
         id: settle
@@ -188,7 +188,7 @@ Singleton {
             if (!front) continue
             for (const c of front.windows) if (Model.origin(c)) move(c, space)
             for (const r of visible.slice(1)) for (const c of r.windows)
-                if (!Model.origin(c)) move(c, "special:qistage_" + space)
+                if (!Model.origin(c)) move(c, Model.parking(c, space))
         }
     }
 }

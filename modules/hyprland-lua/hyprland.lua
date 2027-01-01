@@ -841,7 +841,9 @@ local function applyWindowMode(w, ws)
     if not addr or not ws or (not ws.id and not ws.special) then return end
 
     if w.class == "org.quickintosh.Finder.FileChooser" or (w.class == "org.gnome.Nautilus" and (w.title or ""):match("^Finder — ")) then return end
-    if ws.special and ws.name and ws.name:match("^special:hidden_") then return end
+    -- Minimized windows and the other stages of Stage Manager wait here for their desk.
+    -- Another mode would tile them, and they would come back with a new place and size.
+    if ws.special and ws.name and (ws.name:match("^special:hidden_") or ws.name:match("^special:qistage_")) then return end
     local mode = readWorkspaceMode(ws)
     if mode == "macos" then
         if w.fullscreen == 2 then return end

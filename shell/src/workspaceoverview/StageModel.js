@@ -1,9 +1,21 @@
 .pragma library
 
 // A workspace name is also a recovery record if the shell is restarted.
+// Older versions kept every window of a desktop in one, without the address.
 function origin(client) {
-    const match = /^special:qistage_([1-9][0-9]*)$/.exec(client.workspace?.name || "")
+    const match = /^special:qistage_([1-9][0-9]*)(?:_[0-9a-f]+)?$/i.exec(client.workspace?.name || "")
     return match ? Number(match[1]) : 0
+}
+// Hyprland keeps one maximized window per workspace and would shrink the others.
+function parking(client, space) {
+    return "special:qistage_" + space + "_" + client.address.replace(/^0x/i, "")
+}
+// Whether a window lies over an area, both in the coordinates of all monitors.
+// Tiles leave room for the strip; only windows placed freely or maximized can cover it.
+function covers(client, x, y, width, height) {
+    if (client.mapped === false || client.hidden || !(client.floating || client.fullscreen) || !client.at || !client.size) return false
+    return client.at[0] < x + width && client.at[0] + client.size[0] > x
+        && client.at[1] < y + height && client.at[1] + client.size[1] > y
 }
 function eligible(c) {
     return c.mapped !== false && !c.pinned && !c.hidden && /^0x[0-9a-f]+$/i.test(c.address)

@@ -93,6 +93,18 @@ const staged = [
   client('0xe',-2,{workspace:{id:-2,name:'special:hidden_qimin_10_1'}})
 ]
 assert.equal(stageModel.groups(staged,1,{},true,[]).length,1)
+// Each window waits in a workspace of its own; the older shared one is still recognized.
+assert.equal(stageModel.parking(client('0xB0b',3),3),'special:qistage_3_B0b')
+assert.equal(stageModel.origin(client('0xb0b',-9,{workspace:{id:-9,name:stageModel.parking(client('0xb0b',3),3)}})),3)
+// The strip is 132 x 300 at the left of a monitor that starts at 1920,140.
+const over = (at, size, more) => stageModel.covers(client('0xa',1,{at,size,floating:true,...more}),1920,500,132,300)
+assert.equal(over([1930,200],[900,600]),true)
+assert.equal(over([2052,200],[900,600]),false)
+assert.equal(over([1000,200],[920,600]),false)
+assert.equal(over([1930,200],[900,300]),false)
+assert.equal(over([1930,200],[900,600],{floating:false}),false)
+assert.equal(over([1920,172],[1280,800],{floating:false,fullscreen:1}),true)
+assert.equal(over([1930,200],[900,600],{hidden:true}),false)
 const split = stageModel.groups(staged,1,{},false,['0xb'])
 assert.equal(split.length,2)
 assert.equal(split[0].active,false)

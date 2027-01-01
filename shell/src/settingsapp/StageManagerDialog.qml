@@ -61,6 +61,7 @@ SettingsTaskDialog {
                     objectName: "stage-recents"
                     kind: "switch"
                     label: "Recent applications"
+                    description: "When off, they stay hidden until you move the pointer to the left edge of the screen."
                     checked: dialog.prefs.recents
                     onToggled: value => dialog.prefs.recents = value
                 }

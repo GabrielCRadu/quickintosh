@@ -679,7 +679,7 @@ exec {shlex.quote(str(native))} "$@"
                                                    env=env, text=True, stderr=subprocess.DEVNULL, timeout=5).strip()
 
                 def parked_clients():
-                    return [c for c in clients().values() if c['workspace']['name'] == 'special:qistage_1']
+                    return [c for c in clients().values() if c['workspace']['name'].startswith('special:qistage_1_')]
 
                 timings = {}
                 for origin in ('shortcut', 'control', 'settings'):
@@ -732,7 +732,7 @@ exec {shlex.quote(str(native))} "$@"
                 ipc('stageManager', 'enable')
                 def both_parked():
                     names = [c['workspace']['name'] for c in clients().values()]
-                    return names.count('special:qistage_1') == 2 and names.count(f'special:qistage_{space}') == 1
+                    return sum(n.startswith('special:qistage_1_') for n in names) == 2 and sum(n.startswith(f'special:qistage_{space}_') for n in names) == 1
                 wait(both_parked, 'park on both monitors', 4)
                 ipc('stageManager', 'disable')
                 wait(lambda: not any('qistage_' in c['workspace']['name'] for c in clients().values()), 'restore both desks')
@@ -841,7 +841,7 @@ exec {shlex.quote(str(native))} "$@"
             subprocess.run([keyboard],env=env,check=True,timeout=5)
             wait(lambda: ipc('stageManager','status') == 'enabled', 'Super+Tab', 4)
             def parked():
-                return [k for k,c in clients().items() if c['workspace']['name'] == 'special:qistage_1']
+                return [k for k,c in clients().items() if c['workspace']['name'].startswith('special:qistage_1_')]
             wait(lambda: len(parked()) == 1, 'stage parking')
             assert parked()[0] in ('Alpha', 'Beta')
             assert clients()['Epsilon']['workspace']['name'].startswith('special:hidden_')
