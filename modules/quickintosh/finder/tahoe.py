@@ -258,3 +258,31 @@ before('file-chooser', '    gtk_widget_class_bind_template_child (widget_class, 
 before('file-chooser', '    g_object_set_data (G_OBJECT (self), "qi-compact", self->breakpoint);',
        '''    g_object_set_data (G_OBJECT (self), "qi-bottom-views", self->view_controls);
     g_object_set_data (G_OBJECT (self), "qi-choices", self->choices_menu_button);''')
+
+# The header already toggles the sidebar. Keep F9 on the chooser itself so
+# it can also dismiss the sidebar when the overlay covers the header.
+chooser_ui = Path('src/resources/ui/nautilus-file-chooser.blp')
+blueprint = chooser_ui.read_text()
+start = blueprint.index('                    ToggleButton {\n                      active: bind split_view.show-sidebar')
+end = blueprint.index('                    Adw.LayoutSlot {', start)
+if 'trigger: "F9";' not in blueprint[start:end]:
+    raise ValueError('Unexpected chooser sidebar shortcut')
+chooser_ui.write_text(blueprint[:start] + blueprint[end:])
+before('file-chooser', 'static void\nnautilus_file_chooser_constructed (', '''
+static gboolean
+qi_toggle_chooser_sidebar (GtkWidget *widget, GVariant *args, gpointer data)
+{
+    AdwOverlaySplitView *split = ADW_OVERLAY_SPLIT_VIEW (data);
+    if (!adw_overlay_split_view_get_collapsed (split))
+        return FALSE;
+    adw_overlay_split_view_set_show_sidebar (split, !adw_overlay_split_view_get_show_sidebar (split));
+    return TRUE;
+}
+''')
+before('file-chooser', '    gtk_widget_set_visible (self->title_widget, FALSE);', '''
+    GtkShortcutController *sidebar_keys = GTK_SHORTCUT_CONTROLLER (gtk_shortcut_controller_new ());
+    gtk_shortcut_controller_set_scope (sidebar_keys, GTK_SHORTCUT_SCOPE_MANAGED);
+    gtk_shortcut_controller_add_shortcut (sidebar_keys, gtk_shortcut_new (
+        gtk_keyval_trigger_new (GDK_KEY_F9, 0),
+        gtk_callback_action_new (qi_toggle_chooser_sidebar, self->split_view, NULL)));
+    gtk_widget_add_controller (GTK_WIDGET (self), GTK_EVENT_CONTROLLER (sidebar_keys));''')
