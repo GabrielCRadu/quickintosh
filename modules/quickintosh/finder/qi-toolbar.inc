@@ -101,9 +101,7 @@ qi_toolbar_install (NautilusToolbar *self, AdwToolbarView *content)
     else {
         AdwOverlaySplitView *split = g_object_get_data (G_OBJECT (window), "qi-split");
         adw_overlay_split_view_set_sidebar_width_fraction (split, 0.26);
-        GtkWidget *sidebar = adw_overlay_split_view_get_sidebar (split);
-        GtkWidget *find = qi_find_widget (sidebar, GTK_TYPE_TOGGLE_BUTTON);
-        if (find) gtk_button_set_child (GTK_BUTTON (find), qi_picture ("search", 18));
+        gtk_widget_add_css_class (GTK_WIDGET (self), "content-pane");
         gtk_widget_add_css_class (GTK_WIDGET (content), "content-pane");
     }
     GtkWidget *places = g_object_get_data (G_OBJECT (window), "qi-places");
@@ -205,7 +203,7 @@ qi_toolbar_install (NautilusToolbar *self, AdwToolbarView *content)
     gtk_widget_add_css_class (self->sidebar_button, "qi-sidebar-toggle");
     if (compact) {
         GObject *split = g_object_get_data (G_OBJECT (window), "qi-split");
-        g_object_bind_property (split, "collapsed", self->sidebar_button, "visible", G_BINDING_SYNC_CREATE);
+        gtk_widget_set_visible (self->sidebar_button, TRUE);
         g_object_bind_property (split, "show-sidebar", self->sidebar_button, "active",
                                 G_BINDING_BIDIRECTIONAL | G_BINDING_SYNC_CREATE);
         qi_sync_toolbar (GTK_ROOT (window));

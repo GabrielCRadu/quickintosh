@@ -259,22 +259,50 @@ before('file-chooser', '    g_object_set_data (G_OBJECT (self), "qi-compact", se
        '''    g_object_set_data (G_OBJECT (self), "qi-bottom-views", self->view_controls);
     g_object_set_data (G_OBJECT (self), "qi-choices", self->choices_menu_button);''')
 
-# The header already toggles the sidebar. Keep F9 on the chooser itself so
-# it can also dismiss the sidebar when the overlay covers the header.
+# Keep one sidebar toggle and a window-level F9 shortcut at every width.
 chooser_ui = Path('src/resources/ui/nautilus-file-chooser.blp')
 blueprint = chooser_ui.read_text()
 start = blueprint.index('                    ToggleButton {\n                      active: bind split_view.show-sidebar')
 end = blueprint.index('                    Adw.LayoutSlot {', start)
 if 'trigger: "F9";' not in blueprint[start:end]:
     raise ValueError('Unexpected chooser sidebar shortcut')
-chooser_ui.write_text(blueprint[:start] + blueprint[end:])
+blueprint = blueprint[:start] + blueprint[end:]
+
+# Keep the toolbar outside the overlay: the sidebar may cover files, never
+# the window controls, navigation or search. Preserve the native slot bindings.
+start = blueprint.index('          [top]\n          $NautilusToolbar toolbar {')
+end = blueprint.index('          content: Adw.Bin slot_container', start)
+header = blueprint[start:end]
+blueprint = blueprint[:start] + blueprint[end:]
+start = blueprint.index('      child: Adw.OverlaySplitView split_view {')
+end = blueprint.index('\n    };\n  };\n\n  Adw.Breakpoint', start)
+split = blueprint[start:end].replace('child: Adw.OverlaySplitView', 'content: Adw.OverlaySplitView', 1)
+start_search = split.index('            [start]\n            ToggleButton {')
+end_search = split.index('            title-widget: Label title_widget', start_search)
+if 'slot.search-global' not in split[start_search:end_search]:
+    raise ValueError('Unexpected chooser sidebar header')
+split = split[:start_search] + '            visible: false;\n' + split[end_search:]
+chooser_ui.write_text(blueprint[:start] + '      child: Adw.ToolbarView {\n' +
+                      header + split + '\n      };' + blueprint[end:])
+
+# Retain Search Everywhere beside the other view actions without changing
+# Nautilus' positional sort section or the Ctrl+Shift+F accelerator.
+views_ui = chooser_ui.with_name('nautilus-view-controls.blp')
+views = views_ui.read_text()
+marker = '    item {\n      label: _("Show _Hidden Files");'
+if views.count(marker) != 1:
+    raise ValueError('Unexpected view menu')
+views_ui.write_text(views.replace(marker, '''    item {
+      label: _("Search Everywhere");
+      action: "slot.search-global";
+    }
+
+''' + marker))
 before('file-chooser', 'static void\nnautilus_file_chooser_constructed (', '''
 static gboolean
 qi_toggle_chooser_sidebar (GtkWidget *widget, GVariant *args, gpointer data)
 {
     AdwOverlaySplitView *split = ADW_OVERLAY_SPLIT_VIEW (data);
-    if (!adw_overlay_split_view_get_collapsed (split))
-        return FALSE;
     adw_overlay_split_view_set_show_sidebar (split, !adw_overlay_split_view_get_show_sidebar (split));
     return TRUE;
 }

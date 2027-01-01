@@ -1,6 +1,7 @@
 """Check the built Arch bundle cannot launch an undecorated Nautilus process."""
 from pathlib import Path
-import os, subprocess, tempfile, unittest
+import os, re, shutil, subprocess, tempfile, unittest
+import xml.etree.ElementTree as ET
 
 BUNDLE = os.environ.get('QUICKINTOSH_TEST_BUNDLE')
 
@@ -26,6 +27,25 @@ class FinderEntrypoints(unittest.TestCase):
                 css = (Path(home)/'.config/gtk-4.0'/name).read_text()
                 for selector in ('.qi-picture', '.qi-capsule', '.qi-folder-name'):
                     self.assertIn('window.nautilus-file-chooser '+selector, css)
+
+    @unittest.skipUnless(shutil.which('gresource'), 'GLib resource inspector required')
+    def test_chooser_header_is_outside_sidebar_overlay(self):
+        wrapper = (Path(BUNDLE)/'runtime/bin/quickintosh-finder').read_text()
+        binary = Path(re.search(r'/nix/store/[a-z0-9]+-nautilus-[0-9.]+/bin', wrapper)[0])/'.nautilus-wrapped'
+
+        def resource(name):
+            return subprocess.check_output(['gresource', 'extract', binary,
+                f'/org/gnome/nautilus/ui/nautilus-{name}.ui'], text=True)
+
+        chooser = resource('file-chooser')
+        root = ET.fromstring(chooser)
+        header = root.find(".//object[@class='AdwToolbarView']/child[@type='top']/object[@id='toolbar']/../..")
+        self.assertIsNotNone(header)
+        self.assertIsNotNone(header.find("property[@name='content']/object[@id='split_view']"))
+        self.assertEqual(len(root.findall(".//object[@class='NautilusToolbar']")), 1)
+        self.assertNotIn('slot.search-global', chooser)
+        self.assertIn('slot.search-global', resource('view-controls'))
+        self.assertIn('slot.search-visible', resource('toolbar'))
 
     def test_dbus_activation_uses_same_wrapper(self):
         runtime = Path(BUNDLE) / 'runtime'
