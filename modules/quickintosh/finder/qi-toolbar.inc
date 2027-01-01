@@ -43,9 +43,8 @@ qi_find_widget (GtkWidget *root, GType type)
 }
 
 static void
-qi_view_options (AdwHeaderBar *header, GtkWidget *views)
+qi_view_options (AdwHeaderBar *header, GtkWidget *controls, GtkWidget *views)
 {
-    GtkWidget *controls = qi_find_widget (GTK_WIDGET (header), NAUTILUS_TYPE_VIEW_CONTROLS);
     if (!controls) return;
     GtkWidget *split = adw_bin_get_child (ADW_BIN (controls));
     GtkWidget *menu = qi_find_widget (split, GTK_TYPE_MENU_BUTTON);
@@ -56,7 +55,10 @@ qi_view_options (AdwHeaderBar *header, GtkWidget *views)
     gtk_menu_button_set_child (GTK_MENU_BUTTON (menu), qi_picture ("dots", 18));
     gtk_widget_set_tooltip_text (menu, _("View Options"));
     g_object_ref (controls);
-    adw_header_bar_remove (header, controls);
+    if (header)
+        adw_header_bar_remove (header, controls);
+    else
+        gtk_box_remove (GTK_BOX (gtk_widget_get_parent (controls)), controls);
     gtk_box_append (GTK_BOX (views), controls);
     g_object_unref (controls);
 }
@@ -161,7 +163,23 @@ qi_toolbar_install (NautilusToolbar *self, AdwToolbarView *content)
     g_object_set_data (G_OBJECT (self), "qi-grid", grid);
     g_object_set_data (G_OBJECT (self), "qi-list", list);
     if (!compact) qi_button (views, "image", _("Gallery"), "view.qi-mode::gallery");
-    qi_view_options (header, views);
+    qi_view_options (header, qi_find_widget (GTK_WIDGET (header), NAUTILUS_TYPE_VIEW_CONTROLS), views);
+    if (compact) {
+        GtkWidget *choices = g_object_get_data (G_OBJECT (window), "qi-choices");
+        gtk_menu_button_set_child (GTK_MENU_BUTTON (choices), qi_picture ("filter-2", 18));
+        gtk_widget_add_css_class (choices, "qi-capsule");
+        GtkWidget *controls = g_object_get_data (G_OBJECT (window), "qi-bottom-views");
+        GtkWidget *footer = gtk_widget_get_parent (controls);
+        GtkWidget *group = gtk_box_new (GTK_ORIENTATION_HORIZONTAL, 0);
+        gtk_widget_add_css_class (group, "qi-capsule");
+        gtk_widget_set_valign (group, GTK_ALIGN_CENTER);
+        gtk_box_append (GTK_BOX (footer), group);
+        GtkWidget *bottom_grid = qi_button (group, "grid", _("Grid View"), "view.qi-mode::grid");
+        GtkWidget *bottom_list = qi_button (group, "list", _("List View"), "view.qi-mode::list");
+        g_object_bind_property (grid, "css-classes", bottom_grid, "css-classes", G_BINDING_SYNC_CREATE);
+        g_object_bind_property (list, "css-classes", bottom_list, "css-classes", G_BINDING_SYNC_CREATE);
+        qi_view_options (NULL, controls, group);
+    }
     /* Keep the native search and path stack together, anchored like Photos. */
     GtkWidget *tools = g_object_ref (adw_header_bar_get_title_widget (header));
     adw_header_bar_set_title_widget (header, gtk_box_new (GTK_ORIENTATION_HORIZONTAL, 0));

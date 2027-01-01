@@ -250,3 +250,11 @@ before('file-chooser', '    gtk_window_set_default_size (GTK_WINDOW (self), widt
     g_object_set_data (G_OBJECT (self), "qi-compact", self->breakpoint);
     qi_toolbar_install (self->toolbar,
         ADW_TOOLBAR_VIEW (adw_overlay_split_view_get_content (ADW_OVERLAY_SPLIT_VIEW (self->split_view))));''')
+
+# The narrow layout owns a second view switcher, independent of the header.
+before('file-chooser', '    GtkWidget *choices_menu_button;', '    GtkWidget *view_controls;')
+before('file-chooser', '    gtk_widget_class_bind_template_child (widget_class, NautilusFileChooser, choices_menu_button);',
+       '    gtk_widget_class_bind_template_child (widget_class, NautilusFileChooser, view_controls);')
+before('file-chooser', '    g_object_set_data (G_OBJECT (self), "qi-compact", self->breakpoint);',
+       '''    g_object_set_data (G_OBJECT (self), "qi-bottom-views", self->view_controls);
+    g_object_set_data (G_OBJECT (self), "qi-choices", self->choices_menu_button);''')
