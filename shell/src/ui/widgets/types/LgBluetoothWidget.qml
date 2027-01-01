@@ -329,9 +329,11 @@ WidgetBase {
         }
     }
 
-    // Left-click toggles Bluetooth (never while editing/resizing/previewing widgets).
+    // A click on the symbol toggles Bluetooth (never while editing/resizing/previewing widgets). The rest of the
+    // card does nothing: a stray click there must not disconnect a Bluetooth mouse or keyboard.
     MouseArea {
-        anchors.fill: parent
+        anchors.fill: btGlyph
+        anchors.margins: -host.s * 0.05
         enabled: !host.isEditing && host.hasAdapter
         acceptedButtons: Qt.LeftButton
         cursorShape: enabled ? Qt.PointingHandCursor : Qt.ArrowCursor

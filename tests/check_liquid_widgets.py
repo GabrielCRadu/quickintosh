@@ -52,6 +52,7 @@ ShellRoot {
             property string theme: ""
             visible:theme !== ""; x:10; y:10; spacing:10
             Repeater {
+                id: cards
                 // No adapter, off, nothing connected, one device, two, and a device whose name is markup.
                 model: [[false, false, []], [true, false, []], [true, true, []], [true, true, ["AirPods Pro"]],
                     [true, true, ["A keyboard with a long name", "Mouse"]], [true, true, ["<img src='file:///markup-in-a-name.png'>"]]]
@@ -77,6 +78,7 @@ ShellRoot {
         }
         function load(data:string):void { root.items=JSON.parse(data).items }
         function bluetooth(theme:string):void { root.items=[]; bluetooth.theme=theme }
+        function enabled(card:int):bool { return cards.itemAt(card).btEnabled }
         function line(at:real):int { lyrics.currentPositionSec=at; return lyrics._currentIndex }
         function cities():string { return JSON.stringify(world.entries) }
         function change():void { world.cities=[{name:"Tokyo",tz:"Asia/Tokyo"}]; world.cities=[{name:"Lima",tz:"America/Lima"}] }
@@ -143,6 +145,28 @@ def main():
                 call('bluetooth', theme)
                 time.sleep(1.2)
                 sp.run(['grim', str(out / f'bluetooth-{theme}.png')], check=True, timeout=10)
+            # Only the symbol of the fourth card, which starts 499 pixels from the left, turns Bluetooth off and on.
+            with sp.Popen([os.environ['QUICKINTOSH_TEST_PRIVATE_POINTER']], stdin=sp.PIPE, stdout=sp.PIPE, text=True) as pointer:
+                def click(x, y):
+                    for _ in range(6):
+                        at = json.loads(sp.check_output(['hyprctl', '-j', 'cursorpos'], text=True))
+                        if abs(at['x'] - x) < 1 and abs(at['y'] - y) < 1:
+                            break
+                        send(f"move {x - at['x']} {y - at['y']}")
+                    send('down')
+                    send('up')
+                    time.sleep(.3)
+                    return call('enabled', 3)
+
+                def send(command):
+                    pointer.stdin.write(command + '\n')
+                    pointer.stdin.flush()
+                    assert pointer.stdout.readline().strip() == 'ok', command
+                    time.sleep(.06)
+                clicks = {'symbol': click(540, 58), 'symbol again': click(540, 58), 'name': click(530, 120),
+                          'device': click(540, 138), 'empty corner': click(630, 40)}
+                pointer.stdin.close()
+            assert clicks == {'symbol': 'false', 'symbol again': 'true', 'name': 'true', 'device': 'true', 'empty corner': 'true'}, clicks
             call('bluetooth', '')
             assert 'markup-in-a-name' not in (out / 'liquid.log').read_text(), 'a device name was read as markup'
 
