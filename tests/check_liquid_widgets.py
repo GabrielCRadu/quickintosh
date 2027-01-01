@@ -47,6 +47,23 @@ ShellRoot {
             visible:false; width:300; height:200; synced:true
             lines:LyricsState.parseLrc("[00:01.00]one\\n[00:05.00]two\\n[20:00.00]three")
         }
+        Row {
+            id: bluetooth
+            property string theme: ""
+            visible:theme !== ""; x:10; y:10; spacing:10
+            Repeater {
+                // No adapter, off, nothing connected, one device, two, and a device whose name is markup.
+                model: [[false, false, []], [true, false, []], [true, true, []], [true, true, ["AirPods Pro"]],
+                    [true, true, ["A keyboard with a long name", "Mouse"]], [true, true, ["<img src='file:///markup-in-a-name.png'>"]]]
+                LgBluetoothWidget {
+                    required property var modelData
+                    width:153; height:153; desktopWidget:true
+                    widgetData:({type:"lg_bluetooth", size:"s", theme:bluetooth.theme})
+                    look:({theme:bluetooth.theme, glass:bluetooth.theme === "glass", light:bluetooth.theme === "light"})
+                    mockAdapterPresent:modelData[0]; mockEnabled:modelData[1]; mockConnected:Array.from(modelData[2])
+                }
+            }
+        }
         LgWorldClock { id: world; cities:[{name:"Kolkata",tz:"Asia/Kolkata"},{name:"Nowhere",tz:"no/zone"}] }
         Connections { target:lyrics.Window.window; function onFrameSwapped() { root.frames++ } }
     }
@@ -59,6 +76,7 @@ ShellRoot {
             return JSON.stringify(rows)
         }
         function load(data:string):void { root.items=JSON.parse(data).items }
+        function bluetooth(theme:string):void { root.items=[]; bluetooth.theme=theme }
         function line(at:real):int { lyrics.currentPositionSec=at; return lyrics._currentIndex }
         function cities():string { return JSON.stringify(world.entries) }
         function change():void { world.cities=[{name:"Tokyo",tz:"Asia/Tokyo"}]; world.cities=[{name:"Lima",tz:"America/Lima"}] }
@@ -108,7 +126,7 @@ def main():
         try:
             catalog = json.loads(eventually(lambda: call('catalog'), 'start'))
             call('init')
-            assert len({row['type'] for row in catalog}) == 10, catalog
+            assert len({row['type'] for row in catalog}) == 11, catalog
             for theme in ('glass', 'dark', 'light'):
                 x, y, items = 10, 10, []
                 for n, row in enumerate(catalog):
@@ -120,6 +138,13 @@ def main():
                 show(items)
                 time.sleep(1.2)
                 sp.run(['grim', str(out / f'liquid-{theme}.png')], check=True, timeout=10)
+
+            for theme in ('glass', 'dark', 'light'):
+                call('bluetooth', theme)
+                time.sleep(1.2)
+                sp.run(['grim', str(out / f'bluetooth-{theme}.png')], check=True, timeout=10)
+            call('bluetooth', '')
+            assert 'markup-in-a-name' not in (out / 'liquid.log').read_text(), 'a device name was read as markup'
 
             assert [call('line', at) for at in (0, 2, 6, 1300)] == ['-1', '0', '1', '2']
 

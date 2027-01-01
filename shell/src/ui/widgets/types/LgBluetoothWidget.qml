@@ -303,6 +303,7 @@ WidgetBase {
             readonly property real maxW: Math.max(0, parent.width - statusDot.width - parent.spacing - (extraLabel.visible ? extraLabel.implicitWidth + parent.spacing : 0))
             width: Math.min(implicitWidth, maxW)
             text: host.statusText
+            textFormat: Text.PlainText // The device chooses its name.
             color: (host.isSolidMode && host.isLight)
                 ? Qt.rgba(0.1, 0.11, 0.12, 0.68)
                 : (host.hasConnected ? Qt.rgba(0.95, 0.98, 1.0, 0.88) : Qt.rgba(0.80, 0.82, 0.86, 0.64))
