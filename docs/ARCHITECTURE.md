@@ -17,6 +17,7 @@
 | Barra de menus e Central de Controle | `ui/topbar/` |
 | Tela de bloqueio | `ui/lockscreen/` |
 | Alternador de janelas e visão geral | `ui/switcher/`, `workspaceoverview/` |
+| Launchpad em tela cheia | `launchpad/`, `services/LaunchpadState.qml` |
 | Serviços compartilhados | `services/`, `core/` |
 | Vidro e shaders | `components/glass/`, `assets/shaders/`, `shell/shaders/` |
 | Ícones | `assets/icons/`, `layered-icons/`; `modules/quickintosh/icon-styles/`; originais em `artwork/` |

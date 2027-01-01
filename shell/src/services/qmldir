@@ -13,6 +13,7 @@ singleton I18n I18n.qml
 singleton IconResolver IconResolver.qml
 singleton KeepAwake KeepAwake.qml
 singleton LauncherState LauncherState.qml
+singleton LaunchpadState LaunchpadState.qml
 singleton LockClockStyle LockClockStyle.qml
 singleton LyricsState LyricsState.qml
 singleton MediaCaptureState MediaCaptureState.qml

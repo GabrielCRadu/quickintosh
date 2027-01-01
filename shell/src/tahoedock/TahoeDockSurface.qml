@@ -276,6 +276,7 @@ Scope {
  }
  function activate(entry,modifiers,tile){
   if(entry.kind==='pin'){options.hoverToReveal=!options.hoverToReveal;return}
+  if(LaunchpadState.opened && entry.cmd!=='__launchpad__'){LaunchpadState.closeThen(()=>root.activate(entry,modifiers,tile));return}
   if(entry.kind==='trash'){const p=tile.mapToItem(dock.contentItem,tile.width/2,tile.height/2);openStack('trash','Trash',Qt.point(p.x+root.origin.x,p.y+root.origin.y));return}
   if(entry.kind==='stack'){const p=tile.mapToItem(dock.contentItem,tile.width/2,tile.height/2);openStack(entry.path,entry.name,Qt.point(p.x+root.origin.x,p.y+root.origin.y));return}
   if(entry.kind==='file'){send({action:'recent',path:entry.path});Quickshell.execDetached(['xdg-open',entry.path]);return}
@@ -355,6 +356,7 @@ Scope {
  readonly property var metrics:Policy.metrics(options,size,available,entries.length,entries.filter(e=>e.kind==='separator').length)
  readonly property real actualSize:metrics.size
  readonly property real thickness:metrics.thickness
+ Binding{target:LaunchpadState;property:'dockExtent';value:root.thickness+root.metrics.edge}
  readonly property point origin:Qt.point(options.position==='right' ? dock.screen.width-dock.width : 0,vertical ? 0 : dock.screen.height-dock.height)
  Process {
   id:worker;running:true;stdinEnabled:true
@@ -418,13 +420,14 @@ PadUI.ControllerScope {
         onDismissed: { PadServices.Controllers.desktopArea="" }
         wrap:true
     }
-  readonly property bool inOverview:WorkspaceOverviewState.opened && screen?.name === WorkspaceOverviewState.output
+  readonly property bool inLaunchpad:LaunchpadState.presented && screen?.name === LaunchpadState.output
+  readonly property bool inOverview:inLaunchpad || WorkspaceOverviewState.opened && screen?.name === WorkspaceOverviewState.output
   // The window stays: a surface that changes to another layer comes above all that is there. Opening it again
   // takes a new graphics context, twice for each visit to the overview. Only over a fullscreen application is
   // there no other way: the compositor hides the Dock then, and gives it no frame with which to ask for a layer.
   readonly property bool reopens:inOverview && PrivacyPresentation.fullscreen(screen.name)
-  readonly property bool raised:inOverview && (reopens || WorkspaceOverviewState.raiseDock)
-  visible:!reopens || WorkspaceOverviewState.raiseDock
+  readonly property bool raised:inOverview && (reopens || WorkspaceOverviewState.raiseDock || LaunchpadState.raiseDock)
+  visible:!reopens || WorkspaceOverviewState.raiseDock || LaunchpadState.raiseDock
   screen:{const m=Hyprland.focusedMonitor;return Quickshell.screens.find(s=>m && s.name===m.name) || Quickshell.screens[0]}
   anchors{bottom:!root.vertical;top:root.vertical;left:options.position==='left' || !root.vertical;right:options.position==='right' || !root.vertical}
   implicitHeight:root.vertical ? screen.height : root.thickness+root.metrics.edge+Math.max(72,root.actualSize*options.magnification)+(root.activeCall ? 64:0)
@@ -448,7 +451,7 @@ PadUI.ControllerScope {
   Connections{target:Hyprland;function onRawEvent(event){if(event.name==='configreloaded')dock.republishGlassRegion()}}
 
   WlrLayershell.namespace:'quickshell:dock';WlrLayershell.layer:dock.raised ? WlrLayer.Overlay : WlrLayer.Top;WlrLayershell.keyboardFocus:WlrKeyboardFocus.None
-  readonly property bool shown:PadServices.Controllers.desktopArea==="dock" || (WindowManager.current && (WindowManager.targets[WindowManager.current.address]?.monitor===dock.screen?.name)) || dock.inOverview || resizeArea.resizing || root.dockDragging || root.activeCall || DockDrag.desktopDragging || DockDrag.stackDragging || root.stackOpen || root.stackPending || controller.menuVisible || root.revealed || (!options.hoverToReveal && !controller.fullscreenActive) || (options.hoverToReveal && !windowWatcher.item?.settledBlocked)
+  readonly property bool shown:!(dock.inLaunchpad && LaunchpadState.folderOpen) && (PadServices.Controllers.desktopArea==="dock" || (WindowManager.current && (WindowManager.targets[WindowManager.current.address]?.monitor===dock.screen?.name)) || dock.inOverview || resizeArea.resizing || root.dockDragging || root.activeCall || DockDrag.desktopDragging || DockDrag.stackDragging || root.stackOpen || root.stackPending || controller.menuVisible || root.revealed || (!options.hoverToReveal && !controller.fullscreenActive) || (options.hoverToReveal && !windowWatcher.item?.settledBlocked))
   mask:Region{Region{item:dock.shown ? inputRegion:edge;radius:dock.shown ? 24:0}Region{item:edge}Region{item:dock.shown && root.lensOverflow>0 ? overflowRegion:null}}
   Item{id:overflowRegion
    x:plate.x+(root.vertical ? (options.position==='right' ? -root.lensOverflow:plate.width/2):0);y:plate.y-(root.vertical ? 0:root.lensOverflow)
@@ -471,7 +474,7 @@ PadUI.ControllerScope {
   LiquidGlassBackdrop {
    id:dockGlass;wallpaperPath:GlassWallpaper.path;screenSize:Qt.size(dock.screen.width,dock.screen.height);windowPosition:root.origin
    captureRegion:Qt.rect(root.origin.x+plate.x+dockSlide.x,root.origin.y+plate.y+dockSlide.y,plate.width,plate.height)
-   monitorName:dock.screen.name;element:'dock';captureWindows:ShellConfig.options.glass.captureWindows
+   monitorName:dock.screen.name;element:'dock';captureWindows:ShellConfig.options.glass.captureWindows && !dock.inLaunchpad
    instantReveal:true;ready:root.clientDockGlass && dockGlassPresence.present;windowOpacity:ShellConfig.options.glass.windowOpacity;windowOpacityByClass:ShellConfig.options.glass.windowOpacityByClass
   }
   Item {

@@ -1201,5 +1201,6 @@ end
 hl.layer_rule({name="quickintosh-window-genie",match={namespace="^quickintosh:window-genie$"},no_anim=true,blur=false,order=1})
 -- Keep the overview below Dock and menu overlays, even over fullscreen clients.
 hl.layer_rule({name="quickintosh-workspace-overview",match={namespace="^quickintosh:workspace-overview$"},no_anim=true,blur=false})
+hl.layer_rule({name="quickintosh-launchpad",match={namespace="^quickintosh:launchpad$"},no_anim=true,blur=false})
 
 if hl.plugin.hyprglass then hl.plugin.hyprglass.layer("quickintosh:window-genie",{exclude=true}) end

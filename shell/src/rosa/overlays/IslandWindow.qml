@@ -44,6 +44,7 @@ property bool padRequested:false
         }
     readonly property bool inOverview: NativeSettings.WorkspaceOverviewState.opened
         && win.modelData.name === NativeSettings.WorkspaceOverviewState.output
+        || NativeSettings.LaunchpadState.opened && win.modelData.name === NativeSettings.LaunchpadState.output
     property real overviewOpacity: inOverview ? 0 : 1
     Behavior on overviewOpacity {
         NumberAnimation {

@@ -9402,5 +9402,11 @@
  "Smooth second hand": "Smooth second hand",
  "Stopping Docker will stop all running containers.": "Stopping Docker will stop all running containers.",
  "Stop Docker": "Stop Docker",
- "Could not stop Docker": "Could not stop Docker"
+ "Could not stop Docker": "Could not stop Docker",
+ "Launchpad style": "Launchpad style",
+ "In Spotlight": "In Spotlight",
+ "Order of applications and folders": "Order of applications and folders",
+ "Folder name": "Folder name",
+ "Page %1": "Page %1",
+ "Are you sure you want to delete the application “%1”?": "Are you sure you want to delete the application “%1”?"
 }

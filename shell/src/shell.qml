@@ -29,6 +29,7 @@ import qs.ui.dock
 import qs.ui.topbar.statusarea.spotlight
 import qs.ui.osd
 import qs.ui.switcher
+import qs.launchpad
 import qs.workspaceoverview
 import qs.ui.lockscreen
 import qs.ui.desktop
@@ -551,6 +552,7 @@ ShellRoot {
             WindowSwitcher {}
             WorkspaceOverview { id: missionControl }
             StageManager {}
+            Launchpad {}
             SpotlightWindow {
                 opened: Panels.spotlightOpened
                 onAskAssistant: (draft,voice) => {

@@ -9493,5 +9493,11 @@
  "Smooth second hand": "Segundero continuo",
  "Stopping Docker will stop all running containers.": "Detener Docker detendrá todos los contenedores en ejecución.",
  "Stop Docker": "Detener Docker",
- "Could not stop Docker": "No se pudo detener Docker"
+ "Could not stop Docker": "No se pudo detener Docker",
+ "Launchpad style": "Estilo de Launchpad",
+ "In Spotlight": "En Spotlight",
+ "Order of applications and folders": "Orden de las aplicaciones y las carpetas",
+ "Folder name": "Nombre de la carpeta",
+ "Page %1": "Página %1",
+ "Are you sure you want to delete the application “%1”?": "¿Seguro que quieres eliminar la aplicación “%1”?"
 }

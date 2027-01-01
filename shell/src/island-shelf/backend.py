@@ -286,7 +286,8 @@ def application_job():
     os.nice(5)
     try:
         shelf=Shelf();event=json.loads(sys.stdin.readline(65537))
-        if event.get('action')=='applicationData':result=shelf.application_data(event)
+        if event.get('action')=='applications':result=shelf.applications()
+        elif event.get('action')=='applicationData':result=shelf.application_data(event)
         elif event.get('action')=='uninstall':result=shelf.uninstall(event)
         elif event.get('action')=='cleanupReview':result=shelf.cleanup_review(event)
         elif event.get('action')=='cleanupApply':result=shelf.cleanup_apply(event)

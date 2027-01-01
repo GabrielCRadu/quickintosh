@@ -272,6 +272,11 @@ Singleton {
                 property string blurStatus:   ""
             }
 
+            property JsonObject launchpad: JsonObject {
+                property string style: "spotlight"
+                property int resets: 0
+            }
+
             property JsonObject spotlight: JsonObject {
                 property string layoutMode: "auto"
                 property bool searchOrAsk: true

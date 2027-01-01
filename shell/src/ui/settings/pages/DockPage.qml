@@ -123,6 +123,24 @@ ConfigSwitch {
             }
         }
     }
+    ContentSection {
+        title: "Launchpad"
+        SettingsRow {
+            objectName: "launchpad-style"
+            label: I18n.tr("Launchpad style")
+            kind: "choice"
+            choices: ["In Spotlight", "Full screen"]
+            selection: ShellConfig.options.launchpad.style === "classic" ? 1 : 0
+            onPicked: index => ShellConfig.options.launchpad.style = index ? "classic" : "spotlight"
+        }
+        SettingsRow {
+            objectName: "launchpad-reset"
+            visible: ShellConfig.options.launchpad.style === "classic"
+            label: I18n.tr("Order of applications and folders")
+            kind: "button"; buttonText: I18n.tr("Reset")
+            onActivated: ++ShellConfig.options.launchpad.resets
+        }
+    }
     ContentSection{title:I18n.tr("Size & Magnification")
 ConfigSlider {
             text: I18n.tr("Taille")

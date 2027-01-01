@@ -306,7 +306,7 @@
   "icon": "../settings-png/desktop.png",
   "page": "ui/settings/pages/DockPage.qml",
   "group": 3,
-  "keywords": "icons grid widgets magnification recent files downloads trash mesa dock arquivos widgets tamanho grade",
+  "keywords": "icons grid widgets magnification recent files downloads trash mesa dock arquivos widgets tamanho grade launchpad classic clássico",
   "terms": [
    "Windows & Apps",
    "Stage Manager",
@@ -317,6 +317,7 @@
    "Show Dock",
    "Show Dock pin button",
    "Position and visibility",
+   "Launchpad style",
    "Size & Magnification",
    "Taille",
    "Niveau de grossissement",

@@ -1,0 +1,8 @@
+Launchpad Launchpad.qml
+LaunchpadPage LaunchpadPage.qml
+LaunchpadTile LaunchpadTile.qml
+LaunchpadField LaunchpadField.qml
+LaunchpadDots LaunchpadDots.qml
+LaunchpadBackdrop LaunchpadBackdrop.qml
+LaunchpadPager LaunchpadPager.qml
+LaunchpadDelete LaunchpadDelete.qml

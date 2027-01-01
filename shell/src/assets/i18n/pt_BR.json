@@ -9540,5 +9540,11 @@
  "Smooth second hand": "Ponteiro de segundos contínuo",
  "Stopping Docker will stop all running containers.": "Parar o Docker encerrará todos os contêineres em execução.",
  "Stop Docker": "Parar o Docker",
- "Could not stop Docker": "Não foi possível parar o Docker"
+ "Could not stop Docker": "Não foi possível parar o Docker",
+ "Launchpad style": "Estilo do Launchpad",
+ "In Spotlight": "No Spotlight",
+ "Order of applications and folders": "Ordem dos aplicativos e das pastas",
+ "Folder name": "Nome da pasta",
+ "Page %1": "Página %1",
+ "Are you sure you want to delete the application “%1”?": "Tem certeza de que deseja apagar o aplicativo “%1”?"
 }
