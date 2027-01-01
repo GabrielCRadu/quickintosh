@@ -149,7 +149,6 @@ def render(lang, main=False, existing=None, rebuild=False):
     assets = base + 'website/assets/'
     icons = media + 'icons/'
     settings_icons = base + 'shell/src/assets/icons/settings-png/'
-    apps = base + 'shell/src/assets/icons/'
     website, license_label, credits_label, bug_label = LINK_LABELS[lang]
     distribution_label = INSTALL[lang][0]
     navigation = centered([
@@ -178,12 +177,12 @@ def render(lang, main=False, existing=None, rebuild=False):
     lock = t['lock'].replace('\n', ' ')
     headings = {
         'Dynamic Island': settings_icons + 'dark/island.png',
-        usage: settings_icons + 'activity.png',
-        files: apps + 'finder.png',
+        usage: icons + 'activity.png',
+        files: icons + 'finder.png',
         lock: settings_icons + 'dark/lock.png',
-        'App Store': apps + 'app-store.png',
-        t['install']: settings_icons + 'updates.png',
-        credits_title: settings_icons + 'about.png',
+        'App Store': icons + 'app-store.png',
+        t['install']: icons + 'updates.png',
+        credits_title: icons + 'about.png',
     }
     discord, spotify = {
         'en': ('Discord calls', 'Spotify queue'),

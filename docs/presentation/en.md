@@ -39,13 +39,13 @@ Open **Playing Next** to see queued tracks and upcoming songs from the current p
 
 Automatic setup is available only for the [Spotify Flatpak](https://flathub.org/apps/com.spotify.Client) and uses a bundled Spicetify extension in a private copy of the app. Open Spotify once to create its preferences. If this is your first launch, quit Spotify and restart Quickintosh so it can finish setup. Then open Spotify through the configured launcher in the applications menu. Running `flatpak run com.spotify.Client` directly bypasses the queue integration.
 
-## <img src="../../shell/src/assets/icons/settings-png/activity.png" width="36" align="absmiddle" alt=""> Where does your time go?
+## <img src="icons/activity.png" width="36" align="absmiddle" alt=""> Where does your time go?
 
 Switch between daily, weekly and monthly app usage. Open Settings to choose which controls stay in the menu bar.
 
 <table><tr><td width="50%"><a href="https://quickintosh.github.io/en.html#workspace"><img src="../../website/assets/usage.gif?v=d65b82b8cd8c" alt="App activity" width="100%"></a><br><strong>App activity</strong></td><td width="50%"><a href="https://quickintosh.github.io/en.html#workspace"><img src="../../website/assets/preferences.gif?v=5d8108fe50c5" alt="Settings" width="100%"></a><br><strong>Settings</strong></td></tr></table>
 
-## <img src="../../shell/src/assets/icons/finder.png" width="36" align="absmiddle" alt=""> Your files, local and remote
+## <img src="icons/finder.png" width="36" align="absmiddle" alt=""> Your files, local and remote
 
 Keep files in the tray while you switch apps. Connect Google Drive, Dropbox or iCloud Drive from File Servers.
 
@@ -57,7 +57,7 @@ Keep files in the tray while you switch apps. Connect Google Drive, Dropbox or i
 
 [![Even a pause deserves care.](../../website/assets/lock-screen.webp?v=895931606bcd)](https://quickintosh.github.io/en.html#lock)
 
-## <img id="installation--source" src="../../shell/src/assets/icons/settings-png/updates.png" width="36" align="absmiddle" alt=""> Installation & source
+## <img id="installation--source" src="icons/updates.png" width="36" align="absmiddle" alt=""> Installation & source
 
 <a id="distributions"></a>
 
@@ -92,7 +92,7 @@ curl -fsSL https://quickintosh.github.io/install.sh | bash -s -- --uninstall
 
 <!-- CONTRIBUTORS:START -->
 
-## <img id="contributors" src="../../shell/src/assets/icons/settings-png/users.png" width="36" align="absmiddle" alt=""> Contributors
+## <img id="contributors" src="icons/users.png" width="36" align="absmiddle" alt=""> Contributors
 
 **10 participants** · Thank you to everyone who helps build Quickintosh. Join us by testing a fix, translating a menu or sharing an idea.
 
@@ -124,7 +124,7 @@ curl -fsSL https://quickintosh.github.io/install.sh | bash -s -- --uninstall
 
 <!-- CONTRIBUTORS:END -->
 
-## <img id="credits-and-licenses" src="../../shell/src/assets/icons/settings-png/about.png" width="36" align="absmiddle" alt=""> Credits and licenses
+## <img id="credits-and-licenses" src="icons/about.png" width="36" align="absmiddle" alt=""> Credits and licenses
 
 The desktop takes visual cues from macOS Tahoe, Liquid Glass and Dynamic Island.
 

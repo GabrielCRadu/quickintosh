@@ -39,13 +39,13 @@ Abre **Playing Next** para ver las canciones en cola y las próximas de la playl
 
 La configuración automática está disponible solo para [Spotify Flatpak](https://flathub.org/apps/com.spotify.Client) y usa una extensión Spicetify incluida en una copia privada de la aplicación. Abre Spotify una vez para crear sus preferencias. Si es la primera vez, cierra Spotify y reinicia Quickintosh para completar la configuración. Después, abre Spotify desde el lanzador configurado en el menú de aplicaciones. Ejecutar `flatpak run com.spotify.Client` directamente omite la integración de la cola.
 
-## <img src="../../shell/src/assets/icons/settings-png/activity.png" width="36" align="absmiddle" alt=""> ¿Dónde pasas más tiempo?
+## <img src="icons/activity.png" width="36" align="absmiddle" alt=""> ¿Dónde pasas más tiempo?
 
 Compara el uso de apps por día, semana o mes. En Ajustes, elige los controles de la barra de menús.
 
 <table><tr><td width="50%"><a href="https://quickintosh.github.io/es.html#workspace"><img src="../../website/assets/usage.gif?v=d65b82b8cd8c" alt="Uso de apps" width="100%"></a><br><strong>Uso de apps</strong></td><td width="50%"><a href="https://quickintosh.github.io/es.html#workspace"><img src="../../website/assets/preferences.gif?v=5d8108fe50c5" alt="Ajustes" width="100%"></a><br><strong>Ajustes</strong></td></tr></table>
 
-## <img src="../../shell/src/assets/icons/finder.png" width="36" align="absmiddle" alt=""> Archivos locales y en la nube
+## <img src="icons/finder.png" width="36" align="absmiddle" alt=""> Archivos locales y en la nube
 
 Deja archivos en la bandeja mientras cambias de app. Conecta Google Drive, Dropbox o iCloud Drive desde Servidores de archivos.
 
@@ -57,7 +57,7 @@ Deja archivos en la bandeja mientras cambias de app. Conecta Google Drive, Dropb
 
 [![Hasta una pausa merece cuidado.](../../website/assets/lock-screen.webp?v=895931606bcd)](https://quickintosh.github.io/es.html#lock)
 
-## <img id="instalación-y-código" src="../../shell/src/assets/icons/settings-png/updates.png" width="36" align="absmiddle" alt=""> Instalación y código
+## <img id="instalación-y-código" src="icons/updates.png" width="36" align="absmiddle" alt=""> Instalación y código
 
 <a id="distributions"></a>
 
@@ -92,7 +92,7 @@ curl -fsSL https://quickintosh.github.io/install.sh | bash -s -- --uninstall
 
 <!-- CONTRIBUTORS:START -->
 
-## <img id="colaboradores" src="../../shell/src/assets/icons/settings-png/users.png" width="36" align="absmiddle" alt=""> Colaboradores
+## <img id="colaboradores" src="icons/users.png" width="36" align="absmiddle" alt=""> Colaboradores
 
 **10 participantes** · Gracias a quienes ayudan a crear Quickintosh. Participa probando una corrección, traduciendo un menú o compartiendo una idea.
 
@@ -124,7 +124,7 @@ curl -fsSL https://quickintosh.github.io/install.sh | bash -s -- --uninstall
 
 <!-- CONTRIBUTORS:END -->
 
-## <img id="créditos-y-licencias" src="../../shell/src/assets/icons/settings-png/about.png" width="36" align="absmiddle" alt=""> Créditos y licencias
+## <img id="créditos-y-licencias" src="icons/about.png" width="36" align="absmiddle" alt=""> Créditos y licencias
 
 El diseño del escritorio se inspira en macOS Tahoe, Liquid Glass y Dynamic Island.
 
