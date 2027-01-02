@@ -215,6 +215,16 @@ class Worker:
         emit('prepared',mode='annotate',**self.meta)
     def command(self,r):
         action=r.get('action')
+        if action=='zoom':
+            # Serialize rapid key presses with the worker's other requests.
+            direction=r.get('direction')
+            if self.frame is not None and r.get('session')==self.session and direction in ('in','out','reset'):
+                try:
+                    run([str(Path(__file__).with_name('zoom.sh')),direction],stdout=subprocess.DEVNULL,timeout=2)
+                except (OSError,subprocess.SubprocessError) as error:
+                    # A failed magnifier command must not discard the selection.
+                    print('Capture zoom:',error,file=sys.stderr)
+            return
         if action=='prepare':return self.capture(r)
         if action=='editImage':return self.edit_image(r)
         if action=='stopRecord':self.stop_record();return

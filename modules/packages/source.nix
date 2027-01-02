@@ -46,6 +46,7 @@ rec {
       toxcore = "${pkgs.libtoxcore}/lib/libtoxcore.so";
     };
     links = {
+      "capture/zoom.sh" = pkgs.writeShellScript "capture-zoom" (builtins.readFile ../infinite-desktop/zoom.sh);
       "layered-icons/native" = "${tahoeIconBank}/layered-icons/native";
       "layered-icons/bank.json" = "${tahoeIconBank}/layered-icons/bank.json";
       "workspaceoverview/capture" = "${workspaceCapture}/bin/capture";

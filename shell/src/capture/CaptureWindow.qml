@@ -59,6 +59,17 @@ PanelWindow {
  readonly property string annotationColor:colors[colorIndex]
  readonly property var tools:[{name:"move",glyph:"\ue121",key:"M"},{name:"arrow",glyph:"\ue493",key:"A"},{name:"rect",glyph:"\ue167",key:"R"},{name:"ellipse",glyph:"\ue076",key:"E"},{name:"pen",glyph:"\ue1f9",key:"P"},{name:"text",glyph:"\ue198",key:"T"},{name:"mosaic",glyph:"\ue4ff",key:"B"}]
  FontLoader {id:lucide;source:Qt.resolvedUrl("assets/lucide.ttf")}
+ // The exclusive capture layer receives the compositor's zoom keys.
+ function handleZoom(event) {
+  const mods=event.modifiers & ~Qt.KeypadModifier
+  const plus=event.key===Qt.Key_Plus
+  if(mods!==Qt.MetaModifier && !(plus && mods===(Qt.MetaModifier | Qt.ShiftModifier)))return false
+  const direction=plus || event.key===Qt.Key_Equal ? "in" : event.key===Qt.Key_Minus ? "out" : event.key===Qt.Key_0 ? "reset" : ""
+  if(!direction)return false
+  event.accepted=true
+  if(!event.isAutoRepeat)CaptureState.send({action:"zoom",direction:direction,session:CaptureState.frame.session})
+  return true
+ }
  function clone(value){return JSON.parse(JSON.stringify(value))}
  function history(){undoStack=undoStack.concat([clone(items)]).slice(-100);redoStack=[]}
  function redraw(){annotations.requestPaint();exportCanvas.requestPaint()}
@@ -125,7 +136,7 @@ PanelWindow {
   id:keys;anchors.fill:parent;focus:true
   MouseArea {anchors.fill:parent;hoverEnabled:true;cursorShape:win.tool==='move' && win.chosen ? Qt.SizeAllCursor : Qt.CrossCursor;onPressed:m=>win.down(m.x,m.y);onPositionChanged:m=>{if(pressed)win.drag(m.x,m.y,m.modifiers);else win.hover(m.x,m.y)}onReleased:m=>win.up(m.x,m.y);onDoubleClicked:m=>{const i=win.hitItem(m.x,m.y);if(i>=0 && win.items[i].tool==='text')win.editText(win.items[i].x,win.items[i].y,i);else if(win.chosen)win.finish('copy')}}
   Keys.onPressed:event=>{
-   if(win.textEditing)return
+   if(win.handleZoom(event) || win.textEditing)return
    if(event.key===Qt.Key_Escape){if(win.extras){win.extras=false;event.accepted=true;return}if(CaptureState.resultTitle){CaptureState.resultTitle="";event.accepted=true;return}CaptureState.cancel();event.accepted=true;return}
    if(event.modifiers & Qt.ControlModifier){if(event.key===Qt.Key_Z){if(event.modifiers & Qt.ShiftModifier)win.redo();else win.undo();event.accepted=true;return}if(event.key===Qt.Key_Y){win.redo();event.accepted=true;return}if(event.key===Qt.Key_S && win.chosen){saveDialog.open();event.accepted=true;return}if(event.key===Qt.Key_C && win.chosen){win.finish('copy');event.accepted=true;return}}
    if(event.key===Qt.Key_Return || event.key===Qt.Key_Enter){if(win.chosen) {if(CaptureState.mode==='lens')lensConfirm.open();else win.finish(CaptureState.mode==='record' ? 'record' : ['ocr','ocrReview','qr','palette'].includes(CaptureState.mode) ? CaptureState.mode : 'copy')}event.accepted=true;return}
@@ -141,7 +152,7 @@ PanelWindow {
  TextArea {
   id:textInput;z:25;visible:win.textEditing;x:win.textX;y:win.textY;width:Math.min(win.width-x-4,Math.max(140,contentWidth+8));height:Math.max(30,contentHeight+6)
   padding:0;color:win.annotationColor;selectionColor:'#80678cff';selectedTextColor:'white';font.family:'SF Pro Text';font.pixelSize:24;wrapMode:TextEdit.NoWrap;selectByMouse:true;textFormat:TextEdit.PlainText;background:Rectangle{color:'#18000000';border.color:'#88ffffff';border.width:1}
-  Keys.onPressed:event=>{if(event.key===Qt.Key_Escape){win.commitText(true);event.accepted=true}else if((event.key===Qt.Key_Return || event.key===Qt.Key_Enter) && !(event.modifiers & Qt.ShiftModifier)){win.commitText(false);event.accepted=true}}
+  Keys.onPressed:event=>{if(win.handleZoom(event))return;if(event.key===Qt.Key_Escape){win.commitText(true);event.accepted=true}else if((event.key===Qt.Key_Return || event.key===Qt.Key_Enter) && !(event.modifiers & Qt.ShiftModifier)){win.commitText(false);event.accepted=true}}
  }
  PanelWindow {
     Binding on visible { when: Startup.Gate.pending; value: false }

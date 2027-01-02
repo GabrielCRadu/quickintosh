@@ -6,6 +6,28 @@ import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'shell/src/capture'))
 from backend import save_png,filename,Worker
 class CaptureTests(unittest.TestCase):
+ def test_zoom_only_controls_current_selection(self):
+  with tempfile.TemporaryDirectory() as directory,patch('backend.run') as run:
+   worker=Worker(directory)
+   worker.session='active'
+   frame=worker.frame=Image.new('RGB',(20,30))
+   def zoom(direction,session='active'):
+    worker.command(dict(action='zoom',direction=direction,session=session))
+   zoom('out','stale')
+   zoom('toggle-rigid')
+   run.assert_not_called()
+   for direction in ('in','out','reset'):
+    zoom(direction)
+    command=run.call_args.args[0]
+    self.assertEqual((Path(command[0]).name,command[1]),('zoom.sh',direction))
+   run.side_effect=OSError('Unavailable')
+   with patch('sys.stderr'):zoom('out')
+   self.assertIs(worker.frame,frame)
+   worker.command(dict(action='cancel'))
+   zoom('out')
+   self.assertEqual(run.call_count,4)
+
+
  def test_single_output_freezes_before_cleanup_and_layout_queries(self):
   import json
   for mode in ('fullscreen','region','window','annotate','ocr','scroll'):
