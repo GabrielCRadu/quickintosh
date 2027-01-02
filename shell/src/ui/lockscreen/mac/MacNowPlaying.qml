@@ -1,7 +1,6 @@
 import QtQuick
 import QtQuick.Controls.impl as Controls
 import Quickshell
-import Quickshell.Services.Mpris
 import qs.services
 
 Item {
@@ -51,7 +50,8 @@ Item {
     readonly property real bgProg: covers.backdrop
 
     readonly property var player: {
-        const available = Mpris.players.values
+        if (MprisState.activePlayer?.trackTitle) return MprisState.activePlayer
+        const available = MprisState.players
         return available.find(entry => entry.isPlaying) || available.find(entry => entry.trackTitle) || null
     }
     readonly property bool hasMedia: !!player?.trackTitle

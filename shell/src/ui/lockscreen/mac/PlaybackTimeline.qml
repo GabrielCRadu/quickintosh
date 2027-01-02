@@ -8,7 +8,8 @@ Item {
     required property string family
     required property bool tracking
 
-    readonly property real duration: player?.lengthSupported ? player.length : 0
+    // Days or centuries: live radio, as in services/MediaSessions.js.
+    readonly property real duration: player?.lengthSupported && player.length < 2 * 24 * 3600 ? player.length : 0
     readonly property bool seekable: duration > 0 && !!player?.canSeek
     readonly property real fraction: duration > 0 ? bounded(seconds / duration) : 0
     property real seconds: 0

@@ -1,5 +1,4 @@
 import QtQuick
-import Quickshell.Io
 import Quickshell.Services.Pipewire
 import qs.components
 import qs.services
@@ -10,8 +9,11 @@ Item {
     required property bool opened
     required property string art
     required property string title
-    property real position: 0
-    property real length: 0
+    readonly property real position: MprisState.position
+    readonly property real length: MprisState.length
+    // The other players, as in macOS. The artwork gives them its room: the panel keeps its height.
+    readonly property var others: MprisState.players.filter(player => player !== MprisState.activePlayer)
+    readonly property int othersHeight: others.length ? Math.min(3, others.length) * 44 + column.spacing : 0
     readonly property var speaker: Pipewire.defaultAudioSink
     signal closeRequested()
     signal outputsRequested()
@@ -22,27 +24,15 @@ Item {
         return Math.floor(t / 60) + ":" + String(t % 60).padStart(2, "0")
     }
 
-    Process {
-        id: positionQuery
-        command: ["sh", "-c", "playerctl position 2>/dev/null || echo 0"]
-        stdout: StdioCollector { onStreamFinished: root.position = parseFloat(text.trim()) || 0 }
+    property bool watching: false
+    function syncWatch() {
+        if (watching === opened) return
+        watching = opened
+        MprisState.watchPosition(watching)
     }
-    Process {
-        id: lengthQuery
-        command: ["sh", "-c", "playerctl metadata mpris:length 2>/dev/null || echo 0"]
-        stdout: StdioCollector { onStreamFinished: root.length = (parseFloat(text.trim()) || 0) / 1000000 }
-    }
-    Process { id: seek }
-    Timer {
-        interval: 1000
-        running: root.opened
-        repeat: true
-        triggeredOnStart: true
-        onTriggered: {
-            positionQuery.running = true
-            lengthQuery.running = true
-        }
-    }
+    onOpenedChanged: syncWatch()
+    Component.onCompleted: syncWatch()
+    Component.onDestruction: if (watching) MprisState.watchPosition(false)
 
     component Slider: Item {
         id: slider
@@ -52,8 +42,7 @@ Item {
         height: 16
         function padStep(dx) { moved(Math.max(0, Math.min(1, value + dx * .05))) }
         function moveTo(x) {
-            value = Math.min(Math.max(x / area.width, 0), 1)
-            moved(value)
+            moved(Math.min(Math.max(x / area.width, 0), 1))
         }
 
         Rectangle {
@@ -121,7 +110,8 @@ Item {
         spacing: 14
 
         CFClippingRect {
-            width: parent.width
+            anchors.horizontalCenter: parent.horizontalCenter
+            width: parent.width - root.othersHeight
             height: width
             radius: 20
             color: Qt.rgba(1, 1, 1, 0.18)
@@ -167,12 +157,7 @@ Item {
             Slider {
                 width: parent.width
                 value: root.length > 0 ? root.position / root.length : 0
-                onMoved: value => {
-                    if (root.length <= 0) return
-                    root.position = value * root.length
-                    seek.command = ["sh", "-c", "playerctl position " + root.position.toFixed(1)]
-                    seek.running = true
-                }
+                onMoved: value => MprisState.seek(value * root.length)
             }
 
             Item {
@@ -186,7 +171,7 @@ Item {
                 }
                 CFText {
                     anchors.right: parent.right
-                    text: root.formatTime(root.length)
+                    text: root.length > 0 ? root.formatTime(root.length) : ""
                     font.pixelSize: 10
                     gray: true
                 }
@@ -278,6 +263,72 @@ Item {
                     anchors.fill: parent
                     onClicked: padActivate()
                     function padActivate() { root.outputsRequested() }
+                }
+            }
+        }
+
+        ListView {
+            objectName: "player-sessions"
+            width: parent.width
+            height: root.othersHeight - column.spacing
+            visible: root.others.length > 0
+            clip: true
+            boundsBehavior: Flickable.StopAtBounds
+            model: root.others
+            delegate: Item {
+                id: session
+                required property var modelData
+                objectName: "player-session"
+                width: ListView.view.width
+                height: 44
+
+                MouseArea {
+                    anchors.fill: parent
+                    onClicked: padActivate()
+                    function padActivate() { MprisState.selectPlayer(session.modelData) }
+                }
+                Image {
+                    id: sessionIcon
+                    anchors.verticalCenter: parent.verticalCenter
+                    width: 30
+                    height: 30
+                    source: MprisState.applicationArtFor(session.modelData)
+                    sourceSize: Qt.size(60, 60)
+                    fillMode: Image.PreserveAspectFit
+                    asynchronous: true
+                }
+                Column {
+                    anchors.left: sessionIcon.right
+                    anchors.leftMargin: 10
+                    anchors.right: sessionButton.left
+                    anchors.rightMargin: 10
+                    anchors.verticalCenter: parent.verticalCenter
+                    CFText {
+                        width: parent.width
+                        text: session.modelData?.trackTitle || session.modelData?.identity || ""
+                        textFormat: Text.PlainText
+                        font.pixelSize: 13
+                        font.weight: Font.DemiBold
+                        elide: Text.ElideRight
+                    }
+                    CFText {
+                        width: parent.width
+                        text: session.modelData?.trackArtist || (session.modelData?.trackTitle ? session.modelData.identity : "")
+                        textFormat: Text.PlainText
+                        visible: text !== ""
+                        font.pixelSize: 11
+                        gray: true
+                        elide: Text.ElideRight
+                    }
+                }
+                Transport {
+                    id: sessionButton
+                    objectName: "player-session-play"
+                    anchors.right: parent.right
+                    width: 20
+                    height: 20
+                    icon: session.modelData?.isPlaying ? "music/pause.svg" : "music/play.svg"
+                    onActivated: session.modelData?.togglePlaying()
                 }
             }
         }

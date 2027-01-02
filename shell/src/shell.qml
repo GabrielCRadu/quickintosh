@@ -188,6 +188,10 @@ ShellRoot {
     QuickLookIntegration {enabled:appRoot.desktopVisible;locked:lockScreen.locked}
     WallpaperTheming {enabled:appRoot.desktopVisible && !lockScreen.locked}
     GlobalShortcut {appid:"quickintosh";name:"clipboard";description:I18n.tr("Open clipboard history");onPressed:{LauncherState.pendingAction="clipboard";LauncherState.requested()}}
+    // The media keys act on the player that the desktop shows, whichever others are open.
+    GlobalShortcut { appid: "quickintosh"; name: "media-play"; description: I18n.tr("Play / pause media"); onPressed: MprisState.togglePlaying() }
+    GlobalShortcut { appid: "quickintosh"; name: "media-next"; description: I18n.tr("Next media track"); onPressed: MprisState.next() }
+    GlobalShortcut { appid: "quickintosh"; name: "media-previous"; description: I18n.tr("Previous media track"); onPressed: MprisState.previous() }
     CaptureIntegration {
         enabled:appRoot.interfaceShown
         locked:lockScreen.locked

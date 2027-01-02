@@ -10,6 +10,14 @@ window, removes a media slot or starts a metadata fade. Manual dismissal and
 normal opening/closing transitions remain available. Resume updates the same
 card without reconstructing its layout. This also applies with reduced motion.
 
+With several players, `services/MediaSessions.js` decides which one the desktop
+shows: the one that started playing last, then another that still plays, then the
+last one heard. One chosen by hand stays until another starts while it is silent.
+The media keys act on that same player through the shell; `playerctl` alone would
+take the first on the bus, which may be idle. The expanded player of the Control
+Center lists the others, to play or to choose. Live radio has no length, whatever
+number the browser reports.
+
 MprisState.expandedArtUrl preserves real player-supplied artwork, including
 browser video thumbnails. A browser application's icon is only a fallback;
 the compact browser indicator always uses the browser application icon. It does

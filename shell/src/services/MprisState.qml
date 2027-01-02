@@ -5,23 +5,33 @@ import QtQuick
 import Quickshell
 import Quickshell.Io
 import Quickshell.Services.Mpris
+import "MediaSessions.js" as Sessions
 
 Singleton {
     id: root
 
     reloadableId: "mprisState"
 
-    readonly property var players: Mpris.players.values
+    readonly property var players: Sessions.distinct(Mpris.players.values)
 
     property var preferredPlayer:null
     function selectPlayer(player){preferredPlayer=player}
-    readonly property MprisPlayer activePlayer: {
-        if(root.preferredPlayer && root.players.includes(root.preferredPlayer))return root.preferredPlayer;
-        for (var i = 0; i < root.players.length; i++) {
-            if (root.players[i].isPlaying) return root.players[i]
-        }
-        return root.players.length > 0 ? root.players[0] : null
+    property var recentPlayers: []
+    function playbackChanged(player) {
+        if (!Sessions.distinct([player]).length) return
+        if (player.isPlaying && !Sessions.keepsChoice(root.preferredPlayer, player)) root.preferredPlayer = null
+        root.recentPlayers = Sessions.changed(player, root.recentPlayers, root.players)
     }
+    Instantiator {
+        // The model itself: a list would make every delegate anew for each player that comes or goes.
+        model: Mpris.players
+        delegate: QtObject {
+            required property var modelData
+            readonly property bool playing: modelData?.isPlaying ?? false
+            onPlayingChanged: if (modelData) root.playbackChanged(modelData)
+        }
+    }
+    readonly property MprisPlayer activePlayer: Sessions.active(root.players, root.recentPlayers, root.preferredPlayer)
 
     readonly property bool hasPlayer: root.activePlayer !== null
     readonly property bool isPlaying: root.activePlayer !== null && root.activePlayer.isPlaying
@@ -89,12 +99,14 @@ Singleton {
     readonly property string identity:    root.activePlayer ? (root.activePlayer.identity     || "") : ""
 
     readonly property real position: root.activePlayer ? root.activePlayer.position : 0
-    readonly property real length:   root.activePlayer ? root.activePlayer.length   : 0
+    // 0 for live radio.
+    function lengthOf(player) { return player ? Sessions.knownLength(player.length, player.lengthSupported) : 0 }
+    readonly property real length:   root.lengthOf(root.activePlayer)
 
     readonly property bool canGoNext:       root.activePlayer ? root.activePlayer.canGoNext       : false
     readonly property bool canGoPrevious:   root.activePlayer ? root.activePlayer.canGoPrevious   : false
     readonly property bool canTogglePlaying: root.activePlayer ? root.activePlayer.canTogglePlaying : false
-    readonly property bool canSeek:          root.activePlayer ? (root.activePlayer.canSeek && root.activePlayer.positionSupported && root.activePlayer.lengthSupported) : false
+    readonly property bool canSeek:          root.activePlayer ? (root.activePlayer.canSeek && root.activePlayer.positionSupported && root.length > 0) : false
 
     readonly property bool shuffleSupported: root.activePlayer ? (root.activePlayer.shuffleSupported && root.activePlayer.canControl) : false
     readonly property bool shuffle:          root.activePlayer ? root.activePlayer.shuffle : false

@@ -24,7 +24,7 @@ Singleton {
     readonly property bool canToggle: has && player.canTogglePlaying
 
     readonly property bool hasPosition:
-        has && player.positionSupported && player.lengthSupported && player.length > 0
+        has && player.positionSupported && Native.MprisState.lengthOf(player) > 0
 
     readonly property real progress:
         hasPosition ? Math.max(0, Math.min(1, player.position / player.length)) : 0
