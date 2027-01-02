@@ -179,6 +179,8 @@ Singleton {
             }
             property JsonObject dockAppearance: JsonObject {
                 property string position:"bottom"
+                // The output that keeps the Dock. Empty: the active display has it.
+                property string display:""
                 property int innerPadding:8
                 property int iconSpacing:3
                 property int edgeDistance:4
@@ -207,6 +209,8 @@ Singleton {
                 property bool showPinButton:     true
                 property real height:            60
                 property bool hoverToReveal:     true
+                // With hoverToReveal, hidden on an empty desktop too.
+                property bool alwaysHide:        false
                 property bool monochromeIcons:   false
                 property bool iconTint:          false
                 property string iconTintColor:   "#0a84ff"

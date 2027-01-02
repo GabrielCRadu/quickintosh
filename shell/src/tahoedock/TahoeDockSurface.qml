@@ -193,8 +193,11 @@ Scope {
  readonly property bool displayShown:dock.shown
  Connections{target:dockGlassPresence;function onPresentChanged(){if(!dockGlassPresence.present){root.glassPresented=false;root.glassFrames=0}}}
  FrameAnimation{running:dock.shown && !Theme.plainSurfaces && dockGlass.captureSettled && !root.glassPresented;onTriggered:if(++root.glassFrames>=2)root.glassPresented=true}
+ // A fullscreen application matters on the display that has the Dock.
+ readonly property bool fullscreenActive:controller.fullscreenActive && (!Hyprland.focusedMonitor || Hyprland.focusedMonitor.name===dock.screen?.name)
+ onFullscreenActiveChanged:if(fullscreenActive)revealed=false
  property bool revealed:false
- Timer{id:revealRecovery;interval:600;repeat:true;running:root.options.hoverToReveal && root.revealed && !!windowWatcher.item?.settledBlocked && !root.stackOpen && !root.stackPending && !root.controller.menuVisible && !root.dockDragging && !DockDrag.desktopDragging && !DockDrag.stackDragging;onTriggered:if(!cursorRecovery.running)cursorRecovery.running=true}
+ Timer{id:revealRecovery;interval:600;repeat:true;running:root.options.hoverToReveal && root.revealed && (root.options.alwaysHide || !!windowWatcher.item?.settledBlocked) && !root.stackOpen && !root.stackPending && !root.controller.menuVisible && !root.dockDragging && !DockDrag.desktopDragging && !DockDrag.stackDragging;onTriggered:if(!cursorRecovery.running)cursorRecovery.running=true}
  Process{id:cursorRecovery;command:['hyprctl','cursorpos','-j'];stdout:StdioCollector{onStreamFinished:{try{const p=JSON.parse(text),r=windowWatcher.item?.dockRect,m=GlassTracker.monitorSnapshots.find(m=>m.name===dock.screen?.name),scale=Number(Quickshell.env('QT_SCALE_FACTOR') || 1);if(!r || !m)return;const x=m.x+r.x*scale,y=m.y+r.y*scale;if(p.x<x-8 || p.x>x+r.width*scale+8 || p.y<y-8 || p.y>y+r.height*scale+8){root.lensHovered=false;root.hoveredIndex=-1;root.hoverLabel='';root.revealed=false}}catch(_){}}}}
 
  // How far the magnified icon stands out of the plate: that part is still the icon.
@@ -390,7 +393,7 @@ Scope {
  }
  property string recentSignature:''
  function remember(){const apps=controller.groupedClients.filter(g=>!root.blocked(g.key)).map(g=>({key:g.key,name:g.displayName,icon:g.iconPath}));const signature=JSON.stringify(apps);if(signature===root.recentSignature)return;root.recentSignature=signature;send({action:'remember',apps:apps})}
- Connections {target:controller;function onGroupedClientsChanged(){root.remember()}function onPinnedFilesChanged(){root.refreshPreviews()}function onActiveAppIdChanged(){if(!root.blocked(root.controller.activeAppId))root.send({action:'focus',key:root.controller.activeAppId})}function onMenuVisibleChanged(){if(!root.controller.menuVisible && root.options.hoverToReveal)hideDelay.restart()}function onFullscreenActiveChanged(){if(root.controller.fullscreenActive)root.revealed=false}}
+ Connections {target:controller;function onGroupedClientsChanged(){root.remember()}function onPinnedFilesChanged(){root.refreshPreviews()}function onActiveAppIdChanged(){if(!root.blocked(root.controller.activeAppId))root.send({action:'focus',key:root.controller.activeAppId})}function onMenuVisibleChanged(){if(!root.controller.menuVisible && root.options.hoverToReveal)hideDelay.restart()}}
  Connections{target:QuickLookState;function onFilesChanged(paths,changes,operation){
   if(changes.length)root.send({action:'renameRecentFiles',changes:changes})
   if(['duplicate','paste'].includes(operation))for(const path of paths)root.send({action:'recent',path:path})
@@ -403,8 +406,8 @@ Scope {
  Timer{id:stackRefresh;interval:120;onTriggered:root.send({action:'list',folder:root.folder,sort:root.preference(root.folder,'sort')})}
  Timer {interval:30000;running:root.options.showTrash;repeat:true;onTriggered:root.send({action:'refresh'})}
  Timer {id:hideDelay;interval:root.options.hideDelay;onTriggered:{if(!root.lensHovered && !edgeHover.hovered && !root.stackOpen && !root.stackPending && !root.controller.menuVisible)root.revealed=false;else if(root.options.hoverToReveal)hideDelay.restart()}}
- onStackOpenChanged:if(stackOpen){hideDelay.stop();revealed=true}else{root.hoveredIndex=-1;root.frozenZoomIndex=-1;if(options.hoverToReveal || controller.fullscreenActive)hideDelay.restart()}
- Connections {target:root.options;function onHoverToRevealChanged(){root.revealed=!root.options.hoverToReveal}function onPositionChanged(){root.controller.closeContextMenu();root.stackOpen=false;root.stackPending=false}function onStackSortChanged(){root.refreshPreviews()}function onStackDisplayChanged(){root.refreshPreviews()}}
+ onStackOpenChanged:if(stackOpen){hideDelay.stop();revealed=true}else{root.hoveredIndex=-1;root.frozenZoomIndex=-1;if(options.hoverToReveal || root.fullscreenActive)hideDelay.restart()}
+ Connections {target:root.options;function onHoverToRevealChanged(){root.revealed=!root.options.hoverToReveal}function onAlwaysHideChanged(){if(root.options.alwaysHide)hideDelay.restart()}function onPositionChanged(){root.controller.closeContextMenu();root.stackOpen=false;root.stackPending=false}function onStackSortChanged(){root.refreshPreviews()}function onStackDisplayChanged(){root.refreshPreviews()}}
  PanelWindow {
     Binding on visible { when: Startup.Gate.pending; value: false }
 
@@ -414,7 +417,7 @@ Scope {
   color:"transparent"
   mask:Region{}
   WlrLayershell.namespace:"quickintosh:dock-inset"
-  exclusiveZone:options.hoverToReveal || controller.fullscreenActive ? 0 : root.thickness+root.metrics.edge
+  exclusiveZone:options.hoverToReveal || root.fullscreenActive ? 0 : root.thickness+root.metrics.edge
  }
  PanelWindow {
     Binding on visible { when: Startup.Gate.pending; value: false }
@@ -438,7 +441,8 @@ PadUI.ControllerScope {
   readonly property bool reopens:inOverview && PrivacyPresentation.fullscreen(screen.name)
   readonly property bool raised:inOverview && (reopens || WorkspaceOverviewState.raiseDock || LaunchpadState.raiseDock)
   visible:!reopens || WorkspaceOverviewState.raiseDock || LaunchpadState.raiseDock
-  screen:{const m=Hyprland.focusedMonitor;return Quickshell.screens.find(s=>m && s.name===m.name) || Quickshell.screens[0]}
+  // Without its own display, for example an unplugged one, the Dock follows the active display.
+  screen:{const m=Hyprland.focusedMonitor;return Quickshell.screens.find(s=>options.display!=='' && s.name===options.display) || Quickshell.screens.find(s=>m && s.name===m.name) || Quickshell.screens[0]}
   anchors{bottom:!root.vertical;top:root.vertical;left:options.position==='left' || !root.vertical;right:options.position==='right' || !root.vertical}
   implicitHeight:root.vertical ? screen.height : root.thickness+root.metrics.edge+Math.max(72,root.actualSize*options.magnification)+(root.activeCall ? 64:0)
   // Beside the plate there is room for the widest label (280) and the call pill.
@@ -461,7 +465,7 @@ PadUI.ControllerScope {
   Connections{target:Hyprland;function onRawEvent(event){if(event.name==='configreloaded')dock.republishGlassRegion()}}
 
   WlrLayershell.namespace:'quickshell:dock';WlrLayershell.layer:dock.raised ? WlrLayer.Overlay : WlrLayer.Top;WlrLayershell.keyboardFocus:WlrKeyboardFocus.None
-  readonly property bool shown:!(dock.inLaunchpad && LaunchpadState.folderOpen) && (PadServices.Controllers.desktopArea==="dock" || (WindowManager.current && (WindowManager.targets[WindowManager.current.address]?.monitor===dock.screen?.name)) || dock.inOverview || resizeArea.resizing || root.dockDragging || root.activeCall || DockDrag.desktopDragging || DockDrag.stackDragging || root.stackOpen || root.stackPending || controller.menuVisible || root.revealed || (!options.hoverToReveal && !controller.fullscreenActive) || (options.hoverToReveal && !windowWatcher.item?.settledBlocked))
+  readonly property bool shown:!(dock.inLaunchpad && LaunchpadState.folderOpen) && (PadServices.Controllers.desktopArea==="dock" || (WindowManager.current && (WindowManager.targets[WindowManager.current.address]?.monitor===dock.screen?.name)) || dock.inOverview || resizeArea.resizing || root.dockDragging || root.activeCall || DockDrag.desktopDragging || DockDrag.stackDragging || root.stackOpen || root.stackPending || controller.menuVisible || root.revealed || (!options.hoverToReveal && !root.fullscreenActive) || (options.hoverToReveal && !options.alwaysHide && !windowWatcher.item?.settledBlocked))
   mask:Region{Region{item:dock.shown ? inputRegion:edge;radius:dock.shown ? 24:0}Region{item:edge}Region{item:dock.shown && root.lensOverflow>0 ? overflowRegion:null}}
   Item{id:overflowRegion
    x:plate.x+(root.vertical ? (options.position==='right' ? -root.lensOverflow:plate.width/2):0);y:plate.y-(root.vertical ? 0:root.lensOverflow)
@@ -469,7 +473,7 @@ PadUI.ControllerScope {
   }
   Item{id:inputRegion;x:plate.x;y:plate.y;width:plate.width;height:plate.height
    HoverHandler{id:lensHover;parent:plate;margin:root.lensOverflow
-    onHoveredChanged:{root.lensHovered=hovered;if(hovered){root.revealed=true;hideDelay.stop()}else{if(!root.stackOpen && !root.stackPending)root.hoveredIndex=-1;root.hoverLabel='';if(options.hoverToReveal || controller.fullscreenActive)hideDelay.restart()}}
+    onHoveredChanged:{root.lensHovered=hovered;if(hovered){root.revealed=true;hideDelay.stop()}else{if(!root.stackOpen && !root.stackPending)root.hoveredIndex=-1;root.hoverLabel='';if(options.hoverToReveal || root.fullscreenActive)hideDelay.restart()}}
     onPointChanged:{if(root.stackPending || root.stackOpen || root.controller.menuVisible)return;const p=plate.mapToItem(dock.contentItem,point.position.x,point.position.y);root.lensPointer=root.vertical ? p.y:p.x}
    }
   }
@@ -478,7 +482,7 @@ PadUI.ControllerScope {
    width:root.vertical ? 4 : plate.width;height:root.vertical ? plate.height : 4
    x:root.vertical ? (options.position==='right' ? dock.width-4 : 0) : plate.x
    y:root.vertical ? plate.y : dock.height-4
-   HoverHandler{id:edgeHover;onHoveredChanged:{if(hovered){root.revealed=true;hideDelay.stop()}else if(options.hoverToReveal || controller.fullscreenActive)hideDelay.restart()}}
+   HoverHandler{id:edgeHover;onHoveredChanged:{if(hovered){root.revealed=true;hideDelay.stop()}else if(options.hoverToReveal || root.fullscreenActive)hideDelay.restart()}}
    DropArea{anchors.fill:parent;onEntered:drag=>{if(drag.hasUrls){root.revealed=true;hideDelay.stop()}}onExited:hideDelay.restart();onDropped:hideDelay.restart()}
   }
   LiquidGlassBackdrop {
@@ -629,7 +633,7 @@ DropArea{id:stackDrop;anchors.fill:parent;enabled:slot.modelData.kind==='stack'
  TrashConfirm{opened:root.trashConfirm;count:root.trashCount;onCancelled:root.trashConfirm=false;onConfirmed:{root.trashConfirm=false;root.send({action:'empty'})}}
 
  // Keep one surface alive when a manually opened stack becomes a drop target.
- DockStack {id:sourceStack;opened:root.stackOpen;dropMode:root.stackDropMode;settingsOnly:root.stackMenuOnly;title:root.stackTitle;files:root.files;folder:root.folder;point:root.stackPoint;dockPosition:options.position;view:root.preference(root.folder,'view');sort:root.preference(root.folder,'sort');display:root.preference(root.folder,'display');thumbnailMap:root.thumbnails
+ DockStack {id:sourceStack;screen:dock.screen;opened:root.stackOpen;dropMode:root.stackDropMode;settingsOnly:root.stackMenuOnly;title:root.stackTitle;files:root.files;folder:root.folder;point:root.stackPoint;dockPosition:options.position;view:root.preference(root.folder,'view');sort:root.preference(root.folder,'sort');display:root.preference(root.folder,'display');thumbnailMap:root.thumbnails
   onCloseRequested:if(!DockDrag.stackDragging && !DockDrag.desktopDragging){root.stackOpen=false;root.stackPending=false;root.stackDropMode=false;root.dragHoveredPath=''}
   onRemoveRequested:{const path=root.folder;root.stackOpen=false;if(path==='trash')options.showTrash=false;else if(path==='recent')options.showRecentFiles=false;else if(path===Quickshell.env('HOME')+'/Downloads')options.showDownloads=false;else controller.unpinFile(path)}
   onPreferenceRequested:(key,value)=>root.setPreference(root.folder,key,value)

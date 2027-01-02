@@ -6,11 +6,11 @@ import QtQuick
 import QtQuick.Controls
 import Quickshell
 import Quickshell.Wayland
-import Quickshell.Hyprland
 import qs.components
 import qs.services
 Scope {
  id:root
+ property var screen:Quickshell.screens[0]
  property bool dragging:false
  readonly property bool previewing:QuickLookState.presenting
  property bool opened:false
@@ -127,7 +127,7 @@ Scope {
     radius:Math.round(22*card.scale)
    }
   }
-  screen:{const m=Hyprland.focusedMonitor;return Quickshell.screens.find(s=>m && s.name===m.name) || Quickshell.screens[0]}
+  screen:root.screen
   anchors{left:true;right:true;top:true;bottom:true}
   WlrLayershell.namespace:'quickintosh:dock-stack';WlrLayershell.layer:root.previewing ? WlrLayer.Top:WlrLayer.Overlay;WlrLayershell.keyboardFocus:root.opened && !root.dragging && !DockDrag.stackDragging && !DockDrag.desktopDragging && !root.dropMode && !root.previewing ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
   mask:Region{item:root.opened && !root.previewing ? (root.dragging || DockDrag.stackDragging || DockDrag.desktopDragging || root.dropMode ? card:window.contentItem):null}

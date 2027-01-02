@@ -9408,5 +9408,10 @@
  "Order of applications and folders": "Order of applications and folders",
  "Folder name": "Folder name",
  "Page %1": "Page %1",
- "Are you sure you want to delete the application “%1”?": "Are you sure you want to delete the application “%1”?"
+ "Are you sure you want to delete the application “%1”?": "Are you sure you want to delete the application “%1”?",
+ "Show the Dock on": "Show the Dock on",
+ "Hide the Dock even when no window covers it": "Hide the Dock even when no window covers it",
+ "Play / pause media": "Play / pause media",
+ "Next media track": "Next media track",
+ "Previous media track": "Previous media track"
 }

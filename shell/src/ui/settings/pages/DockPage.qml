@@ -94,6 +94,20 @@ SettingsFormRow {
             Text {font.family:'SF Pro Text';font.pixelSize:13;text:I18n.tr("Position on screen");color:Theme.textPrimary;Layout.fillWidth:true}
             TahoeCombo {model:['Bottom','Left','Right'];currentIndex:['bottom','left','right'].indexOf(ShellConfig.options.dockAppearance.position);onActivated:i=>ShellConfig.options.dockAppearance.position=['bottom','left','right'][i]}
         }
+        SettingsRow {
+            id: dockDisplay
+            objectName: "dock-display"
+            readonly property string saved: ShellConfig.options.dockAppearance.display
+            readonly property var names: Quickshell.screens.map(screen => screen.name)
+            // An unplugged display stays chosen: the Dock returns to it.
+            readonly property var outputs: saved && !names.includes(saved) ? names.concat([saved]) : names
+            visible: outputs.length > 1
+            label: I18n.tr("Show the Dock on")
+            kind: "choice"
+            choices: [I18n.tr("Active display")].concat(outputs)
+            selection: outputs.indexOf(saved) + 1
+            onPicked: index => ShellConfig.options.dockAppearance.display = index ? outputs[index - 1] : ""
+        }
 ConfigSwitch {
             text: I18n.tr("Show Dock")
             checked: ShellConfig.options.dockAppearance.enable
@@ -114,6 +128,7 @@ ConfigSwitch {
                 const view = root.contentItem
                 const previousHeight = root.contentHeight
                 dock.position = "bottom"
+                dock.display = ""
                 dock.enable = true
                 dock.showPinButton = true
                 Qt.callLater(() => {
@@ -254,6 +269,13 @@ ConfigSwitch {
             text: I18n.tr("Masquer et afficher automatiquement le Dock")
             checked: ShellConfig.options.dockAppearance.hoverToReveal
             onToggled: function(v) { ShellConfig.options.dockAppearance.hoverToReveal = v }
+        }
+ConfigSwitch {
+            objectName: "dock-always-hide"
+            visible: ShellConfig.options.dockAppearance.hoverToReveal
+            text: I18n.tr("Hide the Dock even when no window covers it")
+            checked: ShellConfig.options.dockAppearance.alwaysHide
+            onToggled: function(v) { ShellConfig.options.dockAppearance.alwaysHide = v }
         }
     }
     ContentSection{title:I18n.tr("Folders & Trash")

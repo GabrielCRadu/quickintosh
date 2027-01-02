@@ -21,6 +21,17 @@ per compositor session, recorded by `quickintosh-login-items-*` in
 Only a floating window can be on all desktops, so a tiled one floats while it is
 assigned there and tiles again with This Desktop.
 
+## Display and hiding
+
+With more than one monitor, **Settings → Desktop & Dock → Show the Dock on** keeps
+the Dock on one of them, whichever is active. Active display, the default, moves
+it along with the focus. While the chosen monitor is unplugged the Dock follows
+the active one, and it returns when the monitor does.
+
+Automatically hide and show the Dock hides it when a window covers its place.
+Hide the Dock even when no window covers it keeps it away on an empty desktop
+too, until the pointer reaches its edge of that display.
+
 ## Placement and primary clicks
 
 In **Settings → Desktop & Dock**, adjust icon size and the three spacing values.
